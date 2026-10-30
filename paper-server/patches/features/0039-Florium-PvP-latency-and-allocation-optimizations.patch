@@ -1,0 +1,182 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Fri, 30 Oct 2026 00:00:00 +0300
+Subject: [PATCH] Florium PvP latency and pathfinding allocation optimizations
+
+Keep nearby-player pushing on the tick thread. Capture only requested entity
+chunks, share read-only palette copies until writes, and release completed
+pathfinding graphs. Reconstruct paths in linear time.
+Requires the updated ru.florium classes from the server source set.
+
+diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java
+--- a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java
++++ b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java
+@@ -198,6 +198,15 @@
+         return this.entities.size() != 0;
+     }
+ 
++    // Florium start - capture only requested chunks without temporary per-chunk lists
++    public void florium$forEachEntity(final java.util.function.Consumer<Entity> consumer) {
++        final Entity[] data = this.entities.getRawData();
++        for (int i = 0, size = this.entities.size(); i < size; ++i) {
++            consumer.accept(data[i]);
++        }
++    }
++    // Florium end - capture only requested chunks without temporary per-chunk lists
++
+     public List<Entity> getAllEntities() {
+         final int len = this.entities.size();
+         if (len == 0) {
+diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -3901,6 +3901,23 @@
+         ru.florium.FloriumScheduler.requestEntityCollisions(this);
+     }
+ 
++    public void florium$pushEntitiesImmediately() {
++        ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this, "Cannot push entities off-thread");
++        if (this.isRemoved() || !(this.level() instanceof ServerLevel serverLevel) || !this.isPushable()) {
++            return;
++        }
++        final net.minecraft.world.scores.Team team = this.getTeam();
++        if (team != null && team.getCollisionRule() == net.minecraft.world.scores.Team.CollisionRule.NEVER) {
++            return;
++        }
++        final int maxCramming = serverLevel.getGameRules().get(GameRules.MAX_ENTITY_CRAMMING);
++        if (maxCramming <= 0 && serverLevel.paperConfig().collisions.maxEntityCollisions <= 0) {
++            return;
++        }
++        // Preserve native query order and filter once, without a second candidate list in PvP.
++        this.florium$pushFilteredEntities(this.level().getPushableEntities(this, this.getBoundingBox()), maxCramming);
++    }
++
+     public void florium$applyEntityCollisions(final java.util.List<Entity> candidates) {
+         ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this, "Cannot apply entity collisions off-thread");
+         if (this.isRemoved() || !(this.level() instanceof ServerLevel) || !this.isPushable()) {
+@@ -3923,6 +3940,10 @@
+                 pushableEntities.add(candidate);
+             }
+         }
++        this.florium$pushFilteredEntities(pushableEntities, maxCramming);
++    }
++
++    private void florium$pushFilteredEntities(final java.util.List<Entity> pushableEntities, final int maxCramming) {
+         if (!pushableEntities.isEmpty()) {
+             if (this.level() instanceof ServerLevel serverLevel) {
+                 // Paper - don't run getEntities if we're not going to use its result; moved up
+diff --git a/net/minecraft/world/level/chunk/PalettedContainer.java b/net/minecraft/world/level/chunk/PalettedContainer.java
+--- a/net/minecraft/world/level/chunk/PalettedContainer.java
++++ b/net/minecraft/world/level/chunk/PalettedContainer.java
+@@ -29,6 +29,21 @@
+     private final T @Nullable [] presetValues; // Paper - Anti-Xray - Add preset values
+     //private final ThreadingDetector threadingDetector = new ThreadingDetector("PalettedContainer"); // Paper - unused
+ 
++    // Florium start - share immutable pathfinding copies until the source is written
++    private java.lang.ref.WeakReference<PalettedContainer<T>> floriumSnapshot;
++
++    /** The returned container is read-only and may be shared by multiple pathfinding workers. */
++    public synchronized PalettedContainer<T> florium$readSnapshot() {
++        final PalettedContainer<T> cached = this.floriumSnapshot == null ? null : this.floriumSnapshot.get();
++        if (cached != null) {
++            return cached;
++        }
++        final PalettedContainer<T> snapshot = this.copy();
++        this.floriumSnapshot = new java.lang.ref.WeakReference<>(snapshot);
++        return snapshot;
++    }
++    // Florium end - share immutable pathfinding copies until the source is written
++
+     public void acquire() {
+         // this.threadingDetector.checkAndLock(); // Paper - disable this - use proper synchronization
+     }
+@@ -206,6 +221,9 @@
+         final int paletteIdx = this.data.palette.idFor(value, this);
+         final PalettedContainer.Data<T> data = this.data;
+         final int prev = data.storage.getAndSet(index, paletteIdx);
++        if (prev != paletteIdx) {
++            this.floriumSnapshot = null;
++        } // Florium - writes invalidate the cached immutable copy
+         return readPalette(data, prev);
+         // Paper end - optimise palette reads
+     }
+@@ -221,6 +239,7 @@
+     }
+ 
+     public void set(final int index, final T value) { // Paper - optimise chunk generation - public
++        this.floriumSnapshot = null; // Florium - includes unchecked and direct-index writes
+         int id = this.data.palette.idFor(value, this);
+         this.data.storage.set(index, id);
+     }
+@@ -249,6 +268,7 @@
+         this.acquire();
+ 
+         try {
++            this.floriumSnapshot = null; // Florium - packet reads can replace or reuse storage
+             int newBits = buffer.readByte();
+             PalettedContainer.Data<T> newData = this.createOrReuseData(this.data, newBits);
+             newData.palette.read(buffer, this.strategy.globalMap());
+diff --git a/net/minecraft/world/level/pathfinder/PathFinder.java b/net/minecraft/world/level/pathfinder/PathFinder.java
+--- a/net/minecraft/world/level/pathfinder/PathFinder.java
++++ b/net/minecraft/world/level/pathfinder/PathFinder.java
+@@ -65,7 +65,12 @@
+             Path path = this.findPath(from, tos, maxPathLength, reachRange, maxVisitedNodesMultiplier);
+             return path;
+         } finally {
+-            this.nodeEvaluator.done();
++            try {
++                this.nodeEvaluator.done();
++            } finally {
++                this.openSet.clear();
++                java.util.Arrays.fill(this.neighbors, null);
++            } // Florium - release completed graphs even when an evaluator hook fails
+         }
+     }
+ 
+@@ -274,13 +279,14 @@
+     private Path reconstructPath(final Node closest, final BlockPos target, final boolean reached) {
+         List<Node> nodes = Lists.newArrayList();
+         Node node = closest;
+-        nodes.add(0, node);
++        nodes.add(node); // Florium - append and reverse instead of quadratic head insertion
+ 
+         while (node.cameFrom != null) {
+             node = node.cameFrom;
+-            nodes.add(0, node);
+-        }
+-
++            nodes.add(node); // Florium - append and reverse instead of quadratic head insertion
++        }
++
++        java.util.Collections.reverse(nodes); // Florium - preserve start-to-target order
+         return new Path(nodes, target, reached);
+     }
+ }
+diff --git a/net/minecraft/world/level/pathfinder/NodeEvaluator.java b/net/minecraft/world/level/pathfinder/NodeEvaluator.java
+--- a/net/minecraft/world/level/pathfinder/NodeEvaluator.java
++++ b/net/minecraft/world/level/pathfinder/NodeEvaluator.java
+@@ -79,6 +79,7 @@
+     }
+ 
+     public void done() {
++        this.nodes.clear(); // Florium - idle mobs must not retain completed search graphs
+         this.floriumState = null; // Florium - release captured state
+         this.currentContext = null;
+         this.mob = null;
+diff --git a/net/minecraft/world/level/pathfinder/BinaryHeap.java b/net/minecraft/world/level/pathfinder/BinaryHeap.java
+--- a/net/minecraft/world/level/pathfinder/BinaryHeap.java
++++ b/net/minecraft/world/level/pathfinder/BinaryHeap.java
+@@ -24,7 +24,13 @@
+     }
+ 
+     public void clear() {
++        // Florium start - release search graphs and permit safe node reuse
++        for (int i = 0; i < this.size; ++i) {
++            this.heap[i].heapIdx = -1;
++            this.heap[i] = null;
++        }
+         this.size = 0;
++        // Florium end - release search graphs and permit safe node reuse
+     }
+ 
+     public Node peek() {

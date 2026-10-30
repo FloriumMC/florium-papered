@@ -1,0 +1,207 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Fri, 30 Oct 2026 00:00:00 +0300
+Subject: [PATCH] Avoid intermediate entity lists for collisions
+
+Visit collision candidates directly instead of accumulating and scanning an
+entity list. Stop section and chunk traversal on the first accepted collision
+for check-only queries. Keep the hard-collider index and platform entity hook.
+
+Generated with OpenAI Codex assistance; requires human review and server validation.
+
+diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java
+index 5b7ed8e..28c648d 100644
+--- a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java
++++ b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java
+@@ -319,6 +319,12 @@ public final class ChunkEntitySlices {
+         return true;
+     }
+ 
++    // Returns true when the visitor requests an early exit. No intermediate entity list is built.
++    public boolean getEntitiesUntil(final Entity except, final AABB box, final Predicate<? super Entity> visitor,
++                                    final boolean hardCollidingOnly) {
++        return (hardCollidingOnly ? this.hardCollidingEntities : this.allEntities).getEntitiesUntil(except, box, visitor);
++    }
++
+     public void getHardCollidingEntities(final Entity except, final AABB box, final List<Entity> into, final Predicate<? super Entity> predicate) {
+         this.hardCollidingEntities.getEntities(except, box, into, predicate);
+     }
+@@ -517,6 +523,44 @@ public final class ChunkEntitySlices {
+             }
+         }
+ 
++        public boolean getEntitiesUntil(final Entity except, final AABB box, final Predicate<? super Entity> visitor) {
++            if (this.count == 0) {
++                return false;
++            }
++
++            final int minSection = this.slices.minSection;
++            final int maxSection = this.slices.maxSection;
++
++            // See EntitySectionStorage#forEachAccessibleNonEmptySection
++            final int min = Mth.clamp(Mth.floor(box.minY - 4.0) >> 4, minSection, maxSection);
++            final int max = Mth.clamp(Mth.floor(box.maxY + 0.0) >> 4, minSection, maxSection);
++
++            final BasicEntityList<Entity>[] entitiesBySection = this.entitiesBySection;
++
++            for (int section = min; section <= max; ++section) {
++                final BasicEntityList<Entity> list = entitiesBySection[section - minSection];
++
++                if (list == null) {
++                    continue;
++                }
++
++                final Entity[] storage = list.storage;
++
++                for (int i = 0, len = Math.min(storage.length, list.size()); i < len; ++i) {
++                    final Entity entity = storage[i];
++
++                    if (entity == null || entity == except || !entity.getBoundingBox().intersects(box)) {
++                        continue;
++                    }
++
++                    if (visitor.test(entity)) {
++                        return true;
++                    }
++                }
++            }
++            return false;
++        }
++
+         public void getEntities(final Entity except, final AABB box, final List<Entity> into, final Predicate<? super Entity> predicate) {
+             if (this.count == 0) {
+                 return;
+diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
+index 99b5026..da8917c 100644
+--- a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
++++ b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
+@@ -568,6 +568,50 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
+         return slices;
+     }
+ 
++    // Visits intersecting entities in query order, stopping as soon as the visitor returns true.
++    public boolean getEntitiesUntil(final Entity except, final AABB box, final Predicate<? super Entity> visitor,
++                                    final boolean hardCollidingOnly) {
++        final int minChunkX = (Mth.floor(box.minX) - 2) >> 4;
++        final int minChunkZ = (Mth.floor(box.minZ) - 2) >> 4;
++        final int maxChunkX = (Mth.floor(box.maxX) + 2) >> 4;
++        final int maxChunkZ = (Mth.floor(box.maxZ) + 2) >> 4;
++
++        final int minRegionX = minChunkX >> REGION_SHIFT;
++        final int minRegionZ = minChunkZ >> REGION_SHIFT;
++        final int maxRegionX = maxChunkX >> REGION_SHIFT;
++        final int maxRegionZ = maxChunkZ >> REGION_SHIFT;
++
++        for (int currRegionZ = minRegionZ; currRegionZ <= maxRegionZ; ++currRegionZ) {
++            final int minZ = currRegionZ == minRegionZ ? minChunkZ & REGION_MASK : 0;
++            final int maxZ = currRegionZ == maxRegionZ ? maxChunkZ & REGION_MASK : REGION_MASK;
++
++            for (int currRegionX = minRegionX; currRegionX <= maxRegionX; ++currRegionX) {
++                final ChunkSlicesRegion region = this.getRegion(currRegionX, currRegionZ);
++
++                if (region == null) {
++                    continue;
++                }
++
++                final int minX = currRegionX == minRegionX ? minChunkX & REGION_MASK : 0;
++                final int maxX = currRegionX == maxRegionX ? maxChunkX & REGION_MASK : REGION_MASK;
++
++                for (int currZ = minZ; currZ <= maxZ; ++currZ) {
++                    for (int currX = minX; currX <= maxX; ++currX) {
++                        final ChunkEntitySlices chunk = region.get(currX | (currZ << REGION_SHIFT));
++                        if (chunk == null || !chunk.status.isOrAfter(FullChunkStatus.FULL)) {
++                            continue;
++                        }
++
++                        if (chunk.getEntitiesUntil(except, box, visitor, hardCollidingOnly)) {
++                            return true;
++                        }
++                    }
++                }
++            }
++        }
++        return false;
++    }
++
+     public void getEntities(final Entity except, final AABB box, final List<Entity> into, final Predicate<? super Entity> predicate) {
+         final int minChunkX = (Mth.floor(box.minX) - 2) >> 4;
+         final int minChunkZ = (Mth.floor(box.minZ) - 2) >> 4;
+diff --git a/ca/spottedleaf/moonrise/patches/collisions/CollisionUtil.java b/ca/spottedleaf/moonrise/patches/collisions/CollisionUtil.java
+index 11d4f2d..d3f68f6 100644
+--- a/ca/spottedleaf/moonrise/patches/collisions/CollisionUtil.java
++++ b/ca/spottedleaf/moonrise/patches/collisions/CollisionUtil.java
+@@ -1,7 +1,8 @@
+ package ca.spottedleaf.moonrise.patches.collisions;
+ 
+ import ca.spottedleaf.moonrise.common.util.WorldUtil;
+-import ca.spottedleaf.moonrise.patches.chunk_system.world.ChunkSystemEntityGetter;
++import ca.spottedleaf.moonrise.common.PlatformHooks;
++import ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel;
+ import ca.spottedleaf.moonrise.patches.collisions.block.CollisionBlockState;
+ import ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity;
+ import ca.spottedleaf.moonrise.patches.collisions.shape.CachedShapeData;
+@@ -2081,37 +2082,40 @@ public final class CollisionUtil {
+                                                   final List<AABB> into, final int collisionFlags, final Predicate<Entity> predicate) {
+         final boolean checkOnly = (collisionFlags & COLLISION_FLAG_CHECK_ONLY) != 0;
+ 
+-        boolean ret = false;
+-
+-        // to comply with vanilla intersection rules, expand by -epsilon so that we only get stuff we definitely collide with.
+-        // Vanilla for hard collisions has this backwards, and they expand by +epsilon but this causes terrible problems
+-        // specifically with boat collisions.
++        // Shrink the query to preserve the existing strict intersection rules (especially for boats).
+         aabb = aabb.inflate(-COLLISION_EPSILON, -COLLISION_EPSILON, -COLLISION_EPSILON);
+-        final List<Entity> entities;
+-        if (entity != null && ((ChunkSystemEntity)entity).moonrise$isHardColliding()) {
+-            entities = world.getEntities(entity, aabb, predicate);
+-        } else {
+-            entities = ((ChunkSystemEntityGetter)world).moonrise$getHardCollidingEntities(entity, aabb, predicate);
+-        }
+-
+-        for (int i = 0, len = entities.size(); i < len; ++i) {
+-            final Entity otherEntity = entities.get(i);
+-
+-            if (otherEntity.isSpectator()) {
+-                continue;
++        final boolean hardCollidingOnly = entity == null || !((ChunkSystemEntity)entity).moonrise$isHardColliding();
++        final int previousSize = checkOnly ? 0 : into.size();
++        final Predicate<Entity> visitor = otherEntity -> {
++            if ((predicate != null && !predicate.test(otherEntity)) || otherEntity.isSpectator()) {
++                return false;
++            }
++            if (entity == null ? !otherEntity.canBeCollidedWith(null) : !entity.canCollideWith(otherEntity)) {
++                return false;
++            }
++            if (checkOnly) {
++                return true;
+             }
++            into.add(otherEntity.getBoundingBox());
++            return false;
++        };
+ 
+-            if ((entity == null && otherEntity.canBeCollidedWith(entity)) || (entity != null && entity.canCollideWith(otherEntity))) {
+-                if (checkOnly) {
++        net.minecraft.util.profiling.Profiler.get().incrementCounter("getEntities");
++        if (((ChunkSystemLevel)world).moonrise$getEntityLookup().getEntitiesUntil(entity, aabb, visitor, hardCollidingOnly)) {
++            return true;
++        }
++
++        if (!hardCollidingOnly) {
++            // The general query also includes platform entities such as dragon parts.
++            final List<Entity> extraEntities = new java.util.ArrayList<>();
++            PlatformHooks.get().addToGetEntities(world, entity, aabb, null, extraEntities);
++            for (int i = 0, len = extraEntities.size(); i < len; ++i) {
++                if (visitor.test(extraEntities.get(i))) {
+                     return true;
+-                } else {
+-                    into.add(otherEntity.getBoundingBox());
+-                    ret = true;
+                 }
+             }
+         }
+-
+-        return ret;
++        return !checkOnly && into.size() != previousSize;
+     }
+ 
+     public static boolean getCollisions(final Level world, final Entity entity, final AABB aabb,

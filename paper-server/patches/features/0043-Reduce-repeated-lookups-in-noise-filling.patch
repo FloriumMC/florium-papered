@@ -1,0 +1,78 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Fri, 30 Oct 2026 00:00:00 +0300
+Subject: [PATCH] Reduce repeated lookups in noise filling
+
+Cache the default block and density column offset. Resolve sections lazily for
+non-air writes and reuse them within each column. Cache Heightmap.update's
+no-op cutoff, refreshing it after every possible update so pre-existing
+heightmaps and downward rescans retain their original behavior.
+
+Keep noise sampling, aquifer calls, block iteration order, section write
+callbacks and fluid post-processing unchanged. Differential tests compare
+against the original loop in the Overworld, Nether and End.
+Implemented locally with Codex assistance.
+
+diff --git a/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java b/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
+--- a/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
++++ b/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
+@@ -443,6 +443,9 @@
+         BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
+         DensityVolume volume = noiseChunk.volume();
+         DensitySampler.Bound finalDensity = noiseChunk.cachingSamplers().get(this.settings.value().noiseRouter().finalDensity());
++        // Paper start - reduce repeated lookups in noise filling
++        final BlockState defaultBlock = this.settings.value().defaultBlock();
++        // Paper end - reduce repeated lookups in noise filling
+ 
+         try (ScopedDensityBuffer densityBuffer = finalDensity.sampleVolume(volume)) {
+             for (int z = 0; z < volume.sizeZ(); z++) {
+@@ -450,21 +453,44 @@
+ 
+                 for (int x = 0; x < volume.sizeX(); x++) {
+                     int blockX = volume.blockX(x);
++                    // Paper start - reduce repeated lookups in noise filling
++                    final int columnIndex = volume.indexUnchecked(x, 0, z);
++                    int cachedSectionIndex = Integer.MIN_VALUE;
++                    LevelChunkSection section = null;
++                    int oceanFloorSkipY = oceanFloor.getFirstAvailable(x, z) - 2;
++                    int worldSurfaceSkipY = worldSurface.getFirstAvailable(x, z) - 2;
++                    // Paper end - reduce repeated lookups in noise filling
+ 
+                     for (int y = volume.sizeY() - 1; y >= 0; y--) {
+                         int blockY = volume.blockY(y);
+-                        LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(blockY));
+-                        float density = densityBuffer.get(volume.indexUnchecked(x, y, z));
++                        float density = densityBuffer.get(columnIndex + y); // Paper - reduce repeated lookups in noise filling
+                         BlockState state = aquifer.computeSubstance(blockX, blockY, blockZ, density);
+                         if (state == null) {
+-                            state = this.settings.value().defaultBlock();
++                            state = defaultBlock; // Paper - reduce repeated lookups in noise filling
+                         }
+ 
+                         state = this.debugPreliminarySurfaceLevel(noiseChunk, blockX, blockY, blockZ, state);
+                         if (state != AIR) {
++                            // Paper start - reduce repeated lookups in noise filling
++                            final int sectionIndex = chunk.getSectionIndex(blockY);
++                            if (sectionIndex != cachedSectionIndex) {
++                                section = chunk.getSection(sectionIndex);
++                                cachedSectionIndex = sectionIndex;
++                            }
++                            // Paper end - reduce repeated lookups in noise filling
+                             section.setBlockState(x, SectionPos.sectionRelative(blockY), z, state, false);
+-                            oceanFloor.update(x, blockY, z, state);
+-                            worldSurface.update(x, blockY, z, state);
++                            // Paper start - reduce repeated lookups in noise filling
++                            // Match Heightmap.update's early return, caching its cutoff per column.
++                            // Refresh after updates, including downward rescans of pre-existing terrain.
++                            if (blockY > oceanFloorSkipY) {
++                                oceanFloor.update(x, blockY, z, state);
++                                oceanFloorSkipY = oceanFloor.getFirstAvailable(x, z) - 2;
++                            }
++                            if (blockY > worldSurfaceSkipY) {
++                                worldSurface.update(x, blockY, z, state);
++                                worldSurfaceSkipY = worldSurface.getFirstAvailable(x, z) - 2;
++                            }
++                            // Paper end - reduce repeated lookups in noise filling
+                             if (aquifer.shouldScheduleFluidUpdate() && !state.getFluidState().isEmpty()) {
+                                 blockPos.set(blockX, blockY, blockZ);
+                                 chunk.markPosForPostProcessing(blockPos);

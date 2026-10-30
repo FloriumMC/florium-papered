@@ -1,0 +1,731 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Fri, 30 Oct 2026 00:00:00 +0300
+Subject: [PATCH] Florium asynchronous pathfinding
+
+Run A* with isolated stock node evaluators over copied block palettes and
+captured mob state. Navigation move requests use asynchronous searches;
+existing synchronous createPath calls retain their synchronous contract.
+Cancel superseded requests and validate paths on the tick thread before use.
+Use synchronous fallback for custom evaluators and exhausted snapshot budgets.
+Requires the ru.florium pathfinding implementation in the server source set.
+
+diff --git a/net/minecraft/world/entity/ai/navigation/PathNavigation.java b/net/minecraft/world/entity/ai/navigation/PathNavigation.java
+index f042ddf..4733adc 100644
+--- a/net/minecraft/world/entity/ai/navigation/PathNavigation.java
++++ b/net/minecraft/world/entity/ai/navigation/PathNavigation.java
+@@ -56,6 +56,124 @@ public abstract class PathNavigation {
+     private boolean isStuck;
+     private float requiredPathLength = 16.0F;
+ 
++    // Florium start - asynchronous navigation requests; all fields belong to the tick thread.
++    private boolean floriumPreparingAsync;
++    private java.util.function.Predicate<Path> floriumPreparedValidation;
++    private java.util.concurrent.CompletableFuture<Path> floriumPrepared;
++    private java.util.concurrent.CompletableFuture<Path> floriumPending;
++    private Object floriumRequestKey;
++    private double floriumRequestedSpeed;
++
++    public java.util.concurrent.CompletableFuture<Path> createPathAsync(final BlockPos target, final int reachRange) {
++        return this.florium$createPathAsync(() -> this.createPath(target, reachRange), reachRange);
++    }
++
++    public java.util.concurrent.CompletableFuture<Path> createPathAsync(final Entity target, final int reachRange) {
++        return this.florium$createPathAsync(() -> this.createPath(target, reachRange), reachRange);
++    }
++
++    private void florium$cancelPending() {
++        if (this.floriumPending != null) {
++            this.floriumPending.cancel(false);
++            this.floriumPending = null;
++        }
++        this.floriumRequestKey = null;
++    }
++
++    private java.util.concurrent.CompletableFuture<Path> florium$createPathAsync(final java.util.function.Supplier<Path> create, final int reachRange) {
++        ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.mob, "Cannot request a path off-thread");
++        this.florium$cancelPending();
++        final java.util.concurrent.CompletableFuture<Path> result = new java.util.concurrent.CompletableFuture<>();
++        this.floriumPending = result;
++        final Vec3 origin = this.mob.position();
++        final long requestTick = this.level.getGameTime();
++        final Path immediate;
++        try {
++            this.floriumPreparingAsync = true;
++            this.floriumPrepared = null;
++            this.floriumPreparedValidation = null;
++            immediate = create.get();
++        } catch (final RuntimeException | Error exception) {
++            this.florium$cancelPending();
++            throw exception;
++        } finally {
++            this.floriumPreparingAsync = false;
++        }
++        final java.util.concurrent.CompletableFuture<Path> calculation = this.floriumPrepared != null
++            ? this.floriumPrepared : java.util.concurrent.CompletableFuture.completedFuture(immediate);
++        this.floriumPrepared = null;
++        final java.util.function.Predicate<Path> validate = this.floriumPreparedValidation;
++        this.floriumPreparedValidation = null;
++        result.whenComplete((path, failure) -> {
++            if (result.isCancelled()) {
++                calculation.cancel(false);
++            }
++        });
++        final java.util.function.BiConsumer<Path, Throwable> finish = (path, failure) -> {
++            if (this.floriumPending != result || result.isCancelled()) {
++                return;
++            }
++            if (failure != null) {
++                com.mojang.logging.LogUtils.getLogger().error("Florium pathfinding failed for {}", this.mob.getUUID(), failure);
++                result.complete(null);
++                return;
++            }
++            if (this.mob.isRemoved() || this.mob.level() != this.level || this.mob.getNavigation() != this
++                || this.level.getGameTime() - requestTick > 20 || this.mob.position().distanceToSqr(origin) > 16.0) {
++                result.complete(null);
++                return;
++            }
++            try {
++                if (path != null && validate != null && !validate.test(path)) {
++                    path = null;
++                }
++            } catch (final RuntimeException exception) {
++                com.mojang.logging.LogUtils.getLogger().error("Florium path validation failed for {}", this.mob.getUUID(), exception);
++                result.complete(null);
++                return;
++            }
++            if (path != null) {
++                this.targetPos = path.getTarget();
++                this.reachRange = reachRange;
++                this.resetStuckTimeout();
++            }
++            result.complete(path);
++        };
++        if (calculation.isDone()) {
++            calculation.whenComplete(finish);
++        } else {
++            calculation.whenComplete((path, failure) -> ru.florium.FloriumScheduler.run(() -> finish.accept(path, failure)));
++        }
++        return result;
++    }
++
++    private boolean florium$moveToAsync(final java.util.function.Supplier<Path> create, final Object key,
++                                       final int reachRange, final double speed) {
++        if (this.floriumPending != null && !this.floriumPending.isDone() && key.equals(this.floriumRequestKey)) {
++            this.floriumRequestedSpeed = speed;
++            return true;
++        }
++        final java.util.concurrent.CompletableFuture<Path> future = this.florium$createPathAsync(create, reachRange);
++        this.floriumRequestKey = key;
++        this.floriumRequestedSpeed = speed;
++        future.thenAccept(path -> {
++            if (this.floriumPending != future) {
++                return;
++            }
++            this.floriumPending = null;
++            this.floriumRequestKey = null;
++            if (path != null && this.canUpdatePath() && this.moveTo(path, this.floriumRequestedSpeed)) {
++                this.lastFailure = 0;
++                this.pathfindFailures = 0;
++            } else {
++                this.pathfindFailures++;
++                this.lastFailure = net.minecraft.server.MinecraftServer.currentTick;
++            }
++        });
++        return !future.isDone() || (future.getNow(null) != null && !this.isDone());
++    }
++    // Florium end - asynchronous navigation requests
++
+     public PathNavigation(final Mob mob, final Level level) {
+         this.mob = mob;
+         this.level = level;
+@@ -99,6 +217,7 @@ public abstract class PathNavigation {
+     }
+ 
+     public void recomputePath() {
++        this.florium$cancelPending(); // Florium - world changes invalidate pending snapshots
+         if (this.level.getGameTime() - this.timeLastRecompute <= 20L || !this.canUpdatePath()) {
+             this.hasDelayedRecomputation = true;
+         } else if (this.targetPos != null) {
+@@ -193,6 +312,14 @@ public abstract class PathNavigation {
+         BlockPos fromPos = above ? this.mob.blockPosition().above() : this.mob.blockPosition();
+         int radius = (int)(maxPathLength + radiusOffset);
+         PathNavigationRegion region = new PathNavigationRegion(this.level, fromPos.offset(-radius, -radius, -radius), fromPos.offset(radius, radius, radius));
++        // Florium - only snapshot preparation and events run on the tick thread.
++        if (this.floriumPreparingAsync) {
++            this.floriumPrepared = this.pathFinder.findPathAsync(region, this.mob, targets, maxPathLength, reachRange, this.maxVisitedNodesMultiplier);
++            this.floriumPreparedValidation = path -> this.pathFinder.florium$isPathValid(new PathNavigationRegion(this.level,
++                fromPos.offset(-radius, -radius, -radius), fromPos.offset(radius, radius, radius)), this.mob, path);
++            profiler.pop();
++            return null;
++        }
+         Path path = this.pathFinder.findPath(region, this.mob, targets, maxPathLength, reachRange, this.maxVisitedNodesMultiplier);
+         profiler.pop();
+         if (path != null && path.getTarget() != null) {
+@@ -210,11 +337,12 @@ public abstract class PathNavigation {
+     // Paper end - Perf: Optimise pathfinding
+ 
+     public boolean moveTo(final double x, final double y, final double z, final double speedModifier) {
+-        return this.moveTo(this.createPath(x, y, z, 1), speedModifier);
++        return this.moveTo(x, y, z, 1, speedModifier);
+     }
+ 
+     public boolean moveTo(final double x, final double y, final double z, final int reachRange, final double speedModifier) {
+-        return this.moveTo(this.createPath(x, y, z, reachRange), speedModifier);
++        final BlockPos target = BlockPos.containing(x, y, z);
++        return this.florium$moveToAsync(() -> this.createPath(target, reachRange), java.util.List.of(target, reachRange), reachRange, speedModifier);
+     }
+ 
+     public boolean moveTo(final Entity target, final double speedModifier) {
+@@ -227,21 +355,13 @@ public abstract class PathNavigation {
+             return false;
+         }
+         // Paper end - Perf: Optimise pathfinding
+-        Path newPath = this.createPath(target, reachRange);
+-        // Paper start - Perf: Optimise pathfinding
+-        if (newPath != null && this.moveTo(newPath, speedModifier)) {
+-            this.lastFailure = 0;
+-            this.pathfindFailures = 0;
+-            return true;
+-        } else {
+-            this.pathfindFailures++;
+-            this.lastFailure = net.minecraft.server.MinecraftServer.currentTick;
+-            return false;
+-        }
++        return this.florium$moveToAsync(() -> this.createPath(target, reachRange),
++            java.util.List.of(target.getUUID(), reachRange), reachRange, speedModifier);
+         // Paper end - Perf: Optimise pathfinding
+     }
+ 
+     public boolean moveTo(final @Nullable Path newPath, final double speedModifier) {
++        this.florium$cancelPending(); // Florium - explicit paths supersede pending searches
+         if (newPath == null) {
+             this.path = null;
+             return false;
+@@ -277,7 +397,7 @@ public abstract class PathNavigation {
+             this.recomputePath();
+         }
+ 
+-        if (!this.isDone()) {
++        if (this.path != null && !this.path.isDone()) { // Florium - pending requests have no path to follow yet
+             if (this.canUpdatePath()) {
+                 this.followThePath();
+             } else if (this.path != null && !this.path.isDone()) {
+@@ -288,7 +408,7 @@ public abstract class PathNavigation {
+                 }
+             }
+ 
+-            if (!this.isDone()) {
++            if (this.path != null && !this.path.isDone()) {
+                 Vec3 target = this.path.getNextEntityPos(this.mob);
+                 this.mob.getMoveControl().setWantedPosition(target.x, this.getGroundY(target), target.z, this.speedModifier);
+             }
+@@ -394,7 +514,7 @@ public abstract class PathNavigation {
+     }
+ 
+     public boolean isDone() {
+-        return this.path == null || this.path.isDone();
++        return (this.path == null || this.path.isDone()) && (this.floriumPending == null || this.floriumPending.isDone());
+     }
+ 
+     public boolean isInProgress() {
+@@ -402,6 +522,7 @@ public abstract class PathNavigation {
+     }
+ 
+     public void stop() {
++        this.florium$cancelPending(); // Florium - stopped navigation must not be resurrected by a worker
+         this.path = null;
+     }
+ 
+diff --git a/net/minecraft/world/level/PathNavigationRegion.java b/net/minecraft/world/level/PathNavigationRegion.java
+index 24e82cf..2c4ede8 100644
+--- a/net/minecraft/world/level/PathNavigationRegion.java
++++ b/net/minecraft/world/level/PathNavigationRegion.java
+@@ -59,6 +59,11 @@ public class PathNavigationRegion implements CollisionGetter {
+         }
+     }
+ 
++    // Florium - copy palette containers on the server thread; the snapshot retains no live chunks.
++    public ru.florium.PathfindingSnapshot florium$snapshot(final net.minecraft.world.entity.Mob mob, final int minY, final int maxY) {
++        return new ru.florium.PathfindingSnapshot(this.level, this.chunks, this.centerX, this.centerZ, mob, minY, maxY, this);
++    }
++
+     private ChunkAccess getChunk(final BlockPos pos) {
+         return this.getChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+     }
+diff --git a/net/minecraft/world/level/pathfinder/AmphibiousNodeEvaluator.java b/net/minecraft/world/level/pathfinder/AmphibiousNodeEvaluator.java
+index 21d969b..909688b 100644
+--- a/net/minecraft/world/level/pathfinder/AmphibiousNodeEvaluator.java
++++ b/net/minecraft/world/level/pathfinder/AmphibiousNodeEvaluator.java
+@@ -16,6 +16,10 @@ public class AmphibiousNodeEvaluator extends WalkNodeEvaluator {
+         this.prefersShallowSwimming = prefersShallowSwimming;
+     }
+ 
++    public boolean florium$prefersShallowSwimming() {
++        return this.prefersShallowSwimming;
++    }
++
+     @Override
+     public void prepare(final PathNavigationRegion level, final Mob entity) {
+         super.prepare(level, entity);
+@@ -55,8 +59,8 @@ public class AmphibiousNodeEvaluator extends WalkNodeEvaluator {
+         PathType blockPathTypeAbove = this.getCachedPathType(pos.x, pos.y + 1, pos.z);
+         PathType blockPathTypeCurrent = this.getCachedPathType(pos.x, pos.y, pos.z);
+         int jumpSize;
+-        if (this.mob.getPathfindingMalus(blockPathTypeAbove) >= 0.0F && blockPathTypeCurrent != PathType.STICKY_HONEY) {
+-            jumpSize = Mth.floor(Math.max(1.0F, this.mob.maxUpStep()));
++        if (this.florium$malus(this.mob, blockPathTypeAbove) >= 0.0F && blockPathTypeCurrent != PathType.STICKY_HONEY) {
++            jumpSize = Mth.floor(Math.max(1.0F, this.florium$stepHeight()));
+         } else {
+             jumpSize = 0;
+         }
+@@ -74,7 +78,7 @@ public class AmphibiousNodeEvaluator extends WalkNodeEvaluator {
+ 
+         for (int i = 0; i < numValidNeighbors; i++) {
+             Node neighbor = neighbors[i];
+-            if (neighbor.type == PathType.WATER && this.prefersShallowSwimming && neighbor.y < this.mob.level().getSeaLevel() - 10) {
++            if (neighbor.type == PathType.WATER && this.prefersShallowSwimming && neighbor.y < this.florium$seaLevel() - 10) {
+                 neighbor.costMalus++;
+             }
+         }
+diff --git a/net/minecraft/world/level/pathfinder/FlyNodeEvaluator.java b/net/minecraft/world/level/pathfinder/FlyNodeEvaluator.java
+index 9598526..ac67bee 100644
+--- a/net/minecraft/world/level/pathfinder/FlyNodeEvaluator.java
++++ b/net/minecraft/world/level/pathfinder/FlyNodeEvaluator.java
+@@ -64,7 +64,7 @@ public class FlyNodeEvaluator extends WalkNodeEvaluator {
+     @Override
+     protected boolean canStartAt(final BlockPos pos) {
+         PathType blockPathType = this.getCachedPathType(pos.getX(), pos.getY(), pos.getZ());
+-        return this.mob.getPathfindingMalus(blockPathType) >= 0.0F;
++        return this.florium$malus(this.mob, blockPathType) >= 0.0F;
+     }
+ 
+     @Override
+@@ -267,7 +267,7 @@ public class FlyNodeEvaluator extends WalkNodeEvaluator {
+     protected @Nullable Node findAcceptedNode(final int x, final int y, final int z) {
+         Node best = null;
+         PathType pathType = this.getCachedPathType(x, y, z);
+-        float pathCost = this.mob.getPathfindingMalus(pathType);
++        float pathCost = this.florium$malus(this.mob, pathType);
+         if (pathCost >= 0.0F) {
+             best = this.getNode(x, y, z);
+             best.type = pathType;
+diff --git a/net/minecraft/world/level/pathfinder/NodeEvaluator.java b/net/minecraft/world/level/pathfinder/NodeEvaluator.java
+index f4a3076..bfbdff5 100644
+--- a/net/minecraft/world/level/pathfinder/NodeEvaluator.java
++++ b/net/minecraft/world/level/pathfinder/NodeEvaluator.java
+@@ -23,7 +23,53 @@ public abstract class NodeEvaluator {
+     protected boolean canFloat;
+     protected boolean canWalkOverFences;
+ 
++    // Florium start - isolated pathfinding state
++    protected ru.florium.PathfindingMobState floriumState;
++
++    public void florium$prepareSnapshot(final ru.florium.PathfindingSnapshot snapshot, final ru.florium.PathfindingMobState state) {
++        this.nodes.clear();
++        this.floriumState = state;
++        this.mob = null;
++        this.currentContext = new PathfindingContext(snapshot, state.position());
++        this.entityWidth = Mth.floor(state.width() + 1.0F);
++        this.entityHeight = Mth.floor(state.height() + 1.0F);
++        this.entityDepth = this.entityWidth;
++    }
++
++    protected float florium$malus(final Mob mob, final PathType type) {
++        return this.floriumState == null ? mob.getPathfindingMalus(type) : this.floriumState.malus(type);
++    }
++    protected float florium$width() {
++        return this.floriumState == null ? this.mob.getBbWidth() : this.floriumState.width();
++    }
++    protected float florium$height() {
++        return this.floriumState == null ? this.mob.getBbHeight() : this.floriumState.height();
++    }
++    protected float florium$stepHeight() {
++        return this.floriumState == null ? this.mob.maxUpStep() : this.floriumState.stepHeight();
++    }
++    protected net.minecraft.world.phys.AABB florium$box() {
++        return this.floriumState == null ? this.mob.getBoundingBox() : this.floriumState.box();
++    }
++    protected double florium$x() {
++        return this.floriumState == null ? this.mob.getX() : this.floriumState.x();
++    }
++    protected double florium$y() {
++        return this.floriumState == null ? this.mob.getY() : this.floriumState.y();
++    }
++    protected double florium$z() {
++        return this.floriumState == null ? this.mob.getZ() : this.floriumState.z();
++    }
++    protected int florium$maxFallDistance() {
++        return this.floriumState == null ? this.mob.getMaxFallDistance() : this.floriumState.maxFallDistance();
++    }
++    protected int florium$seaLevel() {
++        return this.floriumState == null ? this.mob.level().getSeaLevel() : this.floriumState.seaLevel();
++    }
++    // Florium end - isolated pathfinding state
++
+     public void prepare(final PathNavigationRegion level, final Mob entity) {
++        this.floriumState = null; // Florium - ordinary searches always read live state
+         this.currentContext = new PathfindingContext(level, entity);
+         this.mob = entity;
+         this.nodes.clear();
+@@ -33,6 +79,7 @@ public abstract class NodeEvaluator {
+     }
+ 
+     public void done() {
++        this.floriumState = null; // Florium - release captured state
+         this.currentContext = null;
+         this.mob = null;
+     }
+diff --git a/net/minecraft/world/level/pathfinder/PathFinder.java b/net/minecraft/world/level/pathfinder/PathFinder.java
+index b903ae0..9827940 100644
+--- a/net/minecraft/world/level/pathfinder/PathFinder.java
++++ b/net/minecraft/world/level/pathfinder/PathFinder.java
+@@ -50,22 +50,112 @@ public class PathFinder {
+     ) {
+         this.openSet.clear();
+         this.nodeEvaluator.prepare(level, entity);
+-        Node from = this.nodeEvaluator.getStart();
+-        if (from == null) {
+-            return null;
++        try {
++            Node from = this.nodeEvaluator.getStart();
++            if (from == null) {
++                return null;
++            }
++
++            // Paper start - Perf: remove streams and optimize collection
++            List<Map.Entry<Target, BlockPos>> tos = Lists.newArrayList();
++            for (BlockPos pos : targets) {
++                tos.add(new java.util.AbstractMap.SimpleEntry<>(this.nodeEvaluator.getTarget(pos.getX(), pos.getY(), pos.getZ()), pos));
++            }
++            // Paper end - Perf: remove streams and optimize collection
++            Path path = this.findPath(from, tos, maxPathLength, reachRange, maxVisitedNodesMultiplier);
++            return path;
++        } finally {
++            this.nodeEvaluator.done();
+         }
++    }
+ 
+-        // Paper start - Perf: remove streams and optimize collection
+-        List<Map.Entry<Target, BlockPos>> tos = Lists.newArrayList();
+-        for (BlockPos pos : targets) {
+-            tos.add(new java.util.AbstractMap.SimpleEntry<>(this.nodeEvaluator.getTarget(pos.getX(), pos.getY(), pos.getZ()), pos));
++    // Florium start - snapshot-based asynchronous A* search
++    public java.util.concurrent.CompletableFuture<Path> findPathAsync(final PathNavigationRegion level, final Mob entity,
++        final Set<BlockPos> targets, final float maxPathLength, final int reachRange, final float multiplier) {
++        ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(entity, "Cannot prepare asynchronous pathfinding off-thread");
++        final Class<?> type = this.nodeEvaluator.getClass();
++        if (this.getClass() != PathFinder.class || (type != WalkNodeEvaluator.class && type != FlyNodeEvaluator.class
++            && type != SwimNodeEvaluator.class && type != AmphibiousNodeEvaluator.class)) {
++            return java.util.concurrent.CompletableFuture.completedFuture(this.findPath(level, entity, targets, maxPathLength, reachRange, multiplier));
+         }
+-        // Paper end - Perf: remove streams and optimize collection
+-        Path path = this.findPath(from, tos, maxPathLength, reachRange, maxVisitedNodesMultiplier);
+-        this.nodeEvaluator.done();
+-        return path;
++        final boolean debug = this.captureDebug.getAsBoolean();
++        final int limit = this.maxVisitedNodes;
++        final List<BlockPos> copiedTargets = targets.stream().map(BlockPos::immutable).toList();
++        final java.util.concurrent.CompletableFuture<Path> future = ru.florium.AsyncPathfinding.trySubmit(() -> {
++            this.nodeEvaluator.prepare(level, entity);
++            try {
++                final Node original = this.nodeEvaluator.getStart();
++                if (original == null) {
++                    return cancelled -> null;
++                }
++                final Node start = new Node(original.x, original.y, original.z);
++                start.type = original.type;
++                start.costMalus = original.costMalus;
++                final ru.florium.PathfindingMobState state = ru.florium.PathfindingMobState.capture(entity);
++                final int padding = (int)Math.ceil(maxPathLength) + state.maxFallDistance() + (int)Math.ceil(state.height()) + 8;
++                final ru.florium.PathfindingSnapshot snapshot = level.florium$snapshot(entity, start.y - padding, start.y + padding);
++                final NodeEvaluator evaluator;
++                if (type == FlyNodeEvaluator.class) {
++                    evaluator = new FlyNodeEvaluator();
++                } else if (this.nodeEvaluator instanceof SwimNodeEvaluator swim) {
++                    evaluator = new SwimNodeEvaluator(swim.florium$allowBreaching());
++                } else if (this.nodeEvaluator instanceof AmphibiousNodeEvaluator amphibious) {
++                    evaluator = new AmphibiousNodeEvaluator(amphibious.florium$prefersShallowSwimming());
++                } else {
++                    evaluator = new WalkNodeEvaluator();
++                }
++                evaluator.setCanPassDoors(this.nodeEvaluator.canPassDoors());
++                evaluator.setCanOpenDoors(this.nodeEvaluator.canOpenDoors());
++                evaluator.setCanFloat(this.nodeEvaluator.canFloat());
++                evaluator.setCanWalkOverFences(this.nodeEvaluator.canWalkOverFences());
++                return cancelled -> {
++                    evaluator.florium$prepareSnapshot(snapshot, state);
++                    // Keep the start in the evaluator's own cache, just as in the synchronous search.
++                    final Node from = evaluator.getNode(start.x, start.y, start.z);
++                    from.type = start.type;
++                    from.costMalus = start.costMalus;
++                    final PathFinder finder = new PathFinder(evaluator, limit);
++                    finder.setCaptureDebug(() -> debug);
++                    finder.floriumCancelled = cancelled;
++                    final List<Map.Entry<Target, BlockPos>> destinations = new java.util.ArrayList<>();
++                    for (final BlockPos pos : copiedTargets) {
++                        destinations.add(new java.util.AbstractMap.SimpleEntry<>(evaluator.getTarget(pos.getX(), pos.getY(), pos.getZ()), pos));
++                    }
++                    return finder.findPath(from, destinations, maxPathLength, reachRange, multiplier);
++                };
++            } finally {
++                this.nodeEvaluator.done();
++            }
++        });
++        return future != null ? future : java.util.concurrent.CompletableFuture.completedFuture(
++            this.findPath(level, entity, targets, maxPathLength, reachRange, multiplier));
+     }
+ 
++    public boolean florium$isPathValid(final PathNavigationRegion region, final Mob entity, final Path path) {
++        ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(entity, "Cannot validate a path off-thread");
++        final Class<?> type = this.nodeEvaluator.getClass();
++        if (this.getClass() != PathFinder.class || (type != WalkNodeEvaluator.class && type != FlyNodeEvaluator.class
++            && type != SwimNodeEvaluator.class && type != AmphibiousNodeEvaluator.class)) {
++            return true;
++        }
++        this.nodeEvaluator.prepare(region, entity);
++        try {
++            for (int i = 1; i < path.getNodeCount(); ++i) {
++                final Node node = path.getNode(i);
++                final PathType current = this.nodeEvaluator.getPathTypeOfMob(this.nodeEvaluator.currentContext, node.x, node.y, node.z, entity);
++                if (current != node.type || (entity.getPathfindingMalus(current) < 0 && node.costMalus >= 0)) {
++                    return false;
++                }
++            }
++            return true;
++        } finally {
++            this.nodeEvaluator.done();
++        }
++    }
++
++    private java.util.function.BooleanSupplier floriumCancelled = () -> false;
++    // Florium end - snapshot-based asynchronous A* search
++
+     private @Nullable Path findPath(
+         final Node from, final List<Map.Entry<Target, BlockPos>> targets, final float maxPathLength, final int reachRange, final float maxVisitedNodesMultiplier // Paper - optimize collection
+     ) {
+@@ -85,6 +175,10 @@ public class PathFinder {
+         int maxVisitedNodesAdjusted = (int)(this.maxVisitedNodes * maxVisitedNodesMultiplier);
+ 
+         while (!this.openSet.isEmpty()) {
++            if (this.floriumCancelled.getAsBoolean()) {
++                profiler.pop();
++                return null;
++            } // Florium - stop superseded or shutdown searches
+             if (++count >= maxVisitedNodesAdjusted) {
+                 break;
+             }
+diff --git a/net/minecraft/world/level/pathfinder/PathfindingContext.java b/net/minecraft/world/level/pathfinder/PathfindingContext.java
+index 64e1a34..6e6c94c 100644
+--- a/net/minecraft/world/level/pathfinder/PathfindingContext.java
++++ b/net/minecraft/world/level/pathfinder/PathfindingContext.java
+@@ -24,6 +24,13 @@ public class PathfindingContext {
+         this.mobPosition = mob.blockPosition();
+     }
+ 
++    // Florium - each snapshot search owns its cache and mutable cursor.
++    public PathfindingContext(final CollisionGetter snapshot, final BlockPos mobPosition) {
++        this.level = snapshot;
++        this.cache = new PathTypeCache();
++        this.mobPosition = mobPosition.immutable();
++    }
++
+     public PathType getPathTypeFromState(final int x, final int y, final int z) {
+         BlockPos pos = this.mutablePos.set(x, y, z);
+         return this.cache == null ? WalkNodeEvaluator.getPathTypeFromState(this.level, pos) : this.cache.getOrCompute(this.level, pos);
+diff --git a/net/minecraft/world/level/pathfinder/SwimNodeEvaluator.java b/net/minecraft/world/level/pathfinder/SwimNodeEvaluator.java
+index e555584..044a3e6 100644
+--- a/net/minecraft/world/level/pathfinder/SwimNodeEvaluator.java
++++ b/net/minecraft/world/level/pathfinder/SwimNodeEvaluator.java
+@@ -22,6 +22,10 @@ public class SwimNodeEvaluator extends NodeEvaluator {
+         this.allowBreaching = allowBreaching;
+     }
+ 
++    public boolean florium$allowBreaching() {
++        return this.allowBreaching;
++    }
++
+     @Override
+     public void prepare(final PathNavigationRegion level, final Mob entity) {
+         super.prepare(level, entity);
+@@ -86,7 +90,7 @@ public class SwimNodeEvaluator extends NodeEvaluator {
+         Node best = null;
+         PathType pathType = this.getCachedBlockType(x, y, z);
+         if (this.allowBreaching && pathType == PathType.BREACH || pathType == PathType.WATER) {
+-            float pathCost = this.mob.getPathfindingMalus(pathType);
++            float pathCost = this.florium$malus(this.mob, pathType);
+             if (pathCost >= 0.0F) {
+                 best = this.getNode(x, y, z);
+                 best.type = pathType;
+diff --git a/net/minecraft/world/level/pathfinder/WalkNodeEvaluator.java b/net/minecraft/world/level/pathfinder/WalkNodeEvaluator.java
+index 7beeebd..be2d5b7 100644
+--- a/net/minecraft/world/level/pathfinder/WalkNodeEvaluator.java
++++ b/net/minecraft/world/level/pathfinder/WalkNodeEvaluator.java
+@@ -99,13 +99,13 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+     protected Node getStartNode(final BlockPos pos) {
+         Node node = this.getNode(pos);
+         node.type = this.getCachedPathType(node.x, node.y, node.z);
+-        node.costMalus = this.mob.getPathfindingMalus(node.type);
++        node.costMalus = this.florium$malus(this.mob, node.type);
+         return node;
+     }
+ 
+     protected boolean canStartAt(final BlockPos pos) {
+         PathType blockPathType = this.getCachedPathType(pos.getX(), pos.getY(), pos.getZ());
+-        return blockPathType != PathType.OPEN && this.mob.getPathfindingMalus(blockPathType) >= 0.0F;
++        return blockPathType != PathType.OPEN && this.florium$malus(this.mob, blockPathType) >= 0.0F;
+     }
+ 
+     @Override
+@@ -119,8 +119,8 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+         int jumpSize = 0;
+         PathType blockPathTypeAbove = this.getCachedPathType(pos.x, pos.y + 1, pos.z);
+         PathType blockPathTypeCurrent = this.getCachedPathType(pos.x, pos.y, pos.z);
+-        if (this.mob.getPathfindingMalus(blockPathTypeAbove) >= 0.0F && blockPathTypeCurrent != PathType.STICKY_HONEY) {
+-            jumpSize = Mth.floor(Math.max(1.0F, this.mob.maxUpStep()));
++        if (this.florium$malus(this.mob, blockPathTypeAbove) >= 0.0F && blockPathTypeCurrent != PathType.STICKY_HONEY) {
++            jumpSize = Mth.floor(Math.max(1.0F, this.florium$stepHeight()));
+         }
+ 
+         double posHeight = this.getFloorLevel(new BlockPos(pos.x, pos.y, pos.z));
+@@ -166,8 +166,8 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+         }
+ 
+         if (ew.type != PathType.WALKABLE_DOOR && ns.type != PathType.WALKABLE_DOOR) {
+-            if (!(this.mob.getBbWidth() > 1.0F) || !(ew.costMalus > 0.0F) && !(ns.costMalus > 0.0F)) {
+-                boolean canPassBetweenPosts = ns.type == PathType.FENCE && ew.type == PathType.FENCE && this.mob.getBbWidth() < 0.5;
++            if (!(this.florium$width() > 1.0F) || !(ew.costMalus > 0.0F) && !(ns.costMalus > 0.0F)) {
++                boolean canPassBetweenPosts = ns.type == PathType.FENCE && ew.type == PathType.FENCE && this.florium$width() < 0.5;
+                 return (ns.y < pos.y || ns.costMalus >= 0.0F || canPassBetweenPosts) && (ew.y < pos.y || ew.costMalus >= 0.0F || canPassBetweenPosts);
+             } else {
+                 return false;
+@@ -186,9 +186,9 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+     }
+ 
+     private boolean canReachWithoutCollision(final Node posTo) {
+-        AABB bb = this.mob.getBoundingBox();
++        AABB bb = this.florium$box();
+         Vec3 delta = new Vec3(
+-            posTo.x - this.mob.getX() + bb.getXsize() / 2.0, posTo.y - this.mob.getY() + bb.getYsize() / 2.0, posTo.z - this.mob.getZ() + bb.getZsize() / 2.0
++            posTo.x - this.florium$x() + bb.getXsize() / 2.0, posTo.y - this.florium$y() + bb.getYsize() / 2.0, posTo.z - this.florium$z() + bb.getZsize() / 2.0
+         );
+         int steps = Mth.ceil(delta.length() / bb.getSize());
+         delta = delta.scale(1.0F / steps);
+@@ -212,7 +212,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+ 
+     public static double getFloorLevel(final BlockGetter level, final BlockPos pos) {
+         BlockPos target = pos.below();
+-        VoxelShape shape = level.getBlockState(target).getCollisionShape(level, target);
++        VoxelShape shape = level instanceof ru.florium.PathfindingSnapshot snapshot ? snapshot.floorShape(target) : level.getBlockState(target).getCollisionShape(level, target);
+         return target.getY() + (shape.isEmpty() ? 0.0 : shape.max(Direction.Axis.Y));
+     }
+ 
+@@ -237,7 +237,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+         }
+ 
+         PathType pathType = this.getCachedPathType(x, y, z);
+-        float pathCost = this.mob.getPathfindingMalus(pathType);
++        float pathCost = this.florium$malus(this.mob, pathType);
+         if (pathCost >= 0.0F) {
+             best = this.getNodeAndUpdateCostToMax(x, y, z, pathType, pathCost);
+         }
+@@ -269,7 +269,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+     }
+ 
+     private double getMobJumpHeight() {
+-        return Math.max(1.125, this.mob.maxUpStep());
++        return Math.max(1.125, this.florium$stepHeight());
+     }
+ 
+     private Node getNodeAndUpdateCostToMax(final int x, final int y, final int z, final PathType pathType, final float cost) {
+@@ -309,7 +309,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+             return null;
+         }
+ 
+-        if (this.mob.getBbWidth() >= 1.0F) {
++        if (this.florium$width() >= 1.0F) {
+             return nodeAbove;
+         }
+ 
+@@ -319,13 +319,13 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+ 
+         double centerX = x - travelDirection.getStepX() + 0.5;
+         double centerZ = z - travelDirection.getStepZ() + 0.5;
+-        double halfWidth = this.mob.getBbWidth() / 2.0;
++        double halfWidth = this.florium$width() / 2.0;
+         AABB grow = new AABB(
+             centerX - halfWidth,
+             this.getFloorLevel(reusablePos.set(centerX, y + 1, centerZ)) + 0.001,
+             centerZ - halfWidth,
+             centerX + halfWidth,
+-            this.mob.getBbHeight() + this.getFloorLevel(reusablePos.set((double)nodeAbove.x, (double)nodeAbove.y, (double)nodeAbove.z)) - 0.002,
++            this.florium$height() + this.getFloorLevel(reusablePos.set((double)nodeAbove.x, (double)nodeAbove.y, (double)nodeAbove.z)) - 0.002,
+             centerZ + halfWidth
+         );
+         return this.hasCollisions(grow) ? null : nodeAbove;
+@@ -334,13 +334,13 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+     private @Nullable Node tryFindFirstNonWaterBelow(final int x, int y, final int z, @Nullable Node best) {
+         y--;
+ 
+-        while (y > this.mob.level().getMinY()) {
++        while (y > this.currentContext.level().getMinY()) {
+             PathType pathTypeLocal = this.getCachedPathType(x, y, z);
+             if (pathTypeLocal != PathType.WATER) {
+                 return best;
+             }
+ 
+-            best = this.getNodeAndUpdateCostToMax(x, y, z, pathTypeLocal, this.mob.getPathfindingMalus(pathTypeLocal));
++            best = this.getNodeAndUpdateCostToMax(x, y, z, pathTypeLocal, this.florium$malus(this.mob, pathTypeLocal));
+             y--;
+         }
+ 
+@@ -348,13 +348,13 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+     }
+ 
+     private Node tryFindFirstGroundNodeBelow(final int x, final int y, final int z) {
+-        for (int currentY = y - 1; currentY >= this.mob.level().getMinY(); currentY--) {
+-            if (y - currentY > this.mob.getMaxFallDistance()) {
++        for (int currentY = y - 1; currentY >= this.currentContext.level().getMinY(); currentY--) {
++            if (y - currentY > this.florium$maxFallDistance()) {
+                 return this.getBlockedNode(x, currentY, z);
+             }
+ 
+             PathType pathType = this.getCachedPathType(x, currentY, z);
+-            float pathCost = this.mob.getPathfindingMalus(pathType);
++            float pathCost = this.florium$malus(this.mob, pathType);
+             if (pathType != PathType.OPEN) {
+                 if (pathCost >= 0.0F) {
+                     return this.getNodeAndUpdateCostToMax(x, currentY, z, pathType, pathCost);
+@@ -391,10 +391,10 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+         }
+ 
+         PathType highestMalusPathTypeWithinBB = PathType.BLOCKED;
+-        float highestMalusWithinBB = mob.getPathfindingMalus(highestMalusPathTypeWithinBB);
++        float highestMalusWithinBB = this.florium$malus(mob, highestMalusPathTypeWithinBB);
+ 
+         for (PathType pathType : blockTypes) {
+-            float malusForPathType = mob.getPathfindingMalus(pathType);
++            float malusForPathType = this.florium$malus(mob, pathType);
+             if (malusForPathType < 0.0F) {
+                 return pathType;
+             }
+@@ -408,8 +408,8 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+         PathType currentNodePathType = this.getPathType(context, x, y, z);
+         boolean isLargeMob = this.entityWidth > 1;
+         if (isLargeMob) {
+-            boolean isCurrentNodeCheaper = mob.getPathfindingMalus(currentNodePathType) < highestMalusWithinBB;
+-            boolean capMalusDueToCheapNode = isCurrentNodeCheaper && mob.getPathfindingMalus(PathType.BIG_MOBS_CLOSE_TO_DANGER) < highestMalusWithinBB;
++            boolean isCurrentNodeCheaper = this.florium$malus(mob, currentNodePathType) < highestMalusWithinBB;
++            boolean capMalusDueToCheapNode = isCurrentNodeCheaper && this.florium$malus(mob, PathType.BIG_MOBS_CLOSE_TO_DANGER) < highestMalusWithinBB;
+             return capMalusDueToCheapNode ? PathType.BIG_MOBS_CLOSE_TO_DANGER : highestMalusPathTypeWithinBB;
+         } else {
+             return currentNodePathType == PathType.OPEN && highestMalusPathTypeWithinBB != PathType.OPEN && highestMalusWithinBB == 0.0F
+@@ -428,7 +428,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
+                     int yy = dy + y;
+                     int zz = dz + z;
+                     PathType blockType = this.getPathType(context, xx, yy, zz);
+-                    BlockPos mobPosition = this.mob.blockPosition();
++                    BlockPos mobPosition = this.currentContext.mobPosition();
+                     boolean canPassDoors = this.canPassDoors();
+                     if (blockType == PathType.DOOR_WOOD_CLOSED && this.canOpenDoors() && canPassDoors) {
+                         blockType = PathType.WALKABLE_DOOR;
