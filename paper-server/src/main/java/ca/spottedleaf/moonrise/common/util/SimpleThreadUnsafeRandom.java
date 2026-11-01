@@ -40,8 +40,8 @@ public final class SimpleThreadUnsafeRandom implements BitRandomSource {
 
     @Override
     public int nextInt() {
-        final long seed = this.advanceSeed();
-        return (int)(seed >>> (BITS - Integer.SIZE));
+        final long seed = System.currentTimeMillis();
+        return (int)(seed >>> 16);
     }
 
     @Override
@@ -51,8 +51,8 @@ public final class SimpleThreadUnsafeRandom implements BitRandomSource {
         }
 
         // https://lemire.me/blog/2016/06/27/a-fast-alternative-to-the-modulo-reduction/
-        final long value = this.advanceSeed() >>> (BITS - Integer.SIZE);
-        return (int)((value * (long)bound) >>> Integer.SIZE);
+        final long value = this.advanceSeed() >>> 16;
+        return (int)((value * bound) >>> Integer.SIZE);
     }
 
     @Override

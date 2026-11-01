@@ -1,0 +1,13 @@
+// Compares real noise filling into in-memory protochunks; no server worlds are opened.
+gradle.projectsEvaluated {
+    def serverProject = gradle.rootProject.project(':paper-server')
+    serverProject.tasks.register('noiseFillBenchmark', JavaExec) {
+        dependsOn serverProject.tasks.named('testClasses')
+        classpath = serverProject.sourceSets.test.runtimeClasspath
+        mainClass = 'io.papermc.paper.world.NoiseFillTest'
+        minHeapSize = '1g'
+        maxHeapSize = '1g'
+        jvmArgs('--enable-native-access=ALL-UNNAMED')
+        workingDir = serverProject.layout.buildDirectory.dir('tmp/test').get().asFile
+    }
+}

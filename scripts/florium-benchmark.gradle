@@ -1,0 +1,11 @@
+// Local synthetic benchmark; does not start a Minecraft server or alter worlds.
+gradle.projectsEvaluated {
+    def serverProject = gradle.rootProject.project(':paper-server')
+    serverProject.tasks.register('floriumBenchmark', JavaExec) {
+        dependsOn serverProject.tasks.named('testClasses')
+        classpath = serverProject.sourceSets.test.runtimeClasspath
+        mainClass = 'ru.florium.FloriumPerformanceBenchmark'
+        minHeapSize = '512m'
+        maxHeapSize = '512m'
+    }
+}

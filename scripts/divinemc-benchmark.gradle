@@ -1,0 +1,11 @@
+// Synthetic codec comparisons; does not start a server or touch worlds.
+gradle.projectsEvaluated {
+    def serverProject = gradle.rootProject.project(':paper-server')
+    serverProject.tasks.register('divineBenchmark', JavaExec) {
+        dependsOn serverProject.tasks.named('testClasses')
+        classpath = serverProject.sourceSets.test.runtimeClasspath
+        mainClass = 'io.papermc.paper.network.DivineCodecBenchmark'
+        minHeapSize = '512m'
+        maxHeapSize = '512m'
+    }
+}
