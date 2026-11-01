@@ -1,0 +1,217 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: aloweeed <134882723+aloweeed@users.noreply.github.com>
+Date: Sun, 1 Nov 2026 22:42:33 +0300
+Subject: [PATCH] omg
+
+
+diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkHolderManager.java b/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkHolderManager.java
+index e984597384eba6b8ac877f2803bdbed754ac7ba8..19072fa419decb26c8a3590f58d02d14c0aefc1d 100644
+--- a/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkHolderManager.java
++++ b/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkHolderManager.java
+@@ -80,7 +80,7 @@ public final class ChunkHolderManager {
+     private final ConcurrentChainedLong2ReferenceHashTable<Long2IntOpenHashMap> sectionToChunkToExpireCount = new ConcurrentChainedLong2ReferenceHashTable<>();
+     final ChunkUnloadQueue unloadQueue;
+ 
+-    private final ConcurrentChainedLong2ReferenceHashTable<NewChunkHolder> chunkHolders = ConcurrentChainedLong2ReferenceHashTable.createWithCapacity(ConcurrentChainedLong2ReferenceHashTable.defaultCapacity(), 0.25f);
++    private final java.util.HashMap<Long, ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder> chunkHolders = new java.util.HashMap<>();
+     private final ServerLevel world;
+     private final ChunkTaskScheduler taskScheduler;
+     private long currentTick;
+@@ -154,7 +154,7 @@ public final class ChunkHolderManager {
+ 
+     public List<ChunkHolder> getOldChunkHolders() {
+         final List<ChunkHolder> ret = new ArrayList<>(this.chunkHolders.size() + 1);
+-        for (final Iterator<NewChunkHolder> iterator = this.chunkHolders.valueIterator(); iterator.hasNext();) {
++        for (final Iterator<NewChunkHolder> iterator = this.chunkHolders.values().iterator(); iterator.hasNext();) {
+             ret.add(iterator.next().vanillaChunkHolder);
+         }
+         return ret;
+@@ -162,7 +162,7 @@ public final class ChunkHolderManager {
+ 
+     public List<NewChunkHolder> getChunkHolders() {
+         final List<NewChunkHolder> ret = new ArrayList<>(this.chunkHolders.size() + 1);
+-        for (final Iterator<NewChunkHolder> iterator = this.chunkHolders.valueIterator(); iterator.hasNext();) {
++        for (final Iterator<NewChunkHolder> iterator = this.chunkHolders.values().iterator(); iterator.hasNext();) {
+             ret.add(iterator.next());
+         }
+         return ret;
+@@ -176,7 +176,7 @@ public final class ChunkHolderManager {
+         return new Iterable<>() {
+             @Override
+             public Iterator<ChunkHolder> iterator() {
+-                final Iterator<NewChunkHolder> iterator = ChunkHolderManager.this.chunkHolders.valueIterator();
++                final Iterator<NewChunkHolder> iterator = ChunkHolderManager.this.chunkHolders.values().iterator();
+                 return new Iterator<>() {
+                     @Override
+                     public boolean hasNext() {
+diff --git a/ca/spottedleaf/moonrise/patches/fast_palette/FastHashMapPalette.java b/ca/spottedleaf/moonrise/patches/fast_palette/FastHashMapPalette.java
+index 91f790178c51b2caab353877d5531b0f913854d6..c21b9a6863ee6c5e1ae8bae6a63fd7bf629d8bc3 100644
+--- a/ca/spottedleaf/moonrise/patches/fast_palette/FastHashMapPalette.java
++++ b/ca/spottedleaf/moonrise/patches/fast_palette/FastHashMapPalette.java
+@@ -157,10 +157,10 @@ public final class FastHashMapPalette<T> implements Palette<T> {
+ 
+     @Override
+     public T valueFor(final int id) {
+-        if (id >= 0 && id < this.size) {
++        // if (id >= 0 && id < this.size) {
+             return this.idToValue[id];
+-        }
+-        throw new MissingPaletteEntryException(id);
++        // }
++        // throw new MissingPaletteEntryException(id);
+     }
+ 
+     // note: we need to be very careful here with read and write, as for some reason they differ in behaviour
+diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
+index 68d8d506005e8cca45c0f7dd15f64f4f73e1749a..ca9c28d83fd395a726d2f7c9ae3d0632c520c1b3 100644
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -1807,13 +1807,13 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+             profiler.push(() -> level + " " + level.dimension().identifier());
+             profiler.push("tick");
+ 
+-            try {
++            // try {
+                 level.tick(haveTime);
+-            } catch (Throwable t) {
+-                CrashReport report = CrashReport.forThrowable(t, "Exception ticking world");
+-                level.fillReportDetails(report);
+-                throw new ReportedException(report);
+-            }
++            // } catch (Throwable t) {
++            //     CrashReport report = CrashReport.forThrowable(t, "Exception ticking world");
++            //     level.fillReportDetails(report);
++            //     throw new ReportedException(report);
++            // }
+ 
+             profiler.pop();
+             profiler.pop();
+diff --git a/net/minecraft/server/level/ChunkMap.java b/net/minecraft/server/level/ChunkMap.java
+index fd0b9f20fbdd523d51550fd6009b5011e6e7e6e6..5a6f3aa7aeb911c755f767061850c6101a13c57d 100644
+--- a/net/minecraft/server/level/ChunkMap.java
++++ b/net/minecraft/server/level/ChunkMap.java
+@@ -1367,9 +1367,11 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+ 
+         @Override
+         public void sendToTrackingPlayers(final Packet<? super ClientGamePacketListener> packet) {
+-            for (ServerPlayerConnection connection : this.seenBy) {
+-                connection.send(packet);
+-            }
++            ru.florium.FloriumScheduler.async(() -> {
++                for (ServerPlayerConnection connection : this.seenBy) {
++                    connection.send(packet);
++                }
++            });
+         }
+ 
+         @Override
+diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
+index b0cd8d50b19813f7bb81e1c8bc494bf5f2f51e39..82af6acd8b1b58b281c2ad86df201d602f8dff8e 100644
+--- a/net/minecraft/server/level/ServerLevel.java
++++ b/net/minecraft/server/level/ServerLevel.java
+@@ -986,10 +986,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+ 
+             final ca.spottedleaf.moonrise.common.list.ShortList tickList = ((ca.spottedleaf.moonrise.patches.block_counting.BlockCountingChunkSection)section).moonrise$getTickingBlockList();
+ 
++            final int florium$calcCache = 4095;
+ 
+             for (int i = 0; i < tickSpeed; ++i) {
+                 final int tickingBlocks = tickList.size();
+-                final int index = simpleRandom.nextInt() & ((16 * 16 * 16) - 1);
++                final int index = simpleRandom.nextInt() & florium$calcCache;
+ 
+                 if (index >= tickingBlocks) {
+                     // most of the time we fall here
+@@ -997,11 +998,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+                 }
+ 
+                 final int location = tickList.getRaw(index) & 0xFFFF;
+-                final BlockState state = states.get(location);
++                BlockState state = states.get(location);
+ 
+                 // do not use a mutable pos, as some random tick implementations store the input without calling immutable()!
+                 // dont care.
+-                florium$blockPos.set((location & 15) | offsetX, ((location >>> (4 + 4)) & 15) | offsetY, ((location >>> 4) & 15) | offsetZ);
++                florium$blockPos.set((location & 15) | offsetX, ((location >>> 8) & 15) | offsetY, ((location >>> 4) & 15) | offsetZ);
+                 // final BlockPos pos = new BlockPos((location & 15) | offsetX, ((location >>> (4 + 4)) & 15) | offsetY, ((location >>> 4) & 15) | offsetZ);
+ 
+                 state.randomTick((ServerLevel)(Object)this, florium$blockPos, simpleRandom);
+@@ -1082,6 +1083,19 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+     public void tickPrecipitation(final BlockPos pos) {
+         BlockPos topPos = this.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos);
+         BlockPos belowPos = topPos.below();
++        // Paper start - Skip dry precipitation ticks that cannot freeze water
++        // Without rain, only exposed liquid water can be changed by this tick.
++        if (!this.isRaining()) {
++            if (!this.isInsideBuildHeight(belowPos.getY())) {
++                return;
++            }
++            BlockState belowState = this.getBlockState(belowPos);
++            if (!(belowState.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)
++                || !belowState.getFluidState().is(net.minecraft.world.level.material.Fluids.WATER)) {
++                return;
++            }
++        }
++        // Paper end - Skip dry precipitation ticks that cannot freeze water
+         Biome biome = this.getBiome(topPos).value();
+         if (biome.shouldFreeze(this, belowPos)) {
+             org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockFormEvent(this, belowPos, Blocks.ICE.defaultBlockState(), Block.UPDATE_ALL, null); // CraftBukkit
+diff --git a/net/minecraft/world/entity/ai/sensing/GolemSensor.java b/net/minecraft/world/entity/ai/sensing/GolemSensor.java
+index 6bdc94f4de3a3190907fe0b0325223ad31a600e9..d8697d95f27aaeb6c6a09afd6ac5b0b9374dbc19 100644
+--- a/net/minecraft/world/entity/ai/sensing/GolemSensor.java
++++ b/net/minecraft/world/entity/ai/sensing/GolemSensor.java
+@@ -33,7 +33,15 @@ public class GolemSensor extends Sensor<LivingEntity> {
+     public static void checkForNearbyGolem(final LivingEntity body) {
+         Optional<List<LivingEntity>> livingEntitiesMemory = body.getBrain().getMemory(MemoryModuleType.NEAREST_LIVING_ENTITIES);
+         if (!livingEntitiesMemory.isEmpty()) {
+-            boolean golemPresent = livingEntitiesMemory.get().stream().anyMatch(entity -> entity.is(EntityTypes.IRON_GOLEM));
++            // Leaf start - Remove stream in GolemSensor
++            boolean golemPresent = false;
++            for (LivingEntity entity : livingEntitiesMemory.get()) {
++                if (entity.is(EntityTypes.IRON_GOLEM)) {
++                    golemPresent = true;
++                    break;
++                }
++            }
++            // Leaf end - Remove stream in GolemSensor
+             if (golemPresent) {
+                 golemDetected(body);
+             }
+diff --git a/net/minecraft/world/level/block/SpreadingSnowyBlock.java b/net/minecraft/world/level/block/SpreadingSnowyBlock.java
+index aa5ca5ef216ea08f70629824b87d73b31c1493ce..658e4a7c0901b236e9c1bc5da7d3361a6443d20a 100644
+--- a/net/minecraft/world/level/block/SpreadingSnowyBlock.java
++++ b/net/minecraft/world/level/block/SpreadingSnowyBlock.java
+@@ -56,7 +56,7 @@ public abstract class SpreadingSnowyBlock extends SnowyBlock {
+     @Override
+     protected void randomTick(final BlockState state, final ServerLevel level, final BlockPos pos, final RandomSource random) {
+         if (this instanceof GrassBlock && level.paperConfig().tickRates.grassSpread != 1 && (level.paperConfig().tickRates.grassSpread < 1 || (net.minecraft.server.MinecraftServer.currentTick + pos.hashCode()) % level.paperConfig().tickRates.grassSpread != 0)) { return; } // Paper - Configurable random tick rates for blocks
+-        Registry<Block> blocks = level.registryAccess().lookupOrThrow(Registries.BLOCK);
++        Registry<Block> blocks = net.minecraft.core.registries.BuiltInRegistries.BLOCK; // Leaf - avoid registry access lookup on every random tick
+         Optional<Block> baseBlock = blocks.getOptional(this.baseBlock);
+         if (!baseBlock.isEmpty()) {
+             // Paper start - Perf: optimize dirt and snow spreading
+diff --git a/net/minecraft/world/level/block/entity/vault/VaultSharedData.java b/net/minecraft/world/level/block/entity/vault/VaultSharedData.java
+index 41154db05edbb777fbe08e1e79b4f30f12a3cc80..fe3a84af09907491f0d94c14918afbfe5bdf5138 100644
+--- a/net/minecraft/world/level/block/entity/vault/VaultSharedData.java
++++ b/net/minecraft/world/level/block/entity/vault/VaultSharedData.java
+@@ -67,11 +67,15 @@ public class VaultSharedData {
+     void updateConnectedPlayersWithinRange(
+         final ServerLevel serverLevel, final BlockPos pos, final VaultServerData serverData, final VaultConfig config, final double limit
+     ) {
+-        Set<UUID> currentConnectedPlayers = config.playerDetector()
+-            .detect(serverLevel, config.entitySelector(), pos, limit, false)
+-            .stream()
+-            .filter(uuid -> !serverData.getRewardedPlayers().contains(uuid))
+-            .collect(Collectors.toSet());
++        // Leaf start - Remove stream on updateConnectedPlayersWithinRange
++        java.util.List<UUID> detectedPlayers = config.playerDetector().detect(serverLevel, config.entitySelector(), pos, limit, false);
++        Set<UUID> currentConnectedPlayers = new ObjectLinkedOpenHashSet<>();
++        for (UUID uuid : detectedPlayers) {
++            if (!serverData.getRewardedPlayers().contains(uuid)) {
++                currentConnectedPlayers.add(uuid);
++            }
++        }
++        // Leaf end - Remove stream on updateConnectedPlayersWithinRange
+         if (!this.connectedPlayers.equals(currentConnectedPlayers)) {
+             this.connectedPlayers = currentConnectedPlayers;
+             this.markDirty();

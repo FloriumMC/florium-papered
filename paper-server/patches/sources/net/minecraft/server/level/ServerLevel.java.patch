@@ -394,21 +394,8 @@
                  }
              }
          }
-@@ -590,7 +_,20 @@
+@@ -590,7 +_,7 @@
          BlockPos belowPos = topPos.below();
-+        // Paper start - Skip dry precipitation ticks that cannot freeze water
-+        // Without rain, only exposed liquid water can be changed by this tick.
-+        if (!this.isRaining()) {
-+            if (!this.isInsideBuildHeight(belowPos.getY())) {
-+                return;
-+            }
-+            BlockState belowState = this.getBlockState(belowPos);
-+            if (!(belowState.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)
-+                || !belowState.getFluidState().is(net.minecraft.world.level.material.Fluids.WATER)) {
-+                return;
-+            }
-+        }
-+        // Paper end - Skip dry precipitation ticks that cannot freeze water
          Biome biome = this.getBiome(topPos).value();
          if (biome.shouldFreeze(this, belowPos)) {
 -            this.setBlockAndUpdate(belowPos, Blocks.ICE.defaultBlockState());
