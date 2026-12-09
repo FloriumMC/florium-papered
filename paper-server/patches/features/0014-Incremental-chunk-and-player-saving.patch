@@ -93,7 +93,7 @@ index e197ac0ee5e49d7768a9de889c972b3d590f7951..85ab77c3d1d5420df648fd173eaf5ad4
 +    // Paper start - Incremental chunk and player saving
 +    public void saveIncrementally(final boolean doFull) {
 +        if (doFull) {
-+            org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.world.WorldSaveEvent(this.getWorld()));
++            org.bukkit.Bukkit.getPluginManager().callEvent(org.bukkit.event.world.WorldSaveEvent.build(this.getWorld())); // Florium - reuse event instances
 +            this.saveLevelData(false);
 +        }
 +        // chunk autosave is already called by the ChunkSystem during unload processing (ChunkMap#processUnloads)

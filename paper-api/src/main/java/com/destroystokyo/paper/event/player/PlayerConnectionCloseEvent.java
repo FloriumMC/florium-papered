@@ -41,9 +41,9 @@ public class PlayerConnectionCloseEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final UUID playerUniqueId;
-    private final String playerName;
-    private final SocketAddress ipAddress;
+    private UUID playerUniqueId;
+    private String playerName;
+    private SocketAddress ipAddress;
 
     @ApiStatus.Internal
     public PlayerConnectionCloseEvent(final UUID playerUniqueId, final String playerName, final SocketAddress ipAddress, final boolean async) {
@@ -91,5 +91,35 @@ public class PlayerConnectionCloseEvent extends Event {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerConnectionCloseEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_player_PlayerConnectionCloseEvent(final UUID playerUniqueId, final String playerName, final SocketAddress ipAddress, final boolean async) {
+        this.playerUniqueId = null;
+        this.playerName = null;
+        this.ipAddress = null;
+        super.floriumInit(async);
+        this.playerUniqueId = playerUniqueId;
+        this.playerName = playerName;
+        this.ipAddress = ipAddress;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerConnectionCloseEvent build(final UUID playerUniqueId, final String playerName, final SocketAddress ipAddress, final boolean async) {
+        PlayerConnectionCloseEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerConnectionCloseEvent(playerUniqueId, playerName, ipAddress, async);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_player_PlayerConnectionCloseEvent(playerUniqueId, playerName, ipAddress, async);
+        }
+        return floriumEvent;
     }
 }

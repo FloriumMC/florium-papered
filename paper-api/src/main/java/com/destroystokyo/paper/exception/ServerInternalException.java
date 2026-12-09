@@ -27,8 +27,7 @@ public class ServerInternalException extends ServerException {
 
     public static void reportInternalException(Throwable cause) {
         try {
-            Bukkit.getPluginManager().callEvent(new ServerExceptionEvent(new ServerInternalException(cause)));
-            ;
+            Bukkit.getPluginManager().callEvent(ServerExceptionEvent.buildInternalException(cause));
         } catch (Throwable t) {
             Bukkit.getLogger().log(Level.WARNING, "Exception posting ServerExceptionEvent", t); // Don't want to rethrow!
         }

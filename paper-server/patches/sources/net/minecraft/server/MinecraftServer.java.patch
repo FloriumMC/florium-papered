@@ -301,7 +301,7 @@
 +        io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner.INSTANCE.callReloadableRegistrarEvent(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, io.papermc.paper.command.brigadier.PaperCommands.INSTANCE, org.bukkit.plugin.Plugin.class, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.INITIAL); // Paper - call commands event for regular plugins
 +        this.server.getCommandMap().registerServerAliases(); // Paper - relocate initial CommandMap#registerServerAliases() call
 +        ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).initializeCommands();
-+        this.server.getPluginManager().callEvent(new org.bukkit.event.server.ServerLoadEvent(org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP));
++        this.server.getPluginManager().callEvent(org.bukkit.event.server.ServerLoadEvent.build(org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP)); // Florium - reuse event instances
 +        this.connection.acceptConnections();
 +    }
 +    // Paper end - rework world loading process
@@ -417,7 +417,7 @@
 +        overworld.getWorldBorder().world = overworld;
 +        overworld.getWorldBorder().setAbsoluteMaxSize(this.getAbsoluteMaxWorldSize());
 +        this.getPlayerList().addWorldborderListener(overworld);
-+        this.server.getPluginManager().callEvent(new org.bukkit.event.world.WorldInitEvent(overworld.getWorld()));
++        this.server.getPluginManager().callEvent(org.bukkit.event.world.WorldInitEvent.build(overworld.getWorld())); // Florium - reuse event instances
 +    // Paper end - rework world loading process
          if (!levelData.isInitialized()) {
              try {
@@ -545,7 +545,7 @@
          this.updateEffectiveRespawnData();
 +        this.forceTicks = false; // CraftBukkit
 +        level.entityManager.tick(); // SPIGOT-6526: Load pending entities so they are available to the API
-+        new org.bukkit.event.world.WorldLoadEvent(level.getWorld()).callEvent(); // Paper - call WorldLoadEvent
++        org.bukkit.event.world.WorldLoadEvent.build(level.getWorld()).callEvent(); // Paper - call WorldLoadEvent // Florium - reuse event instances
      }
  
      protected GlobalPos selectLevelLoadFocusPos() {
@@ -771,7 +771,7 @@
 +            // Spigot start
 +            // Paper start
 +            LOGGER.info("Running delayed init tasks");
-+            new io.papermc.paper.threadedregions.RegionizedServerInitEvent().callEvent(); // Call Folia init event
++            io.papermc.paper.threadedregions.RegionizedServerInitEvent.build().callEvent(); // Call Folia init event // Florium - reuse event instances
 +            this.server.getScheduler().mainThreadHeartbeat(); // run all 1 tick delay tasks during init,
 +            // this is going to be the first thing the tick process does anyway, so move done and run it after
 +            // everything is init before watchdog tick.
@@ -1009,7 +1009,7 @@
          }
  
 +        this.server.spark.tickStart(); // Paper - spark
-+        new com.destroystokyo.paper.event.server.ServerTickStartEvent(this.tickCount+1).callEvent(); // Paper - Server Tick Events
++        com.destroystokyo.paper.event.server.ServerTickStartEvent.build(this.tickCount+1).callEvent(); // Paper - Server Tick Events // Florium - reuse event instances
          this.tickCount++;
          this.tickRateManager.tick();
          this.tickChildren(haveTime);
@@ -1027,7 +1027,7 @@
 +        // Paper start - Server Tick Events
 +        long endTime = System.nanoTime();
 +        long remaining = this.nextTickTimeNanos - endTime;
-+        new com.destroystokyo.paper.event.server.ServerTickEndEvent(this.tickCount, ((double)(endTime - this.currentTickStart) / 1000000D), remaining).callEvent();
++        com.destroystokyo.paper.event.server.ServerTickEndEvent.build(this.tickCount, ((double)(endTime - this.currentTickStart) / 1000000D), remaining).callEvent(); // Florium - reuse event instances
 +        // Paper end - Server Tick Events
 +        this.server.spark.tickEnd(((double)(endTime - this.currentTickStart) / 1000000D)); // Paper - spark
          profiler.push("tallying");
@@ -1238,7 +1238,7 @@
 +    public void setDifficulty(final ServerLevel level, final Difficulty difficulty, final @Nullable CommandSourceStack source, final boolean ignoreLock) {
 +        io.papermc.paper.world.saveddata.PaperLevelOverrides worldData = level.serverLevelData;
 +        if (ignoreLock || !worldData.isDifficultyLocked()) {
-+            new io.papermc.paper.event.world.WorldDifficultyChangeEvent(
++            io.papermc.paper.event.world.WorldDifficultyChangeEvent.build( // Florium - reuse event instances
 +                level.getWorld(), source, org.bukkit.craftbukkit.util.CraftDifficulty.toBukkit(difficulty)
 +            ).callEvent();
 +            worldData.setDifficulty(worldData.isHardcore() ? Difficulty.HARD : difficulty);
@@ -1375,7 +1375,7 @@
 +                helpMap.initializeCommands();
 +                this.server.syncCommands(); // Refresh commands after event
 +                // Paper end
-+                new io.papermc.paper.event.server.ServerResourcesReloadedEvent(cause).callEvent(); // Paper - Add ServerResourcesReloadedEvent; fire after everything has been reloaded
++                io.papermc.paper.event.server.ServerResourcesReloadedEvent.build(cause).callEvent(); // Paper - Add ServerResourcesReloadedEvent; fire after everything has been reloaded // Florium - reuse event instances
              }, this);
          if (this.isSameThread()) {
              this.managedBlock(result::isDone);

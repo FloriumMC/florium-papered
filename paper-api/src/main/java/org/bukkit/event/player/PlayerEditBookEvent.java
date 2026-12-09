@@ -17,8 +17,8 @@ public class PlayerEditBookEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final BookMeta previousBookMeta;
-    private final int slot;
+    private BookMeta previousBookMeta;
+    private int slot;
     private BookMeta newBookMeta;
     private boolean isSigning;
 
@@ -69,9 +69,8 @@ public class PlayerEditBookEvent extends PlayerEvent implements Cancellable {
      * off hand.
      *
      * @return the inventory slot number that the book item occupies
-     * @deprecated books may be signed from off hand
+     * @apiNote books may be signed from off hand
      */
-    @Deprecated(since = "1.13.1", forRemoval = true)
     public int getSlot() {
         return this.slot;
     }
@@ -127,5 +126,39 @@ public class PlayerEditBookEvent extends PlayerEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerEditBookEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerEditBookEvent(@NotNull Player player, int slot, @NotNull BookMeta previousBookMeta, @NotNull BookMeta newBookMeta, boolean isSigning) {
+        this.previousBookMeta = null;
+        this.slot = 0;
+        this.newBookMeta = null;
+        this.isSigning = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+
+        this.previousBookMeta = previousBookMeta;
+        this.newBookMeta = newBookMeta;
+        this.slot = slot;
+        this.isSigning = isSigning;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerEditBookEvent build(@NotNull Player player, int slot, @NotNull BookMeta previousBookMeta, @NotNull BookMeta newBookMeta, boolean isSigning) {
+        PlayerEditBookEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerEditBookEvent(player, slot, previousBookMeta, newBookMeta, isSigning);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerEditBookEvent(player, slot, previousBookMeta, newBookMeta, isSigning);
+        }
+        return floriumEvent;
     }
 }

@@ -13,8 +13,8 @@ public class WeatherChangeEvent extends WeatherEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final boolean newWeatherState;
-    private final Cause cause;
+    private boolean newWeatherState;
+    private Cause cause;
 
     private boolean cancelled;
 
@@ -26,7 +26,6 @@ public class WeatherChangeEvent extends WeatherEvent implements Cancellable {
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public WeatherChangeEvent(@NotNull final World world, final boolean newWeatherState) {
         this(world, newWeatherState, Cause.UNKNOWN);
     }
@@ -77,5 +76,58 @@ public class WeatherChangeEvent extends WeatherEvent implements Cancellable {
         SLEEP,
         PLUGIN,
         UNKNOWN
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<WeatherChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_weather_WeatherChangeEvent(@NotNull final World world, final boolean newWeatherState, @NotNull Cause cause) {
+        this.newWeatherState = false;
+        this.cause = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_weather_WeatherEvent(world);
+        this.newWeatherState = newWeatherState;
+        this.cause = cause;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static WeatherChangeEvent build(@NotNull final World world, final boolean newWeatherState, @NotNull Cause cause) {
+        WeatherChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new WeatherChangeEvent(world, newWeatherState, cause);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_weather_WeatherChangeEvent(world, newWeatherState, cause);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_weather_WeatherChangeEvent(@NotNull final World world, final boolean newWeatherState) {
+        this.newWeatherState = false;
+        this.cause = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_weather_WeatherChangeEvent(world, newWeatherState, Cause.UNKNOWN);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static WeatherChangeEvent build(@NotNull final World world, final boolean newWeatherState) {
+        WeatherChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new WeatherChangeEvent(world, newWeatherState);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_weather_WeatherChangeEvent(world, newWeatherState);
+        }
+        return floriumEvent;
     }
 }

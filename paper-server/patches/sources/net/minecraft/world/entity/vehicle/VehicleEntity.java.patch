@@ -19,7 +19,7 @@
 +        org.bukkit.entity.Entity attacker = net.minecraft.Optionull.map(
 +            source.eventEntityDamager() != null ? source.eventEntityDamager() : source.getDirectEntity(), Entity::getBukkitEntity
 +        );
-+        org.bukkit.event.vehicle.VehicleDamageEvent event = new org.bukkit.event.vehicle.VehicleDamageEvent(vehicle, damageSourceBukkit, attacker, damage);
++        org.bukkit.event.vehicle.VehicleDamageEvent event = org.bukkit.event.vehicle.VehicleDamageEvent.build(vehicle, damageSourceBukkit, attacker, damage); // Florium - reuse event instances
 +        if (!event.callEvent()) return false;
 +        damage = (float) event.getDamage();
 +        // CraftBukkit end
@@ -32,7 +32,7 @@
              if (creativePlayer) {
 -                this.discard();
 +                // CraftBukkit start
-+                org.bukkit.event.vehicle.VehicleDestroyEvent destroyEvent = new org.bukkit.event.vehicle.VehicleDestroyEvent(vehicle, damageSourceBukkit, attacker);
++                org.bukkit.event.vehicle.VehicleDestroyEvent destroyEvent = org.bukkit.event.vehicle.VehicleDestroyEvent.build(vehicle, damageSourceBukkit, attacker); // Florium - reuse event instances
 +                if (!destroyEvent.callEvent()) {
 +                    this.setDamage(40.0F); // Maximize damage so this doesn't get triggered again right away
 +                    return true;
@@ -42,7 +42,7 @@
              }
          } else {
 +            // CraftBukkit start
-+            org.bukkit.event.vehicle.VehicleDestroyEvent destroyEvent = new org.bukkit.event.vehicle.VehicleDestroyEvent(vehicle, damageSourceBukkit, attacker);
++            org.bukkit.event.vehicle.VehicleDestroyEvent destroyEvent = org.bukkit.event.vehicle.VehicleDestroyEvent.build(vehicle, damageSourceBukkit, attacker); // Florium - reuse event instances
 +            if (!destroyEvent.callEvent()) {
 +                this.setDamage(40.0F); // Maximize damage so this doesn't get triggered again right away
 +                return true;

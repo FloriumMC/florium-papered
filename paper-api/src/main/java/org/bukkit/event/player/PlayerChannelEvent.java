@@ -12,7 +12,7 @@ public abstract class PlayerChannelEvent extends PlayerEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final String channel;
+    private String channel;
 
     protected PlayerChannelEvent(@NotNull final Player player, @NotNull final String channel) {
         super(player);
@@ -33,5 +33,14 @@ public abstract class PlayerChannelEvent extends PlayerEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerChannelEvent(@NotNull final Player player, @NotNull final String channel) {
+        this.channel = null;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.channel = channel;
     }
 }

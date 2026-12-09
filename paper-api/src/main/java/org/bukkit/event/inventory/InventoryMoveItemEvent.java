@@ -29,10 +29,10 @@ public class InventoryMoveItemEvent extends Event implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Inventory sourceInventory;
-    private final Inventory destinationInventory;
+    private Inventory sourceInventory;
+    private Inventory destinationInventory;
     private ItemStack itemStack;
-    private final boolean didSourceInitiate;
+    private boolean didSourceInitiate;
 
     private boolean cancelled;
 
@@ -118,5 +118,39 @@ public class InventoryMoveItemEvent extends Event implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<InventoryMoveItemEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_InventoryMoveItemEvent(@NotNull final Inventory sourceInventory, @NotNull final ItemStack itemStack, @NotNull final Inventory destinationInventory, final boolean didSourceInitiate) {
+        this.sourceInventory = null;
+        this.destinationInventory = null;
+        this.itemStack = null;
+        this.didSourceInitiate = false;
+        this.cancelled = false;
+        super.floriumInit();
+        Preconditions.checkArgument(itemStack != null, "ItemStack cannot be null");
+        this.sourceInventory = sourceInventory;
+        this.itemStack = itemStack;
+        this.destinationInventory = destinationInventory;
+        this.didSourceInitiate = didSourceInitiate;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static InventoryMoveItemEvent build(@NotNull final Inventory sourceInventory, @NotNull final ItemStack itemStack, @NotNull final Inventory destinationInventory, final boolean didSourceInitiate) {
+        InventoryMoveItemEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new InventoryMoveItemEvent(sourceInventory, itemStack, destinationInventory, didSourceInitiate);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_InventoryMoveItemEvent(sourceInventory, itemStack, destinationInventory, didSourceInitiate);
+        }
+        return floriumEvent;
     }
 }

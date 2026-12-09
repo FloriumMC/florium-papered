@@ -80,4 +80,12 @@ public abstract class InventoryInteractEvent extends InventoryEvent implements C
     public void setCancelled(boolean cancel) {
         this.setResult(cancel ? Result.DENY : Result.ALLOW);
     }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_InventoryInteractEvent(@NotNull InventoryView transaction) {
+        this.result = Result.DEFAULT;
+        super.floriumInit_org_bukkit_event_inventory_InventoryEvent(transaction);
+    }
 }

@@ -34,7 +34,7 @@
                      baby.snapTo(oldPosition);
 -                    this.level().addFreshEntity(baby);
 +                    // Paper start - Call ShulkerDuplicateEvent
-+                    if (!new io.papermc.paper.event.entity.ShulkerDuplicateEvent((org.bukkit.entity.Shulker) baby.getBukkitEntity(), (org.bukkit.entity.Shulker) this.getBukkitEntity()).callEvent()) {
++                    if (!io.papermc.paper.event.entity.ShulkerDuplicateEvent.build((org.bukkit.entity.Shulker) baby.getBukkitEntity(), (org.bukkit.entity.Shulker) this.getBukkitEntity()).callEvent()) { // Florium - reuse event instances
 +                        return;
 +                    }
 +                    // Paper end - Call ShulkerDuplicateEvent

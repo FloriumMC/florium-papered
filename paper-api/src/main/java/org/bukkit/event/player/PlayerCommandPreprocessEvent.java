@@ -51,7 +51,7 @@ public class PlayerCommandPreprocessEvent extends PlayerEvent implements Cancell
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
     private String message;
-    private final Set<Player> recipients;
+    private Set<Player> recipients;
 
     private boolean cancelled;
 
@@ -108,10 +108,9 @@ public class PlayerCommandPreprocessEvent extends PlayerEvent implements Cancell
      * unmodifiable set.
      *
      * @return All Players who will see this chat message
-     * @deprecated This is simply the online players. Modifications have no effect
+     * @apiNote This is simply the online players. Modifications have no effect
      */
     @NotNull
-    @Deprecated(since = "1.3.1", forRemoval = true)
     public Set<Player> getRecipients() {
         return this.recipients;
     }
@@ -121,9 +120,8 @@ public class PlayerCommandPreprocessEvent extends PlayerEvent implements Cancell
      *
      * @param player New player which this event will execute as
      * @throws IllegalArgumentException if the player provided is null
-     * @deprecated Only works for sign commands; use {@link Player#performCommand(String)}, including those cases
+     * @apiNote Only works for sign commands; use {@link Player#performCommand(String)}, including those cases
      */
-    @Deprecated(forRemoval = true)
     public void setPlayer(@NotNull final Player player) throws IllegalArgumentException {
         Preconditions.checkArgument(player != null, "Player cannot be null");
         this.player = player;
@@ -148,5 +146,60 @@ public class PlayerCommandPreprocessEvent extends PlayerEvent implements Cancell
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerCommandPreprocessEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerCommandPreprocessEvent(@NotNull final Player player, @NotNull final String message) {
+        this.message = null;
+        this.recipients = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.recipients = new HashSet<>(player.getServer().getOnlinePlayers());
+        this.message = message;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerCommandPreprocessEvent build(@NotNull final Player player, @NotNull final String message) {
+        PlayerCommandPreprocessEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerCommandPreprocessEvent(player, message);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerCommandPreprocessEvent(player, message);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerCommandPreprocessEvent(@NotNull final Player player, @NotNull final String message, @NotNull final Set<Player> recipients) {
+        this.message = null;
+        this.recipients = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.recipients = recipients;
+        this.message = message;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerCommandPreprocessEvent build(@NotNull final Player player, @NotNull final String message, @NotNull final Set<Player> recipients) {
+        PlayerCommandPreprocessEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerCommandPreprocessEvent(player, message, recipients);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerCommandPreprocessEvent(player, message, recipients);
+        }
+        return floriumEvent;
     }
 }

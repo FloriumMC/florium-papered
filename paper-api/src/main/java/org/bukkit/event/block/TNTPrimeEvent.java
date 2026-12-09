@@ -17,9 +17,9 @@ public class TNTPrimeEvent extends BlockEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final PrimeCause igniteCause;
-    private final Entity primingEntity;
-    private final Block primingBlock;
+    private PrimeCause igniteCause;
+    private Entity primingEntity;
+    private Block primingBlock;
 
     private boolean cancelled;
 
@@ -123,5 +123,36 @@ public class TNTPrimeEvent extends BlockEvent implements Cancellable {
          * directly.
          */
         DISPENSER;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<TNTPrimeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_TNTPrimeEvent(@NotNull final Block block, @NotNull final PrimeCause igniteCause, @Nullable final Entity primingEntity, @Nullable final Block primingBlock) {
+        this.igniteCause = null;
+        this.primingEntity = null;
+        this.primingBlock = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(block);
+        this.igniteCause = igniteCause;
+        this.primingEntity = primingEntity;
+        this.primingBlock = primingBlock;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static TNTPrimeEvent build(@NotNull final Block block, @NotNull final PrimeCause igniteCause, @Nullable final Entity primingEntity, @Nullable final Block primingBlock) {
+        TNTPrimeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new TNTPrimeEvent(block, igniteCause, primingEntity, primingBlock);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_TNTPrimeEvent(block, igniteCause, primingEntity, primingBlock);
+        }
+        return floriumEvent;
     }
 }

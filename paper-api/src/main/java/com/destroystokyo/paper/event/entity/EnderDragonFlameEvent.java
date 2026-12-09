@@ -16,7 +16,7 @@ public class EnderDragonFlameEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final AreaEffectCloud areaEffectCloud;
+    private AreaEffectCloud areaEffectCloud;
     private boolean cancelled;
 
     @ApiStatus.Internal
@@ -57,5 +57,32 @@ public class EnderDragonFlameEvent extends EntityEvent implements Cancellable {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EnderDragonFlameEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_entity_EnderDragonFlameEvent(final EnderDragon enderDragon, final AreaEffectCloud areaEffectCloud) {
+        this.areaEffectCloud = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(enderDragon);
+        this.areaEffectCloud = areaEffectCloud;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EnderDragonFlameEvent build(final EnderDragon enderDragon, final AreaEffectCloud areaEffectCloud) {
+        EnderDragonFlameEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EnderDragonFlameEvent(enderDragon, areaEffectCloud);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_entity_EnderDragonFlameEvent(enderDragon, areaEffectCloud);
+        }
+        return floriumEvent;
     }
 }

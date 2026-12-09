@@ -21,7 +21,7 @@
 +                net.minecraft.world.entity.Entity shooter = this.getOwner();
 +                org.bukkit.entity.EntityType hatchingType = org.bukkit.entity.EntityType.CHICKEN;
 +                if (shooter instanceof net.minecraft.server.level.ServerPlayer) {
-+                    org.bukkit.event.player.PlayerEggThrowEvent event = new org.bukkit.event.player.PlayerEggThrowEvent((org.bukkit.entity.Player) shooter.getBukkitEntity(), (org.bukkit.entity.Egg) this.getBukkitEntity(), hatching, (byte) count, hatchingType);
++                    org.bukkit.event.player.PlayerEggThrowEvent event = org.bukkit.event.player.PlayerEggThrowEvent.build((org.bukkit.entity.Player) shooter.getBukkitEntity(), (org.bukkit.entity.Egg) this.getBukkitEntity(), hatching, (byte) count, hatchingType); // Florium - reuse event instances
 +                    event.callEvent();
 +
 +                    hatching = event.isHatching();
@@ -30,7 +30,7 @@
 +                }
 +                // CraftBukkit end
 +                // Paper start - Add ThrownEggHatchEvent
-+                com.destroystokyo.paper.event.entity.ThrownEggHatchEvent event = new com.destroystokyo.paper.event.entity.ThrownEggHatchEvent((org.bukkit.entity.Egg) getBukkitEntity(), hatching, (byte) count, hatchingType);
++                com.destroystokyo.paper.event.entity.ThrownEggHatchEvent event = com.destroystokyo.paper.event.entity.ThrownEggHatchEvent.build((org.bukkit.entity.Egg) getBukkitEntity(), hatching, (byte) count, hatchingType); // Florium - reuse event instances
 +                event.callEvent();
 +                hatching = event.isHatching();
 +                count = hatching ? event.getNumHatches() : 0; // If hatching is set to false, ensure child count is 0

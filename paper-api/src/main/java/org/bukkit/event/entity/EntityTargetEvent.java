@@ -15,7 +15,7 @@ public class EntityTargetEvent extends EntityEvent implements Cancellable {
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
     private Entity target;
-    private final TargetReason reason;
+    private TargetReason reason;
 
     private boolean cancelled;
 
@@ -108,9 +108,8 @@ public class EntityTargetEvent extends EntityEvent implements Cancellable {
          * When the target attacks a fellow pig zombie, so the whole group
          * will target him with this reason.
          *
-         * @deprecated obsoleted by {@link #TARGET_ATTACKED_NEARBY_ENTITY}
+         * @apiNote obsoleted by {@link #TARGET_ATTACKED_NEARBY_ENTITY}
          */
-        @Deprecated(since = "1.13", forRemoval = true)
         PIG_ZOMBIE_TARGET,
         /**
          * When the target is forgotten for whatever reason.
@@ -176,5 +175,34 @@ public class EntityTargetEvent extends EntityEvent implements Cancellable {
          * A currently unknown reason for the entity changing target.
          */
         UNKNOWN;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityTargetEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityTargetEvent(@NotNull final Entity entity, @Nullable final Entity target, @NotNull final TargetReason reason) {
+        this.target = null;
+        this.reason = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        this.target = target;
+        this.reason = reason;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityTargetEvent build(@NotNull final Entity entity, @Nullable final Entity target, @NotNull final TargetReason reason) {
+        EntityTargetEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityTargetEvent(entity, target, reason);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityTargetEvent(entity, target, reason);
+        }
+        return floriumEvent;
     }
 }

@@ -40,9 +40,9 @@ public final class ImprovedChatDecorator implements ChatDecorator {
             final AsyncChatDecorateEvent event;
             if (commandSourceStack != null) {
                 // TODO more command decorate context
-                event = new AsyncChatCommandDecorateEvent(craftPlayer, initialResult);
+                event = AsyncChatCommandDecorateEvent.build(craftPlayer, initialResult);
             } else {
-                event = new AsyncChatDecorateEvent(craftPlayer, initialResult);
+                event = AsyncChatDecorateEvent.build(craftPlayer, initialResult);
             }
 
             if (event.callEvent()) {

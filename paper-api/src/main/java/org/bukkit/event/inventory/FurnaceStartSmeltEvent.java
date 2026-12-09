@@ -16,11 +16,10 @@ import org.jetbrains.annotations.NotNull;
  */
 public class FurnaceStartSmeltEvent extends InventoryBlockStartEvent {
 
-    private final CookingRecipe<?> recipe;
+    private CookingRecipe<?> recipe;
     private int totalCookTime;
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public FurnaceStartSmeltEvent(@NotNull final Block furnace, @NotNull ItemStack source, @NotNull final CookingRecipe<?> recipe) {
         this(furnace, source, recipe, recipe.getCookingTime());
     }
@@ -58,5 +57,56 @@ public class FurnaceStartSmeltEvent extends InventoryBlockStartEvent {
      */
     public void setTotalCookTime(int cookTime) {
         this.totalCookTime = cookTime;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<FurnaceStartSmeltEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_FurnaceStartSmeltEvent(@NotNull final Block furnace, @NotNull ItemStack source, @NotNull final CookingRecipe<?> recipe) {
+        this.recipe = null;
+        this.totalCookTime = 0;
+        this.floriumInit_org_bukkit_event_inventory_FurnaceStartSmeltEvent(furnace, source, recipe, recipe.getCookingTime());
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static FurnaceStartSmeltEvent build(@NotNull final Block furnace, @NotNull ItemStack source, @NotNull final CookingRecipe<?> recipe) {
+        FurnaceStartSmeltEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new FurnaceStartSmeltEvent(furnace, source, recipe);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_FurnaceStartSmeltEvent(furnace, source, recipe);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_FurnaceStartSmeltEvent(@NotNull final Block furnace, @NotNull final ItemStack source, @NotNull final CookingRecipe<?> recipe, final int cookingTime) {
+        this.recipe = null;
+        this.totalCookTime = 0;
+        super.floriumInit_org_bukkit_event_block_InventoryBlockStartEvent(furnace, source);
+        this.recipe = recipe;
+        this.totalCookTime = cookingTime;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static FurnaceStartSmeltEvent build(@NotNull final Block furnace, @NotNull final ItemStack source, @NotNull final CookingRecipe<?> recipe, final int cookingTime) {
+        FurnaceStartSmeltEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new FurnaceStartSmeltEvent(furnace, source, recipe, cookingTime);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_FurnaceStartSmeltEvent(furnace, source, recipe, cookingTime);
+        }
+        return floriumEvent;
     }
 }

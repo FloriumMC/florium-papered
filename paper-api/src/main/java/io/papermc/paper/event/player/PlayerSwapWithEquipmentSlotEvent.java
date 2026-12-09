@@ -15,9 +15,9 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public class PlayerSwapWithEquipmentSlotEvent extends PlayerEvent implements Cancellable {
     private static final HandlerList HANDLERS = new HandlerList();
-    private final ItemStack itemInHand;
-    private final EquipmentSlot slot;
-    private final ItemStack itemToSwap;
+    private ItemStack itemInHand;
+    private EquipmentSlot slot;
+    private ItemStack itemToSwap;
     private boolean cancelled;
 
     @ApiStatus.Internal
@@ -71,5 +71,36 @@ public class PlayerSwapWithEquipmentSlotEvent extends PlayerEvent implements Can
 
     public static HandlerList getHandlerList() {
         return HANDLERS;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerSwapWithEquipmentSlotEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerSwapWithEquipmentSlotEvent(final Player player, final ItemStack itemInHand, final EquipmentSlot slot, final ItemStack itemToSwap) {
+        this.itemInHand = null;
+        this.slot = null;
+        this.itemToSwap = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.itemInHand = itemInHand;
+        this.slot = slot;
+        this.itemToSwap = itemToSwap;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerSwapWithEquipmentSlotEvent build(final Player player, final ItemStack itemInHand, final EquipmentSlot slot, final ItemStack itemToSwap) {
+        PlayerSwapWithEquipmentSlotEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerSwapWithEquipmentSlotEvent(player, itemInHand, slot, itemToSwap);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PlayerSwapWithEquipmentSlotEvent(player, itemInHand, slot, itemToSwap);
+        }
+        return floriumEvent;
     }
 }

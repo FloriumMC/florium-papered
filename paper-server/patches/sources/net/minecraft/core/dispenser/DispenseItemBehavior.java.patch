@@ -9,7 +9,7 @@
 +                    org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(serverLevel, source.pos());
 +                    org.bukkit.inventory.ItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(singleItemStack);
 +
-+                    org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, craftItem.clone(), new org.bukkit.util.Vector(0, 0, 0));
++                    org.bukkit.event.block.BlockDispenseEvent event = org.bukkit.event.block.BlockDispenseEvent.build(block, craftItem.clone(), new org.bukkit.util.Vector(0, 0, 0)); // Florium - reuse event instances
 +                    serverLevel.getCraftServer().getPluginManager().callEvent(event);
 +
 +                    if (event.isCancelled()) {
@@ -52,7 +52,7 @@
 +                                ItemStack singleCopy = dispensed.copyWithCount(1);
 +                                org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(source.level(), source.pos());
 +                                org.bukkit.inventory.ItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(singleCopy);
-+                                org.bukkit.event.block.BlockDispenseArmorEvent event = new org.bukkit.event.block.BlockDispenseArmorEvent(block, craftItem.clone(), abstractChestedHorse.getBukkitEntity());
++                                org.bukkit.event.block.BlockDispenseArmorEvent event = org.bukkit.event.block.BlockDispenseArmorEvent.build(block, craftItem.clone(), abstractChestedHorse.getBukkitEntity()); // Florium - reuse event instances
 +
 +                                if (!event.callEvent()) {
 +                                    this.setSuccess(false);
@@ -94,7 +94,7 @@
 +                    org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, source.pos());
 +                    org.bukkit.inventory.ItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(dispensed.copyWithCount(1)); // Paper - single item in event
 +
-+                    org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, craftItem.clone(), org.bukkit.craftbukkit.util.CraftVector.toBukkit(target));
++                    org.bukkit.event.block.BlockDispenseEvent event = org.bukkit.event.block.BlockDispenseEvent.build(block, craftItem.clone(), org.bukkit.craftbukkit.util.CraftVector.toBukkit(target)); // Florium - reuse event instances
 +                    level.getCraftServer().getPluginManager().callEvent(event);
 +
 +                    if (event.isCancelled()) {
@@ -182,11 +182,11 @@
 +                    org.bukkit.Location location = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(target, level);
 +                    org.bukkit.event.world.StructureGrowEvent structureEvent = null;
 +                    if (treeType != null) {
-+                        structureEvent = new org.bukkit.event.world.StructureGrowEvent(location, treeType, false, null, (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates);
++                        structureEvent = org.bukkit.event.world.StructureGrowEvent.build(location, treeType, false, null, (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates); // Florium - reuse event instances
 +                        org.bukkit.Bukkit.getPluginManager().callEvent(structureEvent);
 +                    }
 +
-+                    org.bukkit.event.block.BlockFertilizeEvent fertilizeEvent = new org.bukkit.event.block.BlockFertilizeEvent(location.getBlock(), null, (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates);
++                    org.bukkit.event.block.BlockFertilizeEvent fertilizeEvent = org.bukkit.event.block.BlockFertilizeEvent.build(location.getBlock(), null, (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates); // Florium - reuse event instances
 +                    fertilizeEvent.setCancelled(structureEvent != null && structureEvent.isCancelled());
 +                    org.bukkit.Bukkit.getPluginManager().callEvent(fertilizeEvent);
 +
@@ -220,7 +220,7 @@
 +                org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, source.pos());
 +                org.bukkit.inventory.ItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(singleItemStack);
 +
-+                org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, craftItem.clone(), new org.bukkit.util.Vector((double) target.getX() + 0.5D, (double) target.getY(), (double) target.getZ() + 0.5D));
++                org.bukkit.event.block.BlockDispenseEvent event = org.bukkit.event.block.BlockDispenseEvent.build(block, craftItem.clone(), new org.bukkit.util.Vector((double) target.getX() + 0.5D, (double) target.getY(), (double) target.getZ() + 0.5D)); // Florium - reuse event instances
 +                level.getCraftServer().getPluginManager().callEvent(event);
 +
 +                if (event.isCancelled()) {
@@ -342,7 +342,7 @@
 +                org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, source.pos());
 +                org.bukkit.inventory.ItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(dispensed); // Paper - ignore stack size on damageable items
 +
-+                org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseArmorEvent(block, craftItem.clone(), armadillos.get(0).getBukkitEntity());
++                org.bukkit.event.block.BlockDispenseEvent event = org.bukkit.event.block.BlockDispenseArmorEvent.build(block, craftItem.clone(), armadillos.get(0).getBukkitEntity()); // Florium - reuse event instances
 +                level.getCraftServer().getPluginManager().callEvent(event);
 +
 +                if (event.isCancelled()) {

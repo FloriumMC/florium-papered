@@ -18,10 +18,10 @@ public class PlayerElytraBoostEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final ItemStack itemStack;
-    private final Firework firework;
+    private ItemStack itemStack;
+    private Firework firework;
     private boolean consume = true;
-    private final EquipmentSlot hand;
+    private EquipmentSlot hand;
 
     private boolean cancelled;
 
@@ -95,5 +95,37 @@ public class PlayerElytraBoostEvent extends PlayerEvent implements Cancellable {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerElytraBoostEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_player_PlayerElytraBoostEvent(final Player player, final ItemStack itemStack, final Firework firework, final EquipmentSlot hand) {
+        this.itemStack = null;
+        this.firework = null;
+        this.consume = true;
+        this.hand = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.itemStack = itemStack;
+        this.firework = firework;
+        this.hand = hand;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerElytraBoostEvent build(final Player player, final ItemStack itemStack, final Firework firework, final EquipmentSlot hand) {
+        PlayerElytraBoostEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerElytraBoostEvent(player, itemStack, firework, hand);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_player_PlayerElytraBoostEvent(player, itemStack, firework, hand);
+        }
+        return floriumEvent;
     }
 }

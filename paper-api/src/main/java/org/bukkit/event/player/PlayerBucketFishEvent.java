@@ -1,7 +1,6 @@
 package org.bukkit.event.player;
 
 import org.bukkit.Material;
-import org.bukkit.Warning;
 import org.bukkit.entity.Fish;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
@@ -12,10 +11,8 @@ import org.jetbrains.annotations.NotNull;
 /**
  * This event is called whenever a player attempts to put a fish in a bucket.
  *
- * @deprecated Use the more generic {@link PlayerBucketEntityEvent}
+ * @apiNote Use the more generic {@link PlayerBucketEntityEvent}
  */
-@Deprecated(since = "1.16.5")
-@Warning(propagate = false)
 public class PlayerBucketFishEvent extends PlayerBucketEntityEvent {
 
     @ApiStatus.Internal
@@ -40,10 +37,9 @@ public class PlayerBucketFishEvent extends PlayerBucketEntityEvent {
      * This refers to the bucket clicked with, ie {@link Material#WATER_BUCKET}.
      *
      * @return The used bucket
-     * @deprecated Use {@link #getOriginalBucket()}
+     * @apiNote Use {@link #getOriginalBucket()}
      */
     @NotNull
-    @Deprecated(since = "1.16.5")
     public ItemStack getWaterBucket() {
         return this.getOriginalBucket();
     }
@@ -55,11 +51,34 @@ public class PlayerBucketFishEvent extends PlayerBucketEntityEvent {
      * {@link Material#PUFFERFISH_BUCKET}.
      *
      * @return The bucket that the fish will be put into
-     * @deprecated Use {@link #getEntityBucket()}
+     * @apiNote Use {@link #getEntityBucket()}
      */
     @NotNull
-    @Deprecated(since = "1.16.5")
     public ItemStack getFishBucket() {
         return this.getEntityBucket();
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerBucketFishEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerBucketFishEvent(@NotNull Player player, @NotNull Fish fish, @NotNull ItemStack waterBucket, @NotNull ItemStack fishBucket, @NotNull EquipmentSlot hand) {
+        super.floriumInit_org_bukkit_event_player_PlayerBucketEntityEvent(player, fish, waterBucket, fishBucket, hand);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerBucketFishEvent build(@NotNull Player player, @NotNull Fish fish, @NotNull ItemStack waterBucket, @NotNull ItemStack fishBucket, @NotNull EquipmentSlot hand) {
+        PlayerBucketFishEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerBucketFishEvent(player, fish, waterBucket, fishBucket, hand);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerBucketFishEvent(player, fish, waterBucket, fishBucket, hand);
+        }
+        return floriumEvent;
     }
 }

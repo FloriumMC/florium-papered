@@ -17,7 +17,7 @@ public class PlayerCodeOfConductSendEvent extends Event {
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
     private @Nullable String codeOfConduct;
-    private final PlayerCommonConnection connection;
+    private PlayerCommonConnection connection;
 
     @ApiStatus.Internal
     public PlayerCodeOfConductSendEvent(final PlayerConfigurationConnection connection, final @Nullable String codeOfConduct) {
@@ -59,5 +59,33 @@ public class PlayerCodeOfConductSendEvent extends Event {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerCodeOfConductSendEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_connection_configuration_PlayerCodeOfConductSendEvent(final PlayerConfigurationConnection connection, @Nullable final String codeOfConduct) {
+        this.codeOfConduct = null;
+        this.connection = null;
+        super.floriumInit();
+        this.connection = connection;
+        this.codeOfConduct = codeOfConduct;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerCodeOfConductSendEvent build(final PlayerConfigurationConnection connection, @Nullable final String codeOfConduct) {
+        PlayerCodeOfConductSendEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerCodeOfConductSendEvent(connection, codeOfConduct);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_connection_configuration_PlayerCodeOfConductSendEvent(connection, codeOfConduct);
+        }
+        return floriumEvent;
     }
 }

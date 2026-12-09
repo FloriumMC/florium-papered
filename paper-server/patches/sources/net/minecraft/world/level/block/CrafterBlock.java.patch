@@ -29,7 +29,7 @@
 +                destinationInventory = into.getOwner().getInventory();
 +            }
 +
-+            org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(blockEntity.getOwner().getInventory(), oitemstack, destinationInventory, true);
++            org.bukkit.event.inventory.InventoryMoveItemEvent event = org.bukkit.event.inventory.InventoryMoveItemEvent.build(blockEntity.getOwner().getInventory(), oitemstack, destinationInventory, true); // Florium - reuse event instances
 +            level.getCraftServer().getPluginManager().callEvent(event);
 +            remaining = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
              while (!remaining.isEmpty()) {
@@ -55,7 +55,7 @@
 +                destinationInventory = into.getOwner().getInventory();
 +            }
 +
-+            org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(blockEntity.getOwner().getInventory(), oitemstack, destinationInventory, true);
++            org.bukkit.event.inventory.InventoryMoveItemEvent event = org.bukkit.event.inventory.InventoryMoveItemEvent.build(blockEntity.getOwner().getInventory(), oitemstack, destinationInventory, true); // Florium - reuse event instances
 +            level.getCraftServer().getPluginManager().callEvent(event);
 +            remaining = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
              while (!remaining.isEmpty()) {

@@ -89,7 +89,7 @@
 +        this.chatMessageChain = new FutureChain(server.chatExecutor); // CraftBukkit - async chat
          this.commandSuggestionsProvider = new ServerCommandSuggestionsProvider(player);
 -    }
-+        this.tickEndEvent = new io.papermc.paper.event.packet.ClientTickEndEvent(player.getBukkitEntity()); // Paper - add client tick end event
++        this.tickEndEvent = io.papermc.paper.event.packet.ClientTickEndEvent.build(player.getBukkitEntity()); // Paper - add client tick end event // Florium - reuse event instances
 +        this.playerGameConnection = new io.papermc.paper.connection.PaperPlayerGameConnection(this); // Paper
 +    }
 +
@@ -163,7 +163,7 @@
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
 +        // CraftBukkit start
 +        if (!packet.input().equals(this.player.getLastClientInput())) {
-+            PlayerInputEvent event = new PlayerInputEvent(this.player.getBukkitEntity(), new org.bukkit.craftbukkit.CraftInput(packet.input()));
++            PlayerInputEvent event = PlayerInputEvent.build(this.player.getBukkitEntity(), new org.bukkit.craftbukkit.CraftInput(packet.input())); // Florium - reuse event instances
 +            this.cserver.getPluginManager().callEvent(event);
 +        }
 +        // CraftBukkit end
@@ -171,7 +171,7 @@
 +        net.minecraft.world.entity.player.Input lastInput = this.player.getLastClientInput();
 +        if (lastInput.shift() != packet.input().shift()) {
 +            // Has sneak changed
-+            org.bukkit.event.player.PlayerToggleSneakEvent event = new org.bukkit.event.player.PlayerToggleSneakEvent(this.getCraftPlayer(), packet.input().shift());
++            org.bukkit.event.player.PlayerToggleSneakEvent event = org.bukkit.event.player.PlayerToggleSneakEvent.build(this.getCraftPlayer(), packet.input().shift()); // Florium - reuse event instances
 +            this.cserver.getPluginManager().callEvent(event);
 +
 +            // Technically the player input and the flag is desynced, but this is previous behavior.. so should be fine?
@@ -328,7 +328,7 @@
 +                    this.lastXRot = to.getPitch();
 +
 +                    Location oldTo = to.clone();
-+                    PlayerMoveEvent event = new PlayerMoveEvent(player, from, to);
++                    PlayerMoveEvent event = PlayerMoveEvent.build(player, from, to); // Florium - reuse event instances
 +                    this.cserver.getPluginManager().callEvent(event);
 +
 +                    // If the event is cancelled we move the player back to their old location.
@@ -418,7 +418,7 @@
 +        TAB_COMPLETE_EXECUTOR.execute(() -> callAndHandleAsyncTabCompleteEvent(packet));
 +    }
 +    public void callAndHandleAsyncTabCompleteEvent(final ServerboundCommandSuggestionPacket packet) {
-+        final com.destroystokyo.paper.event.server.AsyncTabCompleteEvent event = new com.destroystokyo.paper.event.server.AsyncTabCompleteEvent(
++        final com.destroystokyo.paper.event.server.AsyncTabCompleteEvent event = com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.build( // Florium - reuse event instances
 +            this.getCraftPlayer(), packet.command(), true, null
 +        );
 +        event.callEvent();
@@ -458,7 +458,7 @@
 +                }
 +            }
 +            com.mojang.brigadier.suggestion.Suggestions suggestions = builder.buildFuture().join();
-+            com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent suggestEvent = new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent(this.getCraftPlayer(), suggestions, packet.command());
++            com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent suggestEvent = com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent.build(this.getCraftPlayer(), suggestions, packet.command()); // Florium - reuse event instances
 +            if (suggestEvent.callEvent() && !suggestEvent.getSuggestions().isEmpty()) { // prevents [<args>] from showing for plugins with nothing more to offer
 +                this.connection.send(new ClientboundCommandSuggestionsPacket(
 +                    packet.id(), ServerCommandSuggestionsProvider.limitSuggestionCount(suggestEvent.getSuggestions())
@@ -474,7 +474,7 @@
 -            .thenAccept(suggestions -> this.send(new ClientboundCommandSuggestionsPacket(clientId, suggestions)));
 +            .thenAccept(suggestions -> {
 +                // Paper start
-+                com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent suggestEvent = new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent(this.getCraftPlayer(), suggestions, packet.command());
++                com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent suggestEvent = com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent.build(this.getCraftPlayer(), suggestions, packet.command()); // Florium - reuse event instances
 +                if (suggestEvent.callEvent() && !suggestEvent.getSuggestions().isEmpty()) { // prevents [<args>] from showing for plugins with nothing more to offer
 +                    this.send(new ClientboundCommandSuggestionsPacket(clientId, ServerCommandSuggestionsProvider.limitSuggestionCount(suggestEvent.getSuggestions())));
 +                }
@@ -537,8 +537,8 @@
 +            final int targetSlot = Inventory.isHotbarSlot(sourceSlot) ? sourceSlot : inventory.getSuitableHotbarSlot();
 +            final org.bukkit.entity.Player bukkitPlayer = this.player.getBukkitEntity();
 +            final io.papermc.paper.event.player.PlayerPickItemEvent event = entity != null
-+                ? new io.papermc.paper.event.player.PlayerPickEntityEvent(bukkitPlayer, entity.getBukkitEntity(), bukkitItem, includeData, targetSlot, sourceSlot)
-+                : new io.papermc.paper.event.player.PlayerPickBlockEvent(bukkitPlayer, org.bukkit.craftbukkit.block.CraftBlock.at(this.player.level(), blockPos), bukkitItem, includeData, targetSlot, sourceSlot);
++                ? io.papermc.paper.event.player.PlayerPickEntityEvent.build(bukkitPlayer, entity.getBukkitEntity(), bukkitItem, includeData, targetSlot, sourceSlot) // Florium - reuse event instances
++                : io.papermc.paper.event.player.PlayerPickBlockEvent.build(bukkitPlayer, org.bukkit.craftbukkit.block.CraftBlock.at(this.player.level(), blockPos), bukkitItem, includeData, targetSlot, sourceSlot); // Florium - reuse event instances
 +            if (!event.callEvent()) {
 +                return;
 +            }
@@ -808,7 +808,7 @@
 +                    Location from = new Location(player.getWorld(), this.lastPosX, this.lastPosY, this.lastPosZ, this.lastYRot, this.lastXRot); // Get the Players previous Event location.
 +                    Location to = new Location(player.getWorld(), targetX, targetY, targetZ, targetYRot, targetXRot);
 +
-+                    com.destroystokyo.paper.event.player.PlayerJumpEvent event = new com.destroystokyo.paper.event.player.PlayerJumpEvent(player, from, to);
++                    com.destroystokyo.paper.event.player.PlayerJumpEvent event = com.destroystokyo.paper.event.player.PlayerJumpEvent.build(player, from, to); // Florium - reuse event instances
 +
 +                    if (event.callEvent()) {
 +                        this.player.jumpFromGround();
@@ -904,7 +904,7 @@
 +                        this.lastXRot = to.getPitch();
 +
 +                        Location oldTo = to.clone();
-+                        PlayerMoveEvent event = new PlayerMoveEvent(player, from, to);
++                        PlayerMoveEvent event = PlayerMoveEvent.build(player, from, to); // Florium - reuse event instances
 +                        this.cserver.getPluginManager().callEvent(event);
 +
 +                        // If the event is cancelled we move the player back to their old location.
@@ -985,7 +985,7 @@
 +            final io.papermc.paper.entity.TeleportFlag.Relative flag = org.bukkit.craftbukkit.entity.CraftEntity.deltaRelativeToAPI(relativeArgument);
 +            if (flag != null) relativeFlags.add(flag);
 +        }
-+        PlayerTeleportEvent event = new PlayerTeleportEvent(player, from.clone(), to.clone(), cause, java.util.Set.copyOf(relativeFlags));
++        PlayerTeleportEvent event = PlayerTeleportEvent.build(player, from.clone(), to.clone(), cause, java.util.Set.copyOf(relativeFlags)); // Florium - reuse event instances
 +        // Paper end - Teleport API
 +        this.cserver.getPluginManager().callEvent(event);
 +
@@ -1058,7 +1058,7 @@
 +                        // CraftBukkit start - inspiration taken from DispenserRegistry (See SpigotCraft#394)
 +                        org.bukkit.inventory.ItemStack mainHand = CraftItemStack.asBukkitMirror(swap);
 +                        org.bukkit.inventory.ItemStack offHand = CraftItemStack.asBukkitMirror(this.player.getItemInHand(InteractionHand.MAIN_HAND));
-+                        PlayerSwapHandItemsEvent swapItemsEvent = new PlayerSwapHandItemsEvent(this.getCraftPlayer(), mainHand.clone(), offHand.clone());
++                        PlayerSwapHandItemsEvent swapItemsEvent = PlayerSwapHandItemsEvent.build(this.getCraftPlayer(), mainHand.clone(), offHand.clone()); // Florium - reuse event instances
 +                        this.cserver.getPluginManager().callEvent(swapItemsEvent);
 +                        if (swapItemsEvent.isCancelled()) {
 +                            return;
@@ -1369,7 +1369,7 @@
 +        if (this.player.isImmobile()) return; // CraftBukkit
          if (packet.getSlot() >= 0 && packet.getSlot() < Inventory.getSelectionSize()) {
 +            if (packet.getSlot() == this.player.getInventory().getSelectedSlot()) { return; } // Paper - don't fire itemheldevent when there wasn't a slot change
-+            PlayerItemHeldEvent event = new PlayerItemHeldEvent(this.getCraftPlayer(), this.player.getInventory().getSelectedSlot(), packet.getSlot());
++            PlayerItemHeldEvent event = PlayerItemHeldEvent.build(this.getCraftPlayer(), this.player.getInventory().getSelectedSlot(), packet.getSlot()); // Florium - reuse event instances
 +            this.cserver.getPluginManager().callEvent(event);
 +            if (event.isCancelled()) {
 +                this.send(new ClientboundSetHeldSlotPacket(this.player.getInventory().getSelectedSlot()));
@@ -1444,7 +1444,7 @@
 +            LOGGER.info("{} issued server command: {}", this.player.getScoreboardName(), prefixedCommand);
 +        }
 +
-+        PlayerCommandPreprocessEvent event = new PlayerCommandPreprocessEvent(this.getCraftPlayer(), prefixedCommand, new org.bukkit.craftbukkit.util.LazyPlayerSet(this.server));
++        PlayerCommandPreprocessEvent event = PlayerCommandPreprocessEvent.build(this.getCraftPlayer(), prefixedCommand, new org.bukkit.craftbukkit.util.LazyPlayerSet(this.server)); // Florium - reuse event instances
 +        this.cserver.getPluginManager().callEvent(event);
 +
 +        if (event.isCancelled()) {
@@ -1479,7 +1479,7 @@
 +            LOGGER.info("{} issued server command: {}", this.player.getScoreboardName(), commandString);
 +        } // Paper - Add missing SpigotConfig logCommands check
 +
-+        PlayerCommandPreprocessEvent event = new PlayerCommandPreprocessEvent(this.getCraftPlayer(), commandString, new org.bukkit.craftbukkit.util.LazyPlayerSet(this.server));
++        PlayerCommandPreprocessEvent event = PlayerCommandPreprocessEvent.build(this.getCraftPlayer(), commandString, new org.bukkit.craftbukkit.util.LazyPlayerSet(this.server)); // Florium - reuse event instances
 +        this.cserver.getPluginManager().callEvent(event);
 +        commandString = event.getMessage().substring(1);
 +
@@ -1686,7 +1686,7 @@
 +        } // Paper end - Call interact event
 +
 +        // Arm swing animation
-+        io.papermc.paper.event.player.PlayerArmSwingEvent event = new io.papermc.paper.event.player.PlayerArmSwingEvent(this.getCraftPlayer(), org.bukkit.inventory.EquipmentSlot.HAND); // Paper - Add PlayerArmSwingEvent
++        io.papermc.paper.event.player.PlayerArmSwingEvent event = io.papermc.paper.event.player.PlayerArmSwingEvent.build(this.getCraftPlayer(), org.bukkit.inventory.EquipmentSlot.HAND); // Paper - Add PlayerArmSwingEvent // Florium - reuse event instances
 +        if (!event.callEvent()) return;
 +        // CraftBukkit end
          SwingAnimation swingAnimation = this.player.getItemInHand(InteractionHand.MAIN_HAND).getAttackAnimation();
@@ -1701,7 +1701,7 @@
 +            switch (packet.getAction()) {
 +                case START_SPRINTING:
 +                case STOP_SPRINTING: {
-+                    PlayerToggleSprintEvent event = new PlayerToggleSprintEvent(this.getCraftPlayer(), packet.getAction() == ServerboundPlayerCommandPacket.Action.START_SPRINTING);
++                    PlayerToggleSprintEvent event = PlayerToggleSprintEvent.build(this.getCraftPlayer(), packet.getAction() == ServerboundPlayerCommandPacket.Action.START_SPRINTING); // Florium - reuse event instances
 +                    this.cserver.getPluginManager().callEvent(event);
 +
 +                    if (event.isCancelled()) {
@@ -1831,7 +1831,7 @@
 +                        final Item itemType = tool.getItem();
 +                        boolean triggerLeashUpdate = usedItemStack.is(Items.LEAD) && target instanceof net.minecraft.world.entity.Leashable;
 +
-+                        final PlayerInteractAtEntityEvent event = new PlayerInteractAtEntityEvent(
++                        final PlayerInteractAtEntityEvent event = PlayerInteractAtEntityEvent.build( // Florium - reuse event instances
 +                            ServerGamePacketListenerImpl.this.getCraftPlayer(), target.getBukkitEntity(),
 +                            org.bukkit.craftbukkit.util.CraftVector.toBukkit(location), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand)
 +                        );
@@ -2200,9 +2200,9 @@
 +                        }
 +
 +                        if (click == ClickType.NUMBER_KEY) {
-+                            event = new InventoryClickEvent(inventory, type, slotIndex, click, action, packet.buttonNum());
++                            event = InventoryClickEvent.build(inventory, type, slotIndex, click, action, packet.buttonNum()); // Florium - reuse event instances
 +                        } else {
-+                            event = new InventoryClickEvent(inventory, type, slotIndex, click, action);
++                            event = InventoryClickEvent.build(inventory, type, slotIndex, click, action); // Florium - reuse event instances
 +                        }
 +
 +                        org.bukkit.inventory.Inventory top = inventory.getTopInventory();
@@ -2210,9 +2210,9 @@
 +                            org.bukkit.inventory.Recipe recipe = craftingInv.getRecipe();
 +                            if (recipe != null) {
 +                                if (click == ClickType.NUMBER_KEY) {
-+                                    event = new CraftItemEvent(recipe, inventory, type, slotIndex, click, action, packet.buttonNum());
++                                    event = CraftItemEvent.build(recipe, inventory, type, slotIndex, click, action, packet.buttonNum()); // Florium - reuse event instances
 +                                } else {
-+                                    event = new CraftItemEvent(recipe, inventory, type, slotIndex, click, action);
++                                    event = CraftItemEvent.build(recipe, inventory, type, slotIndex, click, action); // Florium - reuse event instances
 +                                }
 +                            }
 +                        }
@@ -2221,9 +2221,9 @@
 +                            org.bukkit.inventory.ItemStack result = smithingInv.getResult();
 +                            if (result != null) {
 +                                if (click == ClickType.NUMBER_KEY) {
-+                                    event = new SmithItemEvent(inventory, type, slotIndex, click, action, packet.buttonNum());
++                                    event = SmithItemEvent.build(inventory, type, slotIndex, click, action, packet.buttonNum()); // Florium - reuse event instances
 +                                } else {
-+                                    event = new SmithItemEvent(inventory, type, slotIndex, click, action);
++                                    event = SmithItemEvent.build(inventory, type, slotIndex, click, action); // Florium - reuse event instances
 +                                }
 +                            }
 +                        }
@@ -2233,9 +2233,9 @@
 +                            org.bukkit.inventory.ItemStack result = cartographyInventory.getResult();
 +                            if (result != null && !result.isEmpty()) {
 +                                if (click == ClickType.NUMBER_KEY) {
-+                                    event = new io.papermc.paper.event.player.CartographyItemEvent(inventory, type, slotIndex, click, action, packet.buttonNum());
++                                    event = io.papermc.paper.event.player.CartographyItemEvent.build(inventory, type, slotIndex, click, action, packet.buttonNum()); // Florium - reuse event instances
 +                                } else {
-+                                    event = new io.papermc.paper.event.player.CartographyItemEvent(inventory, type, slotIndex, click, action);
++                                    event = io.papermc.paper.event.player.CartographyItemEvent.build(inventory, type, slotIndex, click, action); // Florium - reuse event instances
 +                                }
 +                            }
 +                        }
@@ -2295,7 +2295,7 @@
 +                            // Paper start - Add PlayerRecipeBookClickEvent
 +                            NamespacedKey recipeName = org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(recipe.id().identifier());
 +                            boolean makeAll = packet.useMaxItems();
-+                            com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent paperEvent = new com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent(
++                            com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent paperEvent = com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent.build( // Florium - reuse event instances
 +                                this.player.getBukkitEntity(), recipeName, makeAll
 +                            );
 +                            if (!paperEvent.callEvent()) {
@@ -2369,7 +2369,7 @@
 +                        type = SlotType.CONTAINER;
 +                    }
 +                }
-+                InventoryCreativeEvent event = new InventoryCreativeEvent(inventory, type, drop ? net.minecraft.world.inventory.AbstractContainerMenu.SLOT_CLICKED_OUTSIDE : packet.slotNum(), item);
++                InventoryCreativeEvent event = InventoryCreativeEvent.build(inventory, type, drop ? net.minecraft.world.inventory.AbstractContainerMenu.SLOT_CLICKED_OUTSIDE : packet.slotNum(), item); // Florium - reuse event instances
 +                this.cserver.getPluginManager().callEvent(event);
 +
 +                itemStack = CraftItemStack.asNMSCopy(event.getCursor());
@@ -2423,7 +2423,7 @@
          BlockPos pos = packet.pos();
          if (level.hasChunkAt(pos)) {
 +            // Paper start - Add API for client-side signs
-+            if (!new io.papermc.paper.event.packet.UncheckedSignChangeEvent(
++            if (!io.papermc.paper.event.packet.UncheckedSignChangeEvent.build( // Florium - reuse event instances
 +                this.player.getBukkitEntity(),
 +                io.papermc.paper.util.MCUtil.toPosition(pos),
 +                org.bukkit.craftbukkit.block.sign.CraftSignSide.fromVanilla(packet.slot()),
@@ -2442,7 +2442,7 @@
 -        this.player.getAbilities().flying = packet.isFlying() && this.player.getAbilities().mayfly;
 +        // CraftBukkit start
 +        if (this.player.getAbilities().mayfly && this.player.getAbilities().flying != packet.isFlying()) {
-+            PlayerToggleFlightEvent event = new PlayerToggleFlightEvent(this.player.getBukkitEntity(), packet.isFlying());
++            PlayerToggleFlightEvent event = PlayerToggleFlightEvent.build(this.player.getBukkitEntity(), packet.isFlying()); // Florium - reuse event instances
 +            this.cserver.getPluginManager().callEvent(event);
 +            if (!event.isCancelled()) {
 +                this.player.getAbilities().flying = packet.isFlying(); // Actually set the player's flying status
@@ -2525,7 +2525,7 @@
 -                new ServerConfigurationPacketListenerImpl(this.server, this.connection, this.createCookie(this.player.clientInformation()))
 +                listener // Paper
              );
-+        new io.papermc.paper.event.connection.configuration.PlayerConnectionReconfigureEvent(listener.paperConnection).callEvent(); // Paper
++        io.papermc.paper.event.connection.configuration.PlayerConnectionReconfigureEvent.build(listener.paperConnection).callEvent(); // Paper // Florium - reuse event instances
      }
  
      @Override
@@ -2582,7 +2582,7 @@
 +
 +    private void markClientLoaded(boolean timeout) {
 +        if (!hasClientLoaded()) {
-+            final io.papermc.paper.event.player.PlayerClientLoadedWorldEvent event = new io.papermc.paper.event.player.PlayerClientLoadedWorldEvent(this.player.getBukkitEntity(), timeout);
++            final io.papermc.paper.event.player.PlayerClientLoadedWorldEvent event = io.papermc.paper.event.player.PlayerClientLoadedWorldEvent.build(this.player.getBukkitEntity(), timeout); // Florium - reuse event instances
 +            event.callEvent();
 +        }
 +        // Paper end - Add PlayerLoadedWorldEvent
@@ -2600,7 +2600,7 @@
 +        org.bukkit.entity.Player player = this.getCraftPlayer();
 +        Location from = new Location(player.getWorld(), this.lastPosX, this.lastPosY, this.lastPosZ, this.lastYRot, this.lastXRot);
 +        Location to = new Location(player.getWorld(), targetX, targetY, targetZ, targetYRot, targetXRot);
-+        io.papermc.paper.event.player.PlayerFailMoveEvent event = new io.papermc.paper.event.player.PlayerFailMoveEvent(player, failReason,
++        io.papermc.paper.event.player.PlayerFailMoveEvent event = io.papermc.paper.event.player.PlayerFailMoveEvent.build(player, failReason, // Florium - reuse event instances
 +            false, logWarning, from, to);
 +        event.callEvent();
 +        return event;
@@ -2639,7 +2639,7 @@
 +        // Paper start - store last pack status
 +        org.bukkit.event.player.PlayerResourcePackStatusEvent.Status packStatus = org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.values()[packet.action().ordinal()];
 +        this.connection.resourcePackStatus = packStatus;
-+        this.cserver.getPluginManager().callEvent(new org.bukkit.event.player.PlayerResourcePackStatusEvent(this.getCraftPlayer(), packet.id(), packStatus)); // CraftBukkit
++        this.cserver.getPluginManager().callEvent(org.bukkit.event.player.PlayerResourcePackStatusEvent.build(this.getCraftPlayer(), packet.id(), packStatus)); // CraftBukkit // Florium - reuse event instances
 +        // Paper end - store last pack status
 +    }
 +

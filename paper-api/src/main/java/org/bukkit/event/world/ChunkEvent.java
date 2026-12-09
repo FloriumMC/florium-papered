@@ -24,4 +24,13 @@ public abstract class ChunkEvent extends WorldEvent {
     public Chunk getChunk() {
         return this.chunk;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_world_ChunkEvent(@NotNull final Chunk chunk) {
+        this.chunk = null;
+        super.floriumInit_org_bukkit_event_world_WorldEvent(chunk.getWorld());
+        this.chunk = chunk;
+    }
 }

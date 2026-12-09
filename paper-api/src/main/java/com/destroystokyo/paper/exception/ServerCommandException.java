@@ -10,9 +10,9 @@ import static com.google.common.base.Preconditions.checkNotNull;
  */
 public class ServerCommandException extends ServerException {
 
-    private final Command command;
-    private final CommandSender commandSender;
-    private final String[] arguments;
+    private Command command;
+    private CommandSender commandSender;
+    private String[] arguments;
 
     public ServerCommandException(String message, Throwable cause, Command command, CommandSender commandSender, String[] arguments) {
         super(message, cause);
@@ -60,5 +60,12 @@ public class ServerCommandException extends ServerException {
      */
     public String[] getArguments() {
         return arguments;
+    }
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected void floriumReset(String message, Throwable cause, boolean causeMessage, Command command, CommandSender commandSender, String[] arguments) {
+        this.floriumResetMessage(message, cause, causeMessage);
+        this.command = checkNotNull(command, "command");
+        this.commandSender = checkNotNull(commandSender, "commandSender");
+        this.arguments = checkNotNull(arguments, "arguments");
     }
 }

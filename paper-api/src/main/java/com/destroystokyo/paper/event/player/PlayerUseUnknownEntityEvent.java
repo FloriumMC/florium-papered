@@ -22,10 +22,10 @@ public class PlayerUseUnknownEntityEvent extends PlayerEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final int entityId;
-    private final boolean attack;
-    private final EquipmentSlot hand;
-    private final @Nullable Vector clickedPosition;
+    private int entityId;
+    private boolean attack;
+    private EquipmentSlot hand;
+    private @Nullable Vector clickedPosition;
 
     @ApiStatus.Internal
     public PlayerUseUnknownEntityEvent(final Player player, final int entityId, final boolean attack, final EquipmentSlot hand, final @Nullable Vector clickedPosition) {
@@ -81,5 +81,37 @@ public class PlayerUseUnknownEntityEvent extends PlayerEvent {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerUseUnknownEntityEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_player_PlayerUseUnknownEntityEvent(final Player player, final int entityId, final boolean attack, final EquipmentSlot hand, @Nullable final Vector clickedPosition) {
+        this.entityId = 0;
+        this.attack = false;
+        this.hand = null;
+        this.clickedPosition = null;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.entityId = entityId;
+        this.attack = attack;
+        this.hand = hand;
+        this.clickedPosition = clickedPosition;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerUseUnknownEntityEvent build(final Player player, final int entityId, final boolean attack, final EquipmentSlot hand, @Nullable final Vector clickedPosition) {
+        PlayerUseUnknownEntityEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerUseUnknownEntityEvent(player, entityId, attack, hand, clickedPosition);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_player_PlayerUseUnknownEntityEvent(player, entityId, attack, hand, clickedPosition);
+        }
+        return floriumEvent;
     }
 }

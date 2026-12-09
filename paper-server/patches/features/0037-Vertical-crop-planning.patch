@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Sun, 8 Nov 2026 00:00:00 +0000
+Subject: [PATCH] Add opt-in same-tick vertical crop planning
+
+--- a/net/minecraft/server/level/ServerLevel.java
++++ b/net/minecraft/server/level/ServerLevel.java
+@@ -859,2 +859,3 @@
+         this.getChunkSource().tick(haveTime, true);
++        if (dev.florium.tick.AsyncCropTicks.ENABLED) this.florium$crops.finish(); // Florium - same-tick crop barrier before block events and entity AI
+         profiler.popPush("blockEvents");
+@@ -966,2 +967,5 @@
+ 
++    // Florium - subsystem crop planning with a same-tick main-thread commit barrier
++    private final dev.florium.tick.AsyncCropTicks florium$crops = new dev.florium.tick.AsyncCropTicks(this);
++
+     net.minecraft.core.BlockPos.MutableBlockPos florium$blockPos = new net.minecraft.core.BlockPos.MutableBlockPos();
+@@ -1007,3 +1011,8 @@
+ 
+-                state.randomTick((ServerLevel)(Object)this, florium$blockPos, simpleRandom);
++                // Florium start - compute eligible crop decisions from snapshots on the plant lane
++                if (!dev.florium.tick.AsyncCropTicks.ENABLED || !this.florium$crops.queue(state, florium$blockPos, simpleRandom)) {
++                    if (dev.florium.tick.AsyncCropTicks.ENABLED) this.florium$crops.finish();
++                    state.randomTick((ServerLevel)(Object)this, florium$blockPos, simpleRandom);
++                }
++                // Florium end - compute eligible crop decisions from snapshots on the plant lane
+                 if (doubleTickFluids) {

@@ -13,8 +13,8 @@ public class VehicleMoveEvent extends VehicleEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Location from;
-    private final Location to;
+    private Location from;
+    private Location to;
 
     @ApiStatus.Internal
     public VehicleMoveEvent(@NotNull final Vehicle vehicle, @NotNull final Location from, @NotNull final Location to) {
@@ -53,5 +53,34 @@ public class VehicleMoveEvent extends VehicleEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<VehicleMoveEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_vehicle_VehicleMoveEvent(@NotNull final Vehicle vehicle, @NotNull final Location from, @NotNull final Location to) {
+        this.from = null;
+        this.to = null;
+        super.floriumInit_org_bukkit_event_vehicle_VehicleEvent(vehicle);
+
+        this.from = from;
+        this.to = to;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static VehicleMoveEvent build(@NotNull final Vehicle vehicle, @NotNull final Location from, @NotNull final Location to) {
+        VehicleMoveEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new VehicleMoveEvent(vehicle, from, to);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_vehicle_VehicleMoveEvent(vehicle, from, to);
+        }
+        return floriumEvent;
     }
 }

@@ -19,9 +19,9 @@ public class BlockIgniteEvent extends BlockEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final IgniteCause cause;
-    private final Entity ignitingEntity;
-    private final Block ignitingBlock;
+    private IgniteCause cause;
+    private Entity ignitingEntity;
+    private Block ignitingBlock;
 
     private boolean cancelled;
 
@@ -145,5 +145,86 @@ public class BlockIgniteEvent extends BlockEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BlockIgniteEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockIgniteEvent(@NotNull final Block block, @NotNull final IgniteCause cause, @Nullable final Entity ignitingEntity) {
+        this.cause = null;
+        this.ignitingEntity = null;
+        this.ignitingBlock = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_block_BlockIgniteEvent(block, cause, ignitingEntity, null);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockIgniteEvent build(@NotNull final Block block, @NotNull final IgniteCause cause, @Nullable final Entity ignitingEntity) {
+        BlockIgniteEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockIgniteEvent(block, cause, ignitingEntity);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockIgniteEvent(block, cause, ignitingEntity);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockIgniteEvent(@NotNull final Block block, @NotNull final IgniteCause cause, @NotNull final Block ignitingBlock) {
+        this.cause = null;
+        this.ignitingEntity = null;
+        this.ignitingBlock = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_block_BlockIgniteEvent(block, cause, null, ignitingBlock);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockIgniteEvent build(@NotNull final Block block, @NotNull final IgniteCause cause, @NotNull final Block ignitingBlock) {
+        BlockIgniteEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockIgniteEvent(block, cause, ignitingBlock);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockIgniteEvent(block, cause, ignitingBlock);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockIgniteEvent(@NotNull final Block block, @NotNull final IgniteCause cause, @Nullable final Entity ignitingEntity, @Nullable final Block ignitingBlock) {
+        this.cause = null;
+        this.ignitingEntity = null;
+        this.ignitingBlock = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(block);
+        this.cause = cause;
+        this.ignitingEntity = ignitingEntity;
+        this.ignitingBlock = ignitingBlock;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockIgniteEvent build(@NotNull final Block block, @NotNull final IgniteCause cause, @Nullable final Entity ignitingEntity, @Nullable final Block ignitingBlock) {
+        BlockIgniteEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockIgniteEvent(block, cause, ignitingEntity, ignitingBlock);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockIgniteEvent(block, cause, ignitingEntity, ignitingBlock);
+        }
+        return floriumEvent;
     }
 }

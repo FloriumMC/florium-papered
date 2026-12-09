@@ -16,12 +16,11 @@ public class FoodLevelChangeEvent extends EntityEvent implements Cancellable {
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
     private int level;
-    private final ItemStack item;
+    private ItemStack item;
 
     private boolean cancelled;
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.21.5", forRemoval = true)
     public FoodLevelChangeEvent(@NotNull final HumanEntity human, final int level) {
         this(human, level, null);
     }
@@ -93,5 +92,58 @@ public class FoodLevelChangeEvent extends EntityEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<FoodLevelChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_FoodLevelChangeEvent(@NotNull final HumanEntity human, final int level) {
+        this.level = 0;
+        this.item = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_FoodLevelChangeEvent(human, level, null);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static FoodLevelChangeEvent build(@NotNull final HumanEntity human, final int level) {
+        FoodLevelChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new FoodLevelChangeEvent(human, level);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_FoodLevelChangeEvent(human, level);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_FoodLevelChangeEvent(@NotNull final HumanEntity human, final int level, @Nullable final ItemStack item) {
+        this.level = 0;
+        this.item = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(human);
+        this.level = level;
+        this.item = item;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static FoodLevelChangeEvent build(@NotNull final HumanEntity human, final int level, @Nullable final ItemStack item) {
+        FoodLevelChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new FoodLevelChangeEvent(human, level, item);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_FoodLevelChangeEvent(human, level, item);
+        }
+        return floriumEvent;
     }
 }

@@ -65,4 +65,30 @@ public class InventoryEvent extends Event {
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<InventoryEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_InventoryEvent(@NotNull InventoryView transaction) {
+        this.transaction = null;
+        super.floriumInit();
+        this.transaction = transaction;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static InventoryEvent build(@NotNull InventoryView transaction) {
+        InventoryEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new InventoryEvent(transaction);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_InventoryEvent(transaction);
+        }
+        return floriumEvent;
+    }
 }

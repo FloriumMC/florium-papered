@@ -39,4 +39,28 @@ public class PrepareAnvilEvent extends com.destroystokyo.paper.event.inventory.P
     public AnvilView getView() {
         return (AnvilView) super.getView();
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PrepareAnvilEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_PrepareAnvilEvent(@NotNull AnvilView inventory, @Nullable ItemStack result) {
+        super.floriumInit_com_destroystokyo_paper_event_inventory_PrepareResultEvent(inventory, result);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PrepareAnvilEvent build(@NotNull AnvilView inventory, @Nullable ItemStack result) {
+        PrepareAnvilEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PrepareAnvilEvent(inventory, result);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_PrepareAnvilEvent(inventory, result);
+        }
+        return floriumEvent;
+    }
 }

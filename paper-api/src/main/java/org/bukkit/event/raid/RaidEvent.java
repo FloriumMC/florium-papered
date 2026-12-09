@@ -10,7 +10,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public abstract class RaidEvent extends WorldEvent {
 
-    private final Raid raid;
+    private Raid raid;
 
     protected RaidEvent(@NotNull Raid raid, @NotNull World world) {
         super(world);
@@ -25,5 +25,14 @@ public abstract class RaidEvent extends WorldEvent {
     @NotNull
     public Raid getRaid() {
         return this.raid;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_raid_RaidEvent(@NotNull Raid raid, @NotNull World world) {
+        this.raid = null;
+        super.floriumInit_org_bukkit_event_world_WorldEvent(world);
+        this.raid = raid;
     }
 }

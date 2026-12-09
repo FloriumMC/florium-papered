@@ -1,7 +1,6 @@
 package org.bukkit.event.player;
 
 import com.google.common.base.Preconditions;
-import org.bukkit.Warning;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.inventory.CraftingRecipe;
@@ -12,15 +11,13 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Called when a player clicks a recipe in the recipe book.
  *
- * @deprecated use {@link com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent}
+ * @apiNote use {@link com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent}
  */
-@Deprecated(forRemoval = true)
-@Warning(propagate = false)
 public class PlayerRecipeBookClickEvent extends PlayerEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Recipe originalRecipe;
+    private Recipe originalRecipe;
     private Recipe recipe;
     private boolean shiftClick;
 
@@ -107,5 +104,35 @@ public class PlayerRecipeBookClickEvent extends PlayerEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerRecipeBookClickEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerRecipeBookClickEvent(@NotNull final Player player, @NotNull final Recipe recipe, boolean shiftClick) {
+        this.originalRecipe = null;
+        this.recipe = null;
+        this.shiftClick = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.originalRecipe = recipe;
+        this.recipe = recipe;
+        this.shiftClick = shiftClick;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerRecipeBookClickEvent build(@NotNull final Player player, @NotNull final Recipe recipe, boolean shiftClick) {
+        PlayerRecipeBookClickEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerRecipeBookClickEvent(player, recipe, shiftClick);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerRecipeBookClickEvent(player, recipe, shiftClick);
+        }
+        return floriumEvent;
     }
 }

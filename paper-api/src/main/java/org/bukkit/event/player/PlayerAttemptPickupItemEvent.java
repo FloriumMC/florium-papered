@@ -15,14 +15,13 @@ public class PlayerAttemptPickupItemEvent extends PlayerEvent implements Cancell
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Item item;
-    private final int remaining;
+    private Item item;
+    private int remaining;
     private boolean flyAtPlayer = true;
 
     private boolean cancelled;
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public PlayerAttemptPickupItemEvent(final Player player, final Item item) {
         this(player, item, 0);
     }
@@ -90,5 +89,60 @@ public class PlayerAttemptPickupItemEvent extends PlayerEvent implements Cancell
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerAttemptPickupItemEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerAttemptPickupItemEvent(final Player player, final Item item) {
+        this.item = null;
+        this.remaining = 0;
+        this.flyAtPlayer = true;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_player_PlayerAttemptPickupItemEvent(player, item, 0);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerAttemptPickupItemEvent build(final Player player, final Item item) {
+        PlayerAttemptPickupItemEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerAttemptPickupItemEvent(player, item);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerAttemptPickupItemEvent(player, item);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerAttemptPickupItemEvent(final Player player, final Item item, final int remaining) {
+        this.item = null;
+        this.remaining = 0;
+        this.flyAtPlayer = true;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.item = item;
+        this.remaining = remaining;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerAttemptPickupItemEvent build(final Player player, final Item item, final int remaining) {
+        PlayerAttemptPickupItemEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerAttemptPickupItemEvent(player, item, remaining);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerAttemptPickupItemEvent(player, item, remaining);
+        }
+        return floriumEvent;
     }
 }

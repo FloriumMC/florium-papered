@@ -1,6 +1,5 @@
 package org.bukkit.plugin;
 
-import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventException;
 import org.bukkit.event.EventPriority;
@@ -17,6 +16,7 @@ public class RegisteredListener {
     private final Plugin plugin;
     private final EventExecutor executor;
     private final boolean ignoreCancelled;
+    private final dev.florium.events.EventInvocation floriumInvocation;
 
     public RegisteredListener(@NotNull final Listener listener, @NotNull final EventExecutor executor, @NotNull final EventPriority priority, @NotNull final Plugin plugin, final boolean ignoreCancelled) {
         this.listener = listener;
@@ -24,6 +24,7 @@ public class RegisteredListener {
         this.plugin = plugin;
         this.executor = executor;
         this.ignoreCancelled = ignoreCancelled;
+        this.floriumInvocation = dev.florium.events.EventInvocation.create(this, listener, executor, ignoreCancelled);
     }
 
     /**
@@ -63,12 +64,12 @@ public class RegisteredListener {
      * @throws EventException If an event handler throws an exception.
      */
     public void callEvent(@NotNull final Event event) throws EventException {
-        if (event instanceof Cancellable) {
-            if (((Cancellable) event).isCancelled() && isIgnoringCancelled()) {
-                return;
-            }
-        }
-        executor.execute(listener, event);
+        dev.florium.events.EventHooks.callRegisteredEvent(this, this.executor, this.listener, event);
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public final void floriumDispatch(@NotNull Event event) throws Throwable {
+        this.floriumInvocation.call(event);
     }
 
     /**

@@ -119,7 +119,7 @@
 +                        );
 +                        PrepareSpawnTask.this.listener.connection.savedPlayerForLegacyEvents = player;
 +                    }
-+                    org.spigotmc.event.player.PlayerSpawnLocationEvent ev = new org.spigotmc.event.player.PlayerSpawnLocationEvent(
++                    org.spigotmc.event.player.PlayerSpawnLocationEvent ev = org.spigotmc.event.player.PlayerSpawnLocationEvent.build( // Florium - reuse event instances
 +                        player.getBukkitEntity(),
 +                        org.bukkit.craftbukkit.util.CraftLocation.toBukkit(spawnPosition, this.spawnLevel, this.spawnAngle.x, this.spawnAngle.y)
 +                    );
@@ -133,7 +133,7 @@
 +                if (this.eventFuture == null && io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent.getHandlerList().getRegisteredListeners().length != 0) {
 +                    final Vec3 spawnPositionFinal = spawnPosition;
 +                    this.eventFuture = CompletableFuture.supplyAsync(() -> {
-+                        io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent ev = new io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent(
++                        io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent ev = io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent.build( // Florium - reuse event instances
 +                            PrepareSpawnTask.this.listener.paperConnection,
 +                            org.bukkit.craftbukkit.util.CraftLocation.toBukkit(spawnPositionFinal, this.spawnLevel, this.spawnAngle.x, this.spawnAngle.y),
 +                            PrepareSpawnTask.this.newPlayer

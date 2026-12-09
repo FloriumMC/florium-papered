@@ -57,10 +57,9 @@ public class VillagerReplenishTradeEvent extends EntityEvent implements Cancella
      * Get the bonus uses added.
      *
      * @return the extra uses added
-     * @deprecated MC 1.14 has changed how villagers restock their trades. Use
+     * @apiNote MC 1.14 has changed how villagers restock their trades. Use
      * {@link MerchantRecipe#getUses()}.
      */
-    @Deprecated(since = "1.18.1")
     public int getBonus() {
         return this.recipe.getUses();
     }
@@ -69,10 +68,9 @@ public class VillagerReplenishTradeEvent extends EntityEvent implements Cancella
      * Set the bonus uses added.
      *
      * @param bonus the extra uses added
-     * @deprecated MC 1.14 has changed how villagers restock their trades. This
+     * @apiNote MC 1.14 has changed how villagers restock their trades. This
      * has no effect anymore.
      */
-    @Deprecated(since = "1.18.1")
     public void setBonus(int bonus) {
     }
 
@@ -95,5 +93,32 @@ public class VillagerReplenishTradeEvent extends EntityEvent implements Cancella
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<VillagerReplenishTradeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_VillagerReplenishTradeEvent(@NotNull AbstractVillager villager, @NotNull MerchantRecipe recipe) {
+        this.recipe = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(villager);
+        this.recipe = recipe;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static VillagerReplenishTradeEvent build(@NotNull AbstractVillager villager, @NotNull MerchantRecipe recipe) {
+        VillagerReplenishTradeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new VillagerReplenishTradeEvent(villager, recipe);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_VillagerReplenishTradeEvent(villager, recipe);
+        }
+        return floriumEvent;
     }
 }

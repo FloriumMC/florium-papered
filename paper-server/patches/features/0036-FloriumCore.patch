@@ -506,7 +506,7 @@ index 7517b872794f3bbe556f3abbeb294f426c8da899..68d8d506005e8cca45c0f7dd15f64f4f
          Commands.COMMAND_SENDING_POOL.shutdownNow(); // Paper - Perf: Async command map building; Shutdown and don't bother finishing
          // CraftBukkit start
 @@ -1642,6 +1643,9 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
-         new com.destroystokyo.paper.event.server.ServerTickEndEvent(this.tickCount, ((double)(endTime - this.currentTickStart) / 1000000D), remaining).callEvent();
+         com.destroystokyo.paper.event.server.ServerTickEndEvent.build(this.tickCount, ((double)(endTime - this.currentTickStart) / 1000000D), remaining).callEvent(); // Florium - reuse event instances
          // Paper end - Server Tick Events
          this.server.spark.tickEnd(((double)(endTime - this.currentTickStart) / 1000000D)); // Paper - spark
 +        // Florium start - Tick Events

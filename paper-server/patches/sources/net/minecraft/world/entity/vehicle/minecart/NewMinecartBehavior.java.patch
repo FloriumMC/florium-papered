@@ -28,7 +28,7 @@
                          && !this.minecart.isVehicle()
                          && !entity.isPassenger()) {
 +                        // CraftBukkit start
-+                        org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
++                        org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = org.bukkit.event.vehicle.VehicleEntityCollisionEvent.build( // Florium - reuse event instances
 +                            (org.bukkit.entity.Vehicle) this.minecart.getBukkitEntity(),
 +                            entity.getBukkitEntity()
 +                        );
@@ -43,7 +43,7 @@
                          || entity.isPassenger()) {
 +                        // CraftBukkit start
 +                        if (!this.minecart.isPassengerOfSameVehicle(entity)) {
-+                            org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
++                            org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = org.bukkit.event.vehicle.VehicleEntityCollisionEvent.build( // Florium - reuse event instances
 +                                (org.bukkit.entity.Vehicle) this.minecart.getBukkitEntity(),
 +                                entity.getBukkitEntity()
 +                            );
@@ -60,7 +60,7 @@
              for (Entity entity : this.level().getEntities(this.minecart, hitbox)) {
                  if (!this.minecart.hasPassenger(entity) && entity.isPushable() && entity instanceof AbstractMinecart) {
 +                    // CraftBukkit start
-+                    org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
++                    org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = org.bukkit.event.vehicle.VehicleEntityCollisionEvent.build( // Florium - reuse event instances
 +                        (org.bukkit.entity.Vehicle) this.minecart.getBukkitEntity(),
 +                        entity.getBukkitEntity()
 +                    );

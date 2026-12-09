@@ -209,7 +209,7 @@ class PaperPluginInstanceManager {
 
             // Perhaps abort here, rather than continue going, but as it stands,
             // an abort is not possible the way it's currently written
-            this.server.getPluginManager().callEvent(new PluginEnableEvent(plugin));
+            this.server.getPluginManager().callEvent(PluginEnableEvent.build(plugin));
         } catch (Throwable ex) {
             this.handlePluginException("Error occurred (in the plugin loader) while enabling "
                 + plugin.getPluginMeta().getDisplayName() + " (Is it up to date?)", ex, plugin);
@@ -231,7 +231,7 @@ class PaperPluginInstanceManager {
         try {
             plugin.getLogger().info("Disabling %s".formatted(pluginName));
 
-            this.server.getPluginManager().callEvent(new PluginDisableEvent(plugin));
+            this.server.getPluginManager().callEvent(PluginDisableEvent.build(plugin));
             try {
                 javaPlugin.setEnabled(false);
             } catch (Throwable ex) {
@@ -327,7 +327,7 @@ class PaperPluginInstanceManager {
 
     private void handlePluginException(String msg, Throwable ex, Plugin plugin) {
         Bukkit.getServer().getLogger().log(Level.SEVERE, msg, ex);
-        this.pluginManager.callEvent(new com.destroystokyo.paper.event.server.ServerExceptionEvent(new com.destroystokyo.paper.exception.ServerPluginEnableDisableException(msg, ex, plugin)));
+        this.pluginManager.callEvent(com.destroystokyo.paper.event.server.ServerExceptionEvent.buildPluginEnableDisableException(msg, ex, plugin));
     }
 
     public boolean isTransitiveDepend(@NotNull PluginMeta plugin, @NotNull PluginMeta depend) {

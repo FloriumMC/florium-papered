@@ -18,7 +18,7 @@ public class PlayerChunkUnloadEvent extends ChunkEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Player player;
+    private Player player;
 
     @ApiStatus.Internal
     public PlayerChunkUnloadEvent(final Chunk chunk, final Player player) {
@@ -37,5 +37,31 @@ public class PlayerChunkUnloadEvent extends ChunkEvent {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerChunkUnloadEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_packet_PlayerChunkUnloadEvent(final Chunk chunk, final Player player) {
+        this.player = null;
+        super.floriumInit_org_bukkit_event_world_ChunkEvent(chunk);
+        this.player = player;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerChunkUnloadEvent build(final Chunk chunk, final Player player) {
+        PlayerChunkUnloadEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerChunkUnloadEvent(chunk, player);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_packet_PlayerChunkUnloadEvent(chunk, player);
+        }
+        return floriumEvent;
     }
 }

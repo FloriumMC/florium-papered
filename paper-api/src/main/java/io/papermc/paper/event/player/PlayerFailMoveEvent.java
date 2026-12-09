@@ -15,9 +15,9 @@ public class PlayerFailMoveEvent extends PlayerEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final FailReason failReason;
-    private final Location from;
-    private final Location to;
+    private FailReason failReason;
+    private Location from;
+    private Location to;
     private boolean allowed;
     private boolean logWarning;
 
@@ -110,4 +110,38 @@ public class PlayerFailMoveEvent extends PlayerEvent {
         CLIPPED_INTO_BLOCK
     }
 
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerFailMoveEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerFailMoveEvent(final Player player, final FailReason failReason, final boolean allowed, final boolean logWarning, final Location from, final Location to) {
+        this.failReason = null;
+        this.from = null;
+        this.to = null;
+        this.allowed = false;
+        this.logWarning = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.failReason = failReason;
+        this.allowed = allowed;
+        this.logWarning = logWarning;
+        this.from = from;
+        this.to = to;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerFailMoveEvent build(final Player player, final FailReason failReason, final boolean allowed, final boolean logWarning, final Location from, final Location to) {
+        PlayerFailMoveEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerFailMoveEvent(player, failReason, allowed, logWarning, from, to);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PlayerFailMoveEvent(player, failReason, allowed, logWarning, from, to);
+        }
+        return floriumEvent;
+    }
 }

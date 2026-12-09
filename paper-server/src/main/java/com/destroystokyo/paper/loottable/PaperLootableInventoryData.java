@@ -80,7 +80,7 @@ public class PaperLootableInventoryData {
 
 
         final Player bukkitPlayer = (Player) player.getBukkitEntity();
-        final LootableInventoryReplenishEvent event = new LootableInventoryReplenishEvent(bukkitPlayer, holderInterface.getInventoryForEvent(lootTableHolder));
+        final LootableInventoryReplenishEvent event = LootableInventoryReplenishEvent.build(bukkitPlayer, holderInterface.getInventoryForEvent(lootTableHolder));
         event.setCancelled(!this.canPlayerLoot(player.getUUID(), paperConfig));
         return event.callEvent();
     }

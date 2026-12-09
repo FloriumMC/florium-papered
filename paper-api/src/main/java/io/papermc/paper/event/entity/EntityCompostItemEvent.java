@@ -14,7 +14,7 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public class EntityCompostItemEvent extends CompostItemEvent implements Cancellable {
 
-    private final Entity entity;
+    private Entity entity;
     private boolean cancelled;
 
     @ApiStatus.Internal
@@ -42,4 +42,31 @@ public class EntityCompostItemEvent extends CompostItemEvent implements Cancella
         this.cancelled = cancel;
     }
 
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityCompostItemEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_entity_EntityCompostItemEvent(final Entity entity, final Block composter, final ItemStack item, final int raisedLevels) {
+        this.entity = null;
+        this.cancelled = false;
+        super.floriumInit_io_papermc_paper_event_block_CompostItemEvent(composter, item, raisedLevels);
+        this.entity = entity;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityCompostItemEvent build(final Entity entity, final Block composter, final ItemStack item, final int raisedLevels) {
+        EntityCompostItemEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityCompostItemEvent(entity, composter, item, raisedLevels);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_entity_EntityCompostItemEvent(entity, composter, item, raisedLevels);
+        }
+        return floriumEvent;
+    }
 }

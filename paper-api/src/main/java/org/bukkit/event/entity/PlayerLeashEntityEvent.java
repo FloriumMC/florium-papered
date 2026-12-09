@@ -16,10 +16,10 @@ public class PlayerLeashEntityEvent extends Event implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Entity leashHolder;
-    private final Entity entity;
-    private final Player player;
-    private final EquipmentSlot hand;
+    private Entity leashHolder;
+    private Entity entity;
+    private Player player;
+    private EquipmentSlot hand;
 
     private boolean cancelled;
 
@@ -32,7 +32,6 @@ public class PlayerLeashEntityEvent extends Event implements Cancellable {
     }
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.19.2", forRemoval = true)
     public PlayerLeashEntityEvent(@NotNull Entity entity, @NotNull Entity leashHolder, @NotNull Player leasher) {
         this(entity, leashHolder, leasher, EquipmentSlot.HAND);
     }
@@ -96,5 +95,64 @@ public class PlayerLeashEntityEvent extends Event implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerLeashEntityEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_PlayerLeashEntityEvent(@NotNull Entity entity, @NotNull Entity leashHolder, @NotNull Player leasher, @NotNull EquipmentSlot hand) {
+        this.leashHolder = null;
+        this.entity = null;
+        this.player = null;
+        this.hand = null;
+        this.cancelled = false;
+        super.floriumInit();
+        this.leashHolder = leashHolder;
+        this.entity = entity;
+        this.player = leasher;
+        this.hand = hand;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerLeashEntityEvent build(@NotNull Entity entity, @NotNull Entity leashHolder, @NotNull Player leasher, @NotNull EquipmentSlot hand) {
+        PlayerLeashEntityEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerLeashEntityEvent(entity, leashHolder, leasher, hand);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_PlayerLeashEntityEvent(entity, leashHolder, leasher, hand);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_PlayerLeashEntityEvent(@NotNull Entity entity, @NotNull Entity leashHolder, @NotNull Player leasher) {
+        this.leashHolder = null;
+        this.entity = null;
+        this.player = null;
+        this.hand = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_PlayerLeashEntityEvent(entity, leashHolder, leasher, EquipmentSlot.HAND);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerLeashEntityEvent build(@NotNull Entity entity, @NotNull Entity leashHolder, @NotNull Player leasher) {
+        PlayerLeashEntityEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerLeashEntityEvent(entity, leashHolder, leasher);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_PlayerLeashEntityEvent(entity, leashHolder, leasher);
+        }
+        return floriumEvent;
     }
 }

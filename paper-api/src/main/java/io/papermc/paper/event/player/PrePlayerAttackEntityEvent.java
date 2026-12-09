@@ -24,8 +24,8 @@ public class PrePlayerAttackEntityEvent extends PlayerEvent implements Cancellab
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Entity attacked;
-    private final boolean willAttack;
+    private Entity attacked;
+    private boolean willAttack;
 
     private boolean cancelled;
 
@@ -86,5 +86,35 @@ public class PrePlayerAttackEntityEvent extends PlayerEvent implements Cancellab
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PrePlayerAttackEntityEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PrePlayerAttackEntityEvent(final Player player, final Entity attacked, final boolean willAttack) {
+        this.attacked = null;
+        this.willAttack = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.attacked = attacked;
+        this.willAttack = willAttack;
+        this.cancelled = !willAttack;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PrePlayerAttackEntityEvent build(final Player player, final Entity attacked, final boolean willAttack) {
+        PrePlayerAttackEntityEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PrePlayerAttackEntityEvent(player, attacked, willAttack);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PrePlayerAttackEntityEvent(player, attacked, willAttack);
+        }
+        return floriumEvent;
     }
 }

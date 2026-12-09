@@ -17,9 +17,9 @@ public class CauldronLevelChangeEvent extends BlockEvent implements Cancellable 
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Entity entity;
-    private final ChangeReason reason;
-    private final BlockState newState;
+    private Entity entity;
+    private ChangeReason reason;
+    private BlockState newState;
 
     private boolean cancelled;
 
@@ -61,9 +61,8 @@ public class CauldronLevelChangeEvent extends BlockEvent implements Cancellable 
      *
      * @return old level
      * @see #getBlock()
-     * @deprecated not all cauldron contents are Levelled
+     * @apiNote not all cauldron contents are Levelled
      */
-    @Deprecated(since = "1.17")
     public int getOldLevel() {
         BlockData oldBlock = this.getBlock().getBlockData();
         return (oldBlock instanceof Levelled) ? ((Levelled) oldBlock).getLevel() : ((oldBlock.getMaterial() == Material.CAULDRON) ? 0 : 3);
@@ -74,9 +73,8 @@ public class CauldronLevelChangeEvent extends BlockEvent implements Cancellable 
      *
      * @return new level
      * @see #getNewState()
-     * @deprecated not all cauldron contents are Levelled
+     * @apiNote not all cauldron contents are Levelled
      */
-    @Deprecated(since = "1.17")
     public int getNewLevel() {
         BlockData newBlock = this.newState.getBlockData();
         return (newBlock instanceof Levelled) ? ((Levelled) newBlock).getLevel() : ((newBlock.getMaterial() == Material.CAULDRON) ? 0 : 3);
@@ -87,9 +85,8 @@ public class CauldronLevelChangeEvent extends BlockEvent implements Cancellable 
      *
      * @param newLevel new level
      * @see #getNewState()
-     * @deprecated not all cauldron contents are Levelled
+     * @apiNote not all cauldron contents are Levelled
      */
-    @Deprecated(since = "1.17")
     public void setNewLevel(int newLevel) {
         Preconditions.checkArgument(0 <= newLevel && newLevel <= 3, "Cauldron level out of bounds 0 <= %s <= 3", newLevel);
         if (newLevel == 0) {
@@ -167,5 +164,36 @@ public class CauldronLevelChangeEvent extends BlockEvent implements Cancellable 
          * Unknown.
          */
         UNKNOWN
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<CauldronLevelChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_CauldronLevelChangeEvent(@NotNull Block block, @Nullable Entity entity, @NotNull ChangeReason reason, @NotNull BlockState newBlock) {
+        this.entity = null;
+        this.reason = null;
+        this.newState = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(block);
+        this.entity = entity;
+        this.reason = reason;
+        this.newState = newBlock;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static CauldronLevelChangeEvent build(@NotNull Block block, @Nullable Entity entity, @NotNull ChangeReason reason, @NotNull BlockState newBlock) {
+        CauldronLevelChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new CauldronLevelChangeEvent(block, entity, reason, newBlock);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_CauldronLevelChangeEvent(block, entity, reason, newBlock);
+        }
+        return floriumEvent;
     }
 }

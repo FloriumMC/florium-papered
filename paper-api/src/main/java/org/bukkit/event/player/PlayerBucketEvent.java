@@ -18,23 +18,21 @@ import org.jetbrains.annotations.Nullable;
  */
 public abstract class PlayerBucketEvent extends PlayerEvent implements Cancellable {
 
-    private final Block block;
-    private final Block blockClicked;
-    private final BlockFace blockFace;
-    private final Material bucket;
-    private final EquipmentSlot hand;
+    private Block block;
+    private Block blockClicked;
+    private BlockFace blockFace;
+    private Material bucket;
+    private EquipmentSlot hand;
     private ItemStack itemStack;
 
     private boolean cancelled;
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.14.4", forRemoval = true)
     public PlayerBucketEvent(@NotNull final Player player, @NotNull final Block blockClicked, @NotNull final BlockFace blockFace, @NotNull final Material bucket, @NotNull final ItemStack itemInHand) {
         this(player, null, blockClicked.getRelative(blockFace), blockFace, bucket, itemInHand, EquipmentSlot.HAND);
     }
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.19.2", forRemoval = true)
     public PlayerBucketEvent(@NotNull final Player player, @NotNull final Block block, @NotNull final Block blockClicked, @NotNull final BlockFace blockFace, @NotNull final Material bucket, @NotNull final ItemStack itemInHand) {
         this(player, block, blockClicked, blockFace, bucket, itemInHand, EquipmentSlot.HAND);
     }
@@ -131,5 +129,53 @@ public abstract class PlayerBucketEvent extends PlayerEvent implements Cancellab
     @Override
     public void setCancelled(boolean cancel) {
         this.cancelled = cancel;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerBucketEvent(@NotNull final Player player, @NotNull final Block blockClicked, @NotNull final BlockFace blockFace, @NotNull final Material bucket, @NotNull final ItemStack itemInHand) {
+        this.block = null;
+        this.blockClicked = null;
+        this.blockFace = null;
+        this.bucket = null;
+        this.hand = null;
+        this.itemStack = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_player_PlayerBucketEvent(player, null, blockClicked.getRelative(blockFace), blockFace, bucket, itemInHand, EquipmentSlot.HAND);
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerBucketEvent(@NotNull final Player player, @NotNull final Block block, @NotNull final Block blockClicked, @NotNull final BlockFace blockFace, @NotNull final Material bucket, @NotNull final ItemStack itemInHand) {
+        this.block = null;
+        this.blockClicked = null;
+        this.blockFace = null;
+        this.bucket = null;
+        this.hand = null;
+        this.itemStack = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_player_PlayerBucketEvent(player, block, blockClicked, blockFace, bucket, itemInHand, EquipmentSlot.HAND);
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerBucketEvent(@NotNull final Player player, @NotNull final Block block, @NotNull final Block blockClicked, @NotNull final BlockFace blockFace, @NotNull final Material bucket, @NotNull final ItemStack itemInHand, @NotNull final EquipmentSlot hand) {
+        this.block = null;
+        this.blockClicked = null;
+        this.blockFace = null;
+        this.bucket = null;
+        this.hand = null;
+        this.itemStack = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.block = block;
+        this.blockClicked = blockClicked;
+        this.blockFace = blockFace;
+        this.itemStack = itemInHand;
+        if (bucket != null && bucket.isLegacy()) {
+            this.bucket = Bukkit.getUnsafe().fromLegacy(new MaterialData(bucket), true);
+        } else {
+            this.bucket = bucket;
+        }
+        this.hand = hand;
     }
 }

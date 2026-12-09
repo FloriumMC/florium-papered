@@ -17,7 +17,7 @@ public class FurnaceBurnEvent extends BlockEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final ItemStack fuel;
+    private ItemStack fuel;
     private int burnTime;
     private boolean burning = true;
     private boolean consumeFuel = true;
@@ -114,5 +114,36 @@ public class FurnaceBurnEvent extends BlockEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<FurnaceBurnEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_FurnaceBurnEvent(@NotNull final Block furnace, @NotNull final ItemStack fuel, final int burnTime) {
+        this.fuel = null;
+        this.burnTime = 0;
+        this.burning = true;
+        this.consumeFuel = true;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(furnace);
+        this.fuel = fuel;
+        this.burnTime = burnTime;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static FurnaceBurnEvent build(@NotNull final Block furnace, @NotNull final ItemStack fuel, final int burnTime) {
+        FurnaceBurnEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new FurnaceBurnEvent(furnace, fuel, burnTime);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_FurnaceBurnEvent(furnace, fuel, burnTime);
+        }
+        return floriumEvent;
     }
 }

@@ -23,8 +23,8 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public abstract class PlayerCustomClickEvent extends Event {
 
-    private final Key identifier;
-    private final PlayerCommonConnection commonConnection;
+    private Key identifier;
+    private PlayerCommonConnection commonConnection;
 
     @ApiStatus.Internal
     protected PlayerCustomClickEvent(final Key identifier, final PlayerCommonConnection commonConnection) {
@@ -75,5 +75,16 @@ public abstract class PlayerCustomClickEvent extends Event {
             private static final HandlerList HANDLER_LIST = new HandlerList();
         }
         return Holder.HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerCustomClickEvent(final Key identifier, final PlayerCommonConnection commonConnection) {
+        this.identifier = null;
+        this.commonConnection = null;
+        super.floriumInit();
+        this.identifier = identifier;
+        this.commonConnection = commonConnection;
     }
 }

@@ -15,17 +15,15 @@ public class PlayerQuitEvent extends PlayerEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final QuitReason reason;
+    private QuitReason reason;
     private Component quitMessage;
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public PlayerQuitEvent(@NotNull final Player player, @Nullable final String quitMessage) {
         this(player, quitMessage, null);
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public PlayerQuitEvent(@NotNull final Player player, @Nullable final String quitMessage, @Nullable QuitReason quitReason) {
         super(player);
         this.quitMessage = quitMessage != null ? LegacyComponentSerializer.legacySection().deserialize(quitMessage) : null;
@@ -33,7 +31,6 @@ public class PlayerQuitEvent extends PlayerEvent {
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public PlayerQuitEvent(@NotNull final Player player, @Nullable final Component quitMessage) {
         this(player, quitMessage, null);
     }
@@ -67,10 +64,9 @@ public class PlayerQuitEvent extends PlayerEvent {
      * Gets the quit message to send to all online players
      *
      * @return string quit message
-     * @deprecated in favour of {@link #quitMessage()}
+     * @apiNote in favour of {@link #quitMessage()}
      */
     @Nullable
-    @Deprecated
     public String getQuitMessage() {
         return this.quitMessage == null ? null : LegacyComponentSerializer.legacySection().serialize(this.quitMessage);
     }
@@ -79,9 +75,8 @@ public class PlayerQuitEvent extends PlayerEvent {
      * Sets the quit message to send to all online players
      *
      * @param quitMessage quit message
-     * @deprecated in favour of {@link #quitMessage(Component)}
+     * @apiNote in favour of {@link #quitMessage(Component)}
      */
-    @Deprecated
     public void setQuitMessage(@Nullable String quitMessage) {
         this.quitMessage = quitMessage != null ? LegacyComponentSerializer.legacySection().deserialize(quitMessage) : null;
     }
@@ -126,5 +121,104 @@ public class PlayerQuitEvent extends PlayerEvent {
          * among others.
          */
         ERRONEOUS_STATE
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerQuitEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerQuitEvent(@NotNull final Player player, @Nullable final String quitMessage) {
+        this.reason = null;
+        this.quitMessage = null;
+        this.floriumInit_org_bukkit_event_player_PlayerQuitEvent(player, quitMessage, null);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerQuitEvent build(@NotNull final Player player, @Nullable final String quitMessage) {
+        PlayerQuitEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerQuitEvent(player, quitMessage);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerQuitEvent(player, quitMessage);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerQuitEvent(@NotNull final Player player, @Nullable final String quitMessage, @Nullable QuitReason quitReason) {
+        this.reason = null;
+        this.quitMessage = null;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.quitMessage = quitMessage != null ? LegacyComponentSerializer.legacySection().deserialize(quitMessage) : null;
+        this.reason = quitReason == null ? QuitReason.DISCONNECTED : quitReason;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerQuitEvent build(@NotNull final Player player, @Nullable final String quitMessage, @Nullable QuitReason quitReason) {
+        PlayerQuitEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerQuitEvent(player, quitMessage, quitReason);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerQuitEvent(player, quitMessage, quitReason);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerQuitEvent(@NotNull final Player player, @Nullable final Component quitMessage) {
+        this.reason = null;
+        this.quitMessage = null;
+        this.floriumInit_org_bukkit_event_player_PlayerQuitEvent(player, quitMessage, null);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerQuitEvent build(@NotNull final Player player, @Nullable final Component quitMessage) {
+        PlayerQuitEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerQuitEvent(player, quitMessage);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerQuitEvent(player, quitMessage);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerQuitEvent(@NotNull final Player player, @Nullable final Component quitMessage, @Nullable QuitReason quitReason) {
+        this.reason = null;
+        this.quitMessage = null;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.quitMessage = quitMessage;
+        this.reason = quitReason == null ? QuitReason.DISCONNECTED : quitReason;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerQuitEvent build(@NotNull final Player player, @Nullable final Component quitMessage, @Nullable QuitReason quitReason) {
+        PlayerQuitEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerQuitEvent(player, quitMessage, quitReason);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerQuitEvent(player, quitMessage, quitReason);
+        }
+        return floriumEvent;
     }
 }

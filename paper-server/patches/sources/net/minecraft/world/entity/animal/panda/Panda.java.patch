@@ -4,7 +4,7 @@
      }
  
      public void sit(final boolean value) {
-+        if (!new io.papermc.paper.event.entity.EntityToggleSitEvent(this.getBukkitEntity(), value).callEvent()) return; // Paper - Add EntityToggleSitEvent
++        if (!io.papermc.paper.event.entity.EntityToggleSitEvent.build(this.getBukkitEntity(), value).callEvent()) return; // Paper - Add EntityToggleSitEvent // Florium - reuse event instances
          this.setFlag(FLAG_SIT, value);
      }
  
@@ -12,7 +12,7 @@
  
          for (Panda panda : level.getEntitiesOfClass(Panda.class, this.getBoundingBox().inflate(10.0))) {
              if (!panda.isBaby() && panda.onGround() && !panda.isInWater() && panda.canPerformAction()) {
-+                if (new com.destroystokyo.paper.event.entity.EntityJumpEvent(this.getBukkitEntity()).callEvent()) { // Paper - Entity Jump API
++                if (com.destroystokyo.paper.event.entity.EntityJumpEvent.build(this.getBukkitEntity()).callEvent()) { // Paper - Entity Jump API // Florium - reuse event instances
                  panda.jumpFromGround();
 +                } else { this.setJumping(false); } // Paper - Entity Jump API; setJumping(false) stops a potential loop
              }

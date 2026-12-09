@@ -25,8 +25,8 @@ public abstract class PlayerPickItemEvent extends PlayerEvent implements Cancell
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final ItemStack item;
-    private final boolean includeData;
+    private ItemStack item;
+    private boolean includeData;
 
     private int targetSlot;
     private int sourceSlot;
@@ -120,5 +120,21 @@ public abstract class PlayerPickItemEvent extends PlayerEvent implements Cancell
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerPickItemEvent(final Player player, final ItemStack item, final boolean includeData, final int targetSlot, final int sourceSlot) {
+        this.item = null;
+        this.includeData = false;
+        this.targetSlot = 0;
+        this.sourceSlot = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.item = item;
+        this.includeData = includeData;
+        this.targetSlot = targetSlot;
+        this.sourceSlot = sourceSlot;
     }
 }

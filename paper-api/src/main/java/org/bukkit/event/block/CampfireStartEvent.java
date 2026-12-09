@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public class CampfireStartEvent extends InventoryBlockStartEvent {
 
-    private final CampfireRecipe campfireRecipe;
+    private CampfireRecipe campfireRecipe;
     private int cookingTime;
 
     @ApiStatus.Internal
@@ -47,5 +47,33 @@ public class CampfireStartEvent extends InventoryBlockStartEvent {
      */
     public void setTotalCookTime(int cookTime) {
         this.cookingTime = cookTime;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<CampfireStartEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_CampfireStartEvent(@NotNull final Block campfire, @NotNull ItemStack source, @NotNull CampfireRecipe recipe) {
+        this.campfireRecipe = null;
+        this.cookingTime = 0;
+        super.floriumInit_org_bukkit_event_block_InventoryBlockStartEvent(campfire, source);
+        this.cookingTime = recipe.getCookingTime();
+        this.campfireRecipe = recipe;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static CampfireStartEvent build(@NotNull final Block campfire, @NotNull ItemStack source, @NotNull CampfireRecipe recipe) {
+        CampfireStartEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new CampfireStartEvent(campfire, source, recipe);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_CampfireStartEvent(campfire, source, recipe);
+        }
+        return floriumEvent;
     }
 }

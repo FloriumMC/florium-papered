@@ -16,7 +16,7 @@ public class ElderGuardianAppearanceEvent extends EntityEvent implements Cancell
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Player affectedPlayer;
+    private Player affectedPlayer;
     private boolean cancelled;
 
     @ApiStatus.Internal
@@ -61,5 +61,32 @@ public class ElderGuardianAppearanceEvent extends EntityEvent implements Cancell
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<ElderGuardianAppearanceEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_entity_ElderGuardianAppearanceEvent(final ElderGuardian guardian, final Player affectedPlayer) {
+        this.affectedPlayer = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(guardian);
+        this.affectedPlayer = affectedPlayer;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ElderGuardianAppearanceEvent build(final ElderGuardian guardian, final Player affectedPlayer) {
+        ElderGuardianAppearanceEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ElderGuardianAppearanceEvent(guardian, affectedPlayer);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_entity_ElderGuardianAppearanceEvent(guardian, affectedPlayer);
+        }
+        return floriumEvent;
     }
 }

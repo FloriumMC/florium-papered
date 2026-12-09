@@ -147,7 +147,7 @@
              if (this.getMainHandItem().isEmpty() && this.isOnFire() && this.random.nextFloat() < difficulty * 0.3F) {
 -                target.igniteForSeconds(2 * (int)difficulty);
 +                // CraftBukkit start
-+                org.bukkit.event.entity.EntityCombustByEntityEvent event = new org.bukkit.event.entity.EntityCombustByEntityEvent(this.getBukkitEntity(), target.getBukkitEntity(), (float) (2 * (int)difficulty));
++                org.bukkit.event.entity.EntityCombustByEntityEvent event = org.bukkit.event.entity.EntityCombustByEntityEvent.build(this.getBukkitEntity(), target.getBukkitEntity(), (float) (2 * (int)difficulty)); // Florium - reuse event instances
 +                if (event.callEvent()) {
 +                    target.igniteForSeconds(event.getDuration(), false);
 +                }

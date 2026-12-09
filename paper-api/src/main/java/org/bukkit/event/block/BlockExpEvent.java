@@ -50,4 +50,31 @@ public class BlockExpEvent extends BlockEvent {
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BlockExpEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockExpEvent(@NotNull Block block, int exp) {
+        this.exp = 0;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(block);
+
+        this.exp = exp;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockExpEvent build(@NotNull Block block, int exp) {
+        BlockExpEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockExpEvent(block, exp);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockExpEvent(block, exp);
+        }
+        return floriumEvent;
+    }
 }

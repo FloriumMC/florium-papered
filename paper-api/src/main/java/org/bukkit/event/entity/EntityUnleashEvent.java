@@ -21,13 +21,12 @@ public class EntityUnleashEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final UnleashReason reason;
+    private UnleashReason reason;
     private boolean dropLeash;
 
     private boolean cancelled;
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public EntityUnleashEvent(@NotNull Entity entity, @NotNull UnleashReason reason) {
         this(entity, reason, false);
     }
@@ -107,5 +106,58 @@ public class EntityUnleashEvent extends EntityEvent implements Cancellable {
          */
         LEASHED_GONE,
         UNKNOWN;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityUnleashEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityUnleashEvent(@NotNull Entity entity, @NotNull UnleashReason reason) {
+        this.reason = null;
+        this.dropLeash = false;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_EntityUnleashEvent(entity, reason, false);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityUnleashEvent build(@NotNull Entity entity, @NotNull UnleashReason reason) {
+        EntityUnleashEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityUnleashEvent(entity, reason);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityUnleashEvent(entity, reason);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityUnleashEvent(@NotNull Entity entity, @NotNull UnleashReason reason, boolean dropLeash) {
+        this.reason = null;
+        this.dropLeash = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        this.reason = reason;
+        this.dropLeash = dropLeash;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityUnleashEvent build(@NotNull Entity entity, @NotNull UnleashReason reason, boolean dropLeash) {
+        EntityUnleashEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityUnleashEvent(entity, reason, dropLeash);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityUnleashEvent(entity, reason, dropLeash);
+        }
+        return floriumEvent;
     }
 }

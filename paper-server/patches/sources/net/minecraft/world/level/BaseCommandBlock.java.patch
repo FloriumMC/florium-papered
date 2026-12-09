@@ -17,7 +17,7 @@
                      });
 -                    level.getServer().getCommands().performPrefixedCommand(commandSourceStack, this.command);
 +                    // Paper start - ServerCommandEvent
-+                    org.bukkit.event.server.ServerCommandEvent event = new org.bukkit.event.server.ServerCommandEvent(commandSourceStack.getBukkitSender(), net.minecraft.commands.Commands.trimOptionalPrefix(this.command));
++                    org.bukkit.event.server.ServerCommandEvent event = org.bukkit.event.server.ServerCommandEvent.build(commandSourceStack.getBukkitSender(), net.minecraft.commands.Commands.trimOptionalPrefix(this.command)); // Florium - reuse event instances
 +                    if (!event.callEvent()) {
 +                        return true;
 +                    }

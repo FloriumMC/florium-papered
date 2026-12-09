@@ -46,4 +46,29 @@ public class SheepRegrowWoolEvent extends EntityEvent implements Cancellable {
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<SheepRegrowWoolEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_SheepRegrowWoolEvent(@NotNull final Sheep sheep) {
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(sheep);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static SheepRegrowWoolEvent build(@NotNull final Sheep sheep) {
+        SheepRegrowWoolEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new SheepRegrowWoolEvent(sheep);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_SheepRegrowWoolEvent(sheep);
+        }
+        return floriumEvent;
+    }
 }

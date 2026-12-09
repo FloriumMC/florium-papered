@@ -12,7 +12,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public class CraftItemEvent extends InventoryClickEvent {
 
-    private final Recipe recipe;
+    private Recipe recipe;
 
     @ApiStatus.Internal
     public CraftItemEvent(@NotNull Recipe recipe, @NotNull InventoryView view, @NotNull SlotType type, int slot, @NotNull ClickType click, @NotNull InventoryAction action) {
@@ -38,5 +38,54 @@ public class CraftItemEvent extends InventoryClickEvent {
     @NotNull
     public Recipe getRecipe() {
         return this.recipe;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<CraftItemEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_CraftItemEvent(@NotNull Recipe recipe, @NotNull InventoryView view, @NotNull SlotType type, int slot, @NotNull ClickType click, @NotNull InventoryAction action) {
+        this.recipe = null;
+        super.floriumInit_org_bukkit_event_inventory_InventoryClickEvent(view, type, slot, click, action);
+        this.recipe = recipe;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static CraftItemEvent build(@NotNull Recipe recipe, @NotNull InventoryView view, @NotNull SlotType type, int slot, @NotNull ClickType click, @NotNull InventoryAction action) {
+        CraftItemEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new CraftItemEvent(recipe, view, type, slot, click, action);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_CraftItemEvent(recipe, view, type, slot, click, action);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_CraftItemEvent(@NotNull Recipe recipe, @NotNull InventoryView view, @NotNull SlotType type, int slot, @NotNull ClickType click, @NotNull InventoryAction action, int key) {
+        this.recipe = null;
+        super.floriumInit_org_bukkit_event_inventory_InventoryClickEvent(view, type, slot, click, action, key);
+        this.recipe = recipe;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static CraftItemEvent build(@NotNull Recipe recipe, @NotNull InventoryView view, @NotNull SlotType type, int slot, @NotNull ClickType click, @NotNull InventoryAction action, int key) {
+        CraftItemEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new CraftItemEvent(recipe, view, type, slot, click, action, key);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_CraftItemEvent(recipe, view, type, slot, click, action, key);
+        }
+        return floriumEvent;
     }
 }

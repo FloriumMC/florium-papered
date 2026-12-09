@@ -11,8 +11,8 @@ import static com.google.common.base.Preconditions.*;
  */
 public class ServerEventException extends ServerPluginException {
 
-    private final Listener listener;
-    private final Event event;
+    private Listener listener;
+    private Event event;
 
     public ServerEventException(String message, Throwable cause, Plugin responsiblePlugin, Listener listener, Event event) {
         super(message, cause, responsiblePlugin);
@@ -48,5 +48,11 @@ public class ServerEventException extends ServerPluginException {
      */
     public Event getEvent() {
         return event;
+    }
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected void floriumReset(String message, Throwable cause, boolean causeMessage, Plugin responsiblePlugin, Listener listener, Event event) {
+        super.floriumReset(message, cause, causeMessage, responsiblePlugin);
+        this.listener = checkNotNull(listener, "listener");
+        this.event = checkNotNull(event, "event");
     }
 }

@@ -16,10 +16,10 @@ public class EntityBreedEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final LivingEntity mother;
-    private final LivingEntity father;
-    private final LivingEntity breeder;
-    private final ItemStack bredWith;
+    private LivingEntity mother;
+    private LivingEntity father;
+    private LivingEntity breeder;
+    private ItemStack bredWith;
     private int experience;
 
     private boolean cancelled;
@@ -120,5 +120,41 @@ public class EntityBreedEvent extends EntityEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityBreedEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityBreedEvent(@NotNull LivingEntity child, @NotNull LivingEntity mother, @NotNull LivingEntity father, @Nullable LivingEntity breeder, @Nullable ItemStack bredWith, int experience) {
+        this.mother = null;
+        this.father = null;
+        this.breeder = null;
+        this.bredWith = null;
+        this.experience = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(child);
+
+        this.mother = mother;
+        this.father = father;
+        this.breeder = breeder; // Breeder can be null in the case of spontaneous conception
+        this.bredWith = bredWith;
+        this.experience = experience;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityBreedEvent build(@NotNull LivingEntity child, @NotNull LivingEntity mother, @NotNull LivingEntity father, @Nullable LivingEntity breeder, @Nullable ItemStack bredWith, int experience) {
+        EntityBreedEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityBreedEvent(child, mother, father, breeder, bredWith, experience);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityBreedEvent(child, mother, father, breeder, bredWith, experience);
+        }
+        return floriumEvent;
     }
 }

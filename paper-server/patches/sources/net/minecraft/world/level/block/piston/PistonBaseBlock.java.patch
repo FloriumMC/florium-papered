@@ -19,7 +19,7 @@
                  .setValue(MovingPistonBlock.TYPE, this.isSticky ? PistonType.STICKY : PistonType.DEFAULT);
 +            // Paper start - Fix sticky pistons and BlockPistonRetractEvent; Move empty piston retract call to fix multiple event fires
 +            if (!this.isSticky) {
-+                if (!new org.bukkit.event.block.BlockPistonRetractEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), java.util.Collections.emptyList(), org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction)).callEvent()) {
++                if (!org.bukkit.event.block.BlockPistonRetractEvent.build(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), java.util.Collections.emptyList(), org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction)).callEvent()) { // Florium - reuse event instances
 +                    return false;
 +                }
 +            }
@@ -38,7 +38,7 @@
                              && !movingState.is(Blocks.STICKY_PISTON)) {
 +                        // Paper start - Fix sticky pistons and BlockPistonRetractEvent; fire BlockPistonRetractEvent for sticky pistons retracting nothing (air)
 +                        if (b0 == TRIGGER_CONTRACT && movingState.isAir()) {
-+                            if (!new org.bukkit.event.block.BlockPistonRetractEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), java.util.Collections.emptyList(), org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction)).callEvent()) {
++                            if (!org.bukkit.event.block.BlockPistonRetractEvent.build(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), java.util.Collections.emptyList(), org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction)).callEvent()) { // Florium - reuse event instances
 +                                return false;
 +                            }
 +                        }
@@ -100,11 +100,11 @@
 +
 +        final org.bukkit.event.block.BlockPistonEvent event;
 +        if (extending) {
-+            event = new org.bukkit.event.block.BlockPistonExtendEvent(
++            event = org.bukkit.event.block.BlockPistonExtendEvent.build( // Florium - reuse event instances
 +                bukkitBlock, blocks, org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(pushDirection)
 +            );
 +        } else {
-+            event = new org.bukkit.event.block.BlockPistonRetractEvent(
++            event = org.bukkit.event.block.BlockPistonRetractEvent.build( // Florium - reuse event instances
 +                bukkitBlock, blocks, org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(pushDirection)
 +            );
 +        }

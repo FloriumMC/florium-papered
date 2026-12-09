@@ -14,7 +14,7 @@ public class PlayerEggThrowEvent extends PlayerEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Egg egg;
+    private Egg egg;
     private boolean hatching;
     private EntityType hatchType;
     private byte numHatches;
@@ -114,5 +114,37 @@ public class PlayerEggThrowEvent extends PlayerEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerEggThrowEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerEggThrowEvent(@NotNull final Player player, @NotNull final Egg egg, final boolean hatching, final byte numHatches, @NotNull final EntityType hatchingType) {
+        this.egg = null;
+        this.hatching = false;
+        this.hatchType = null;
+        this.numHatches = 0;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.egg = egg;
+        this.hatching = hatching;
+        this.numHatches = numHatches;
+        this.hatchType = hatchingType;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerEggThrowEvent build(@NotNull final Player player, @NotNull final Egg egg, final boolean hatching, final byte numHatches, @NotNull final EntityType hatchingType) {
+        PlayerEggThrowEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerEggThrowEvent(player, egg, hatching, numHatches, hatchingType);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerEggThrowEvent(player, egg, hatching, numHatches, hatchingType);
+        }
+        return floriumEvent;
     }
 }

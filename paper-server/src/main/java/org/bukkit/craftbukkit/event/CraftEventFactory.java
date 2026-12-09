@@ -306,7 +306,7 @@ public class CraftEventFactory {
     }
 
     public static boolean callPlayerSignOpenEvent(Player player, Sign sign, Side side, PlayerSignOpenEvent.Cause cause) {
-        final PlayerSignOpenEvent event = new PlayerSignOpenEvent(player, sign, side, cause);
+        final PlayerSignOpenEvent event = PlayerSignOpenEvent.build(player, sign, side, cause);
         Bukkit.getPluginManager().callEvent(event);
         return !event.isCancelled();
     }
@@ -375,7 +375,7 @@ public class CraftEventFactory {
         net.minecraft.world.entity.player.Player player, BlockPos bed, BedRule bedRule, net.minecraft.world.entity.player.Player.BedSleepingProblem bedSleepingProblem
     ) {
         com.mojang.datafixers.util.Pair<PlayerBedFailEnterEvent.FailReason, io.papermc.paper.block.bed.BedEnterAction> actionPair = asFailReason(player, bedRule, bedSleepingProblem);
-        final var event = new PlayerBedFailEnterEvent(
+        final var event = PlayerBedFailEnterEvent.build(
             (org.bukkit.entity.Player) player.getBukkitEntity(),
             actionPair.getFirst(),
             CraftBlock.at(player.level(), bed),
@@ -440,7 +440,7 @@ public class CraftEventFactory {
             )
         )).map(java.util.function.Function.identity(), java.util.function.Function.identity());
 
-        PlayerBedEnterEvent event = new PlayerBedEnterEvent(
+        PlayerBedEnterEvent event = PlayerBedEnterEvent.build(
             (Player) player.getBukkitEntity(),
             CraftBlock.at(player.level(), bed),
             bedEnterResult.getFirst(),
@@ -459,14 +459,14 @@ public class CraftEventFactory {
     }
 
     public static EntityEnterLoveModeEvent callEntityEnterLoveModeEvent(net.minecraft.world.entity.player.Player entityHuman, Animal entityAnimal, int loveTicks) {
-        EntityEnterLoveModeEvent entityEnterLoveModeEvent = new EntityEnterLoveModeEvent((Animals) entityAnimal.getBukkitEntity(), entityHuman != null ? entityHuman.getBukkitEntity() : null, loveTicks);
+        EntityEnterLoveModeEvent entityEnterLoveModeEvent = EntityEnterLoveModeEvent.build((Animals) entityAnimal.getBukkitEntity(), entityHuman != null ? entityHuman.getBukkitEntity() : null, loveTicks);
         Bukkit.getPluginManager().callEvent(entityEnterLoveModeEvent);
         return entityEnterLoveModeEvent;
     }
 
     public static PlayerHarvestBlockEvent callPlayerHarvestBlockEvent(Level level, BlockPos pos, net.minecraft.world.entity.player.Player player, InteractionHand hand, List<ItemStack> itemsToHarvest) {
         List<org.bukkit.inventory.ItemStack> bukkitItemsToHarvest = new ArrayList<>(itemsToHarvest.stream().map(CraftItemStack::asBukkitCopy).collect(Collectors.toList()));
-        PlayerHarvestBlockEvent playerHarvestBlockEvent = new PlayerHarvestBlockEvent((Player) player.getBukkitEntity(), CraftBlock.at(level, pos), CraftEquipmentSlot.getHand(hand), bukkitItemsToHarvest);
+        PlayerHarvestBlockEvent playerHarvestBlockEvent = PlayerHarvestBlockEvent.build((Player) player.getBukkitEntity(), CraftBlock.at(level, pos), CraftEquipmentSlot.getHand(hand), bukkitItemsToHarvest);
         Bukkit.getPluginManager().callEvent(playerHarvestBlockEvent);
         return playerHarvestBlockEvent;
     }
@@ -477,16 +477,16 @@ public class CraftEventFactory {
 
         PlayerBucketEntityEvent event;
         if (fish instanceof AbstractFish) {
-            event = new PlayerBucketFishEvent(player, (Fish) fish.getBukkitEntity(), CraftItemStack.asBukkitCopy(originalBucket), CraftItemStack.asBukkitCopy(entityBucket), handSlot);
+            event = PlayerBucketFishEvent.build(player, (Fish) fish.getBukkitEntity(), CraftItemStack.asBukkitCopy(originalBucket), CraftItemStack.asBukkitCopy(entityBucket), handSlot);
         } else {
-            event = new PlayerBucketEntityEvent(player, fish.getBukkitEntity(), CraftItemStack.asBukkitCopy(originalBucket), CraftItemStack.asBukkitCopy(entityBucket), handSlot);
+            event = PlayerBucketEntityEvent.build(player, fish.getBukkitEntity(), CraftItemStack.asBukkitCopy(originalBucket), CraftItemStack.asBukkitCopy(entityBucket), handSlot);
         }
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
 
     public static TradeSelectEvent callTradeSelectEvent(int newIndex, MerchantMenu merchant) {
-        TradeSelectEvent tradeSelectEvent = new TradeSelectEvent(merchant.getBukkitView(), newIndex);
+        TradeSelectEvent tradeSelectEvent = TradeSelectEvent.build(merchant.getBukkitView(), newIndex);
         Bukkit.getPluginManager().callEvent(tradeSelectEvent);
         return tradeSelectEvent;
     }
@@ -495,14 +495,14 @@ public class CraftEventFactory {
     public static boolean handleBellRingEvent(Level level, BlockPos position, Direction direction, Entity entity) {
         Block block = CraftBlock.at(level, position);
         BlockFace bukkitDirection = CraftBlock.notchToBlockFace(direction);
-        BellRingEvent event = new io.papermc.paper.event.block.BellRingEvent(block, bukkitDirection, (entity != null) ? entity.getBukkitEntity() : null); // Paper - deprecated BellRingEvent
+        BellRingEvent event = io.papermc.paper.event.block.BellRingEvent.build(block, bukkitDirection, (entity != null) ? entity.getBukkitEntity() : null); // Paper - deprecated BellRingEvent
         Bukkit.getPluginManager().callEvent(event);
         return !event.isCancelled();
     }
 
     public static Stream<net.minecraft.world.entity.LivingEntity> handleBellResonateEvent(Level level, BlockPos position, List<LivingEntity> bukkitEntities) {
         Block block = CraftBlock.at(level, position);
-        BellResonateEvent event = new BellResonateEvent(block, bukkitEntities);
+        BellResonateEvent event = BellResonateEvent.build(block, bukkitEntities);
         Bukkit.getPluginManager().callEvent(event);
         return event.getResonatedEntities().stream().map((bukkitEntity) -> ((CraftLivingEntity) bukkitEntity).getHandle());
     }
@@ -520,7 +520,7 @@ public class CraftEventFactory {
         }
 
         EquipmentSlot handSlot = CraftEquipmentSlot.getHand(hand);
-        BlockMultiPlaceEvent event = new BlockMultiPlaceEvent(blockStates, clickedBlock, cplayer.getInventory().getItem(handSlot), cplayer, canBuild, handSlot);
+        BlockMultiPlaceEvent event = BlockMultiPlaceEvent.build(blockStates, clickedBlock, cplayer.getInventory().getItem(handSlot), cplayer, canBuild, handSlot);
         event.callEvent();
 
         return event;
@@ -535,7 +535,7 @@ public class CraftEventFactory {
         boolean canBuild = canBuild(level, cplayer, placedBlock.getX(), placedBlock.getZ());
 
         EquipmentSlot handSlot = CraftEquipmentSlot.getHand(hand);
-        BlockPlaceEvent event = new BlockPlaceEvent(placedBlock, replacedState, clickedBlock, cplayer.getInventory().getItem(handSlot), cplayer, canBuild, handSlot);
+        BlockPlaceEvent event = BlockPlaceEvent.build(placedBlock, replacedState, clickedBlock, cplayer.getInventory().getItem(handSlot), cplayer, canBuild, handSlot);
         event.callEvent();
 
         return event;
@@ -547,7 +547,7 @@ public class CraftEventFactory {
             list.add((Item) item.getBukkitEntity());
         }
 
-        BlockDropItemEvent event = new BlockDropItemEvent(block, state, player.getBukkitEntity(), list);
+        BlockDropItemEvent event = BlockDropItemEvent.build(block, state, player.getBukkitEntity(), list);
         Bukkit.getPluginManager().callEvent(event);
 
         if (!event.isCancelled()) {
@@ -575,7 +575,7 @@ public class CraftEventFactory {
         org.bukkit.block.Block clickedBlock = CraftBlock.at(level, clickedPos);
         org.bukkit.block.BlockFace blockFace = org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(clickedFace);
 
-        EntityPlaceEvent event = new EntityPlaceEvent(entity.getBukkitEntity(), cplayer, clickedBlock, blockFace, CraftEquipmentSlot.getHand(hand));
+        EntityPlaceEvent event = EntityPlaceEvent.build(entity.getBukkitEntity(), cplayer, clickedBlock, blockFace, CraftEquipmentSlot.getHand(hand));
         entity.level().getCraftServer().getPluginManager().callEvent(event);
 
         return event;
@@ -601,10 +601,10 @@ public class CraftEventFactory {
 
         PlayerEvent event;
         if (isFilling) {
-            event = new PlayerBucketFillEvent(cplayer, block, clickedBlock, blockFace, bucketItem, itemInHand, handSlot);
+            event = PlayerBucketFillEvent.build(cplayer, block, clickedBlock, blockFace, bucketItem, itemInHand, handSlot);
             ((PlayerBucketFillEvent) event).setCancelled(!canBuild(level, cplayer, changed.getX(), changed.getZ()));
         } else {
-            event = new PlayerBucketEmptyEvent(cplayer, block, clickedBlock, blockFace, bucketItem, itemInHand, handSlot);
+            event = PlayerBucketEmptyEvent.build(cplayer, block, clickedBlock, blockFace, bucketItem, itemInHand, handSlot);
             ((PlayerBucketEmptyEvent) event).setCancelled(!canBuild(level, cplayer, changed.getX(), changed.getZ()));
         }
 
@@ -657,7 +657,7 @@ public class CraftEventFactory {
             itemInHand = null;
         }
 
-        PlayerInteractEvent event = new PlayerInteractEvent(cplayer, action, itemInHand, clickedBlock, blockFace, (hand == null) ? null : ((hand == InteractionHand.OFF_HAND) ? EquipmentSlot.OFF_HAND : EquipmentSlot.HAND), clickedPos);
+        PlayerInteractEvent event = PlayerInteractEvent.build(cplayer, action, itemInHand, clickedBlock, blockFace, (hand == null) ? null : ((hand == InteractionHand.OFF_HAND) ? EquipmentSlot.OFF_HAND : EquipmentSlot.HAND), clickedPos);
         if (cancelledBlock) {
             event.setUseInteractedBlock(Event.Result.DENY);
         }
@@ -679,7 +679,7 @@ public class CraftEventFactory {
             transformedEntities.add(entity.getBukkitEntity());
         }
 
-        EntityTransformEvent event = new EntityTransformEvent(original.getBukkitEntity(), transformedEntities, convertType);
+        EntityTransformEvent event = EntityTransformEvent.build(original.getBukkitEntity(), transformedEntities, convertType);
         Bukkit.getPluginManager().callEvent(event);
 
         return event;
@@ -695,14 +695,14 @@ public class CraftEventFactory {
             itemInHand = null;
         }
 
-        EntityShootBowEvent event = new EntityShootBowEvent(shooter, itemInHand, itemConsumable, arrow, CraftEquipmentSlot.getHand(hand), force, consumeItem);
+        EntityShootBowEvent event = EntityShootBowEvent.build(shooter, itemInHand, itemConsumable, arrow, CraftEquipmentSlot.getHand(hand), force, consumeItem);
         Bukkit.getPluginManager().callEvent(event);
 
         return event;
     }
 
     public static VillagerCareerChangeEvent callVillagerCareerChangeEvent(net.minecraft.world.entity.npc.villager.Villager villager, Profession future, VillagerCareerChangeEvent.ChangeReason reason) {
-        VillagerCareerChangeEvent event = new VillagerCareerChangeEvent((Villager) villager.getBukkitEntity(), future, reason);
+        VillagerCareerChangeEvent event = VillagerCareerChangeEvent.build((Villager) villager.getBukkitEntity(), future, reason);
         Bukkit.getPluginManager().callEvent(event);
 
         return event;
@@ -712,7 +712,7 @@ public class CraftEventFactory {
         org.bukkit.inventory.ItemStack itemInHand = CraftItemStack.asBukkitMirror(item);
         Block clickedBlock = CraftBlock.at(player.level(), pos);
 
-        BlockDamageEvent event = new BlockDamageEvent(player.getBukkitEntity(), clickedBlock, CraftBlock.notchToBlockFace(direction), itemInHand, instaBreak);
+        BlockDamageEvent event = BlockDamageEvent.build(player.getBukkitEntity(), clickedBlock, CraftBlock.notchToBlockFace(direction), itemInHand, instaBreak);
         event.callEvent();
 
         return event;
@@ -722,7 +722,7 @@ public class CraftEventFactory {
         org.bukkit.inventory.ItemStack itemInHand = CraftItemStack.asBukkitMirror(item);
         Block clickedBlock = CraftBlock.at(player.level(), pos);
 
-        BlockDamageAbortEvent event = new BlockDamageAbortEvent(player.getBukkitEntity(), clickedBlock, itemInHand);
+        BlockDamageAbortEvent event = BlockDamageAbortEvent.build(player.getBukkitEntity(), clickedBlock, itemInHand);
         event.callEvent();
 
         return event;
@@ -782,7 +782,7 @@ public class CraftEventFactory {
                 for (Entity e : entities) {
                     if (e instanceof net.minecraft.world.entity.ExperienceOrb loopItem) {
                         // Paper start
-                        if (!loopItem.isRemoved() && xp.count == loopItem.count && (mergeUnconditionally || loopItem.getValue() < maxValue) && new com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent((org.bukkit.entity.ExperienceOrb) entity.getBukkitEntity(), (org.bukkit.entity.ExperienceOrb) loopItem.getBukkitEntity()).callEvent()) { // Paper - ExperienceOrbMergeEvent
+                        if (!loopItem.isRemoved() && xp.count == loopItem.count && (mergeUnconditionally || loopItem.getValue() < maxValue) && com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent.build((org.bukkit.entity.ExperienceOrb) entity.getBukkitEntity(), (org.bukkit.entity.ExperienceOrb) loopItem.getBukkitEntity()).callEvent()) { // Paper - ExperienceOrbMergeEvent
                             long newTotal = (long)xp.getValue() + (long)loopItem.getValue();
                             if ((int) newTotal < 0) continue; // Overflow
                             if (!mergeUnconditionally && newTotal > maxValue) {
@@ -806,19 +806,19 @@ public class CraftEventFactory {
     public static EntitySpawnEvent callEntitySpawnEvent(Entity entity) {
         org.bukkit.entity.Entity bukkitEntity = entity.getBukkitEntity();
 
-        EntitySpawnEvent event = new EntitySpawnEvent(bukkitEntity);
+        EntitySpawnEvent event = EntitySpawnEvent.build(bukkitEntity);
         bukkitEntity.getServer().getPluginManager().callEvent(event);
         return event;
     }
 
     public static CreatureSpawnEvent callCreatureSpawnEvent(net.minecraft.world.entity.LivingEntity entity, SpawnReason spawnReason) {
-        CreatureSpawnEvent event = new CreatureSpawnEvent(entity.getBukkitEntity(), spawnReason);
+        CreatureSpawnEvent event = CreatureSpawnEvent.build(entity.getBukkitEntity(), spawnReason);
         event.callEvent();
         return event;
     }
 
     public static EntityTameEvent callEntityTameEvent(Mob entity, net.minecraft.world.entity.player.Player tamer) {
-        EntityTameEvent event = new EntityTameEvent(entity.getBukkitEntity(), tamer.getBukkitEntity());
+        EntityTameEvent event = EntityTameEvent.build(entity.getBukkitEntity(), tamer.getBukkitEntity());
         event.callEvent();
         return event;
     }
@@ -827,7 +827,7 @@ public class CraftEventFactory {
         org.bukkit.entity.Item entity = (org.bukkit.entity.Item) item.getBukkitEntity();
         CraftServer craftServer = (CraftServer) entity.getServer();
 
-        ItemSpawnEvent event = new ItemSpawnEvent(entity);
+        ItemSpawnEvent event = ItemSpawnEvent.build(entity);
         craftServer.getPluginManager().callEvent(event);
         return event;
     }
@@ -835,7 +835,7 @@ public class CraftEventFactory {
     public static ItemDespawnEvent callItemDespawnEvent(ItemEntity item) {
         org.bukkit.entity.Item entity = (org.bukkit.entity.Item) item.getBukkitEntity();
 
-        ItemDespawnEvent event = new ItemDespawnEvent(entity, entity.getLocation());
+        ItemDespawnEvent event = ItemDespawnEvent.build(entity, entity.getLocation());
         entity.getServer().getPluginManager().callEvent(event);
         return event;
     }
@@ -844,7 +844,7 @@ public class CraftEventFactory {
         org.bukkit.entity.Item entityMerging = (org.bukkit.entity.Item) merging.getBukkitEntity();
         org.bukkit.entity.Item entityMergingWith = (org.bukkit.entity.Item) mergingWith.getBukkitEntity();
 
-        ItemMergeEvent event = new ItemMergeEvent(entityMerging, entityMergingWith);
+        ItemMergeEvent event = ItemMergeEvent.build(entityMerging, entityMergingWith);
 
         Bukkit.getPluginManager().callEvent(event);
         return !event.isCancelled();
@@ -866,7 +866,7 @@ public class CraftEventFactory {
             hitEntity = ((EntityHitResult) position).getEntity().getBukkitEntity();
         }
 
-        PotionSplashEvent event = new PotionSplashEvent(thrownPotion, hitEntity, hitBlock, hitFace, affectedEntities);
+        PotionSplashEvent event = PotionSplashEvent.build(thrownPotion, hitEntity, hitBlock, hitFace, affectedEntities);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
@@ -888,7 +888,7 @@ public class CraftEventFactory {
             hitEntity = ((EntityHitResult) position).getEntity().getBukkitEntity();
         }
 
-        LingeringPotionSplashEvent event = new LingeringPotionSplashEvent(thrownPotion, hitEntity, hitBlock, hitFace, effectCloud);
+        LingeringPotionSplashEvent event = LingeringPotionSplashEvent.build(thrownPotion, hitEntity, hitBlock, hitFace, effectCloud);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
@@ -911,7 +911,7 @@ public class CraftEventFactory {
             }
         }
 
-        io.papermc.paper.event.entity.WaterBottleSplashEvent event = new io.papermc.paper.event.entity.WaterBottleSplashEvent(
+        io.papermc.paper.event.entity.WaterBottleSplashEvent event = io.papermc.paper.event.entity.WaterBottleSplashEvent.build(
             thrownPotion, hitEntity, hitBlock, hitFace, affectedEntities, rehydrate, extinguish
         );
         event.callEvent();
@@ -923,7 +923,7 @@ public class CraftEventFactory {
         CraftBlockState snapshot = CraftBlockStates.getBlockState(level, pos);
         snapshot.setBlock(state);
 
-        BlockFadeEvent event = new BlockFadeEvent(snapshot.getBlock(), snapshot);
+        BlockFadeEvent event = BlockFadeEvent.build(snapshot.getBlock(), snapshot);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
@@ -932,7 +932,7 @@ public class CraftEventFactory {
         CraftBlockState snapshot = CraftBlockStates.getBlockState(level, pos);
         snapshot.setBlock(state);
 
-        MoistureChangeEvent event = new MoistureChangeEvent(snapshot.getBlock(), snapshot);
+        MoistureChangeEvent event = MoistureChangeEvent.build(snapshot.getBlock(), snapshot);
         if (event.callEvent()) {
             snapshot.place(flags);
             return true;
@@ -956,7 +956,7 @@ public class CraftEventFactory {
         CraftBlockState snapshot = CraftBlockStates.getBlockState(level, target);
         snapshot.setBlock(state);
 
-        BlockSpreadEvent event = new BlockSpreadEvent(snapshot.getBlock(), CraftBlock.at(level, sourceBlockOverride != null ? sourceBlockOverride : source), snapshot);
+        BlockSpreadEvent event = BlockSpreadEvent.build(snapshot.getBlock(), CraftBlock.at(level, sourceBlockOverride != null ? sourceBlockOverride : source), snapshot);
         if (event.callEvent()) {
             boolean result = snapshot.place(flags);
             return !checkSetResult || result;
@@ -977,7 +977,7 @@ public class CraftEventFactory {
     public static EntityDeathEvent callEntityDeathEvent(ServerLevel level, net.minecraft.world.entity.LivingEntity victim, DamageSource damageSource, List<Entity.DefaultDrop> drops, boolean delayedDrops) { // Paper - Restore vanilla drops behavior
         CraftLivingEntity entity = (CraftLivingEntity) victim.getBukkitEntity();
         CraftDamageSource bukkitDamageSource = new CraftDamageSource(damageSource);
-        EntityDeathEvent event = new EntityDeathEvent(entity, bukkitDamageSource, new io.papermc.paper.util.TransformingRandomAccessList<>(drops, Entity.DefaultDrop::stack, FROM_FUNCTION), victim.getExpReward(level, damageSource.getEntity())); // Paper - Restore vanilla drops behavior
+        EntityDeathEvent event = EntityDeathEvent.build(entity, bukkitDamageSource, new io.papermc.paper.util.TransformingRandomAccessList<>(drops, Entity.DefaultDrop::stack, FROM_FUNCTION), victim.getExpReward(level, damageSource.getEntity())); // Paper - Restore vanilla drops behavior
         populateFields(victim, event); // Paper - make cancellable
         event.callEvent();
 
@@ -1014,7 +1014,7 @@ public class CraftEventFactory {
     public static PlayerDeathEvent callPlayerDeathEvent(ServerPlayer victim, DamageSource damageSource, List<Entity.DefaultDrop> drops, net.kyori.adventure.text.Component deathMessage, boolean showDeathMessages, boolean keepInventory) {
         CraftPlayer entity = victim.getBukkitEntity();
         CraftDamageSource bukkitDamageSource = new CraftDamageSource(damageSource);
-        PlayerDeathEvent event = new PlayerDeathEvent(entity, bukkitDamageSource, new io.papermc.paper.util.TransformingRandomAccessList<>(drops, Entity.DefaultDrop::stack, FROM_FUNCTION), victim.getExpReward(victim.level(), damageSource.getEntity()), 0, deathMessage, showDeathMessages);
+        PlayerDeathEvent event = PlayerDeathEvent.build(entity, bukkitDamageSource, new io.papermc.paper.util.TransformingRandomAccessList<>(drops, Entity.DefaultDrop::stack, FROM_FUNCTION), victim.getExpReward(victim.level(), damageSource.getEntity()), 0, deathMessage, showDeathMessages);
         event.setKeepInventory(keepInventory);
         event.setKeepLevel(victim.keepLevel); // SPIGOT-2222: pre-set keepLevel
         populateFields(victim, event); // Paper - make cancellable
@@ -1162,15 +1162,15 @@ public class CraftEventFactory {
     private static EntityDamageEvent callEntityDamageEvent(Entity damager, Entity damagee, DamageCause cause, org.bukkit.damage.DamageSource bukkitDamageSource, Map<DamageModifier, Double> modifiers, Map<DamageModifier, Function<? super Double, Double>> modifierFunctions, boolean cancelled, boolean critical) { // Paper - add critical damage API
         EntityDamageEvent event;
         if (damager != null) {
-            event = new EntityDamageByEntityEvent(damager.getBukkitEntity(), damagee.getBukkitEntity(), cause, bukkitDamageSource, modifiers, modifierFunctions, critical);
+            event = EntityDamageByEntityEvent.build(damager.getBukkitEntity(), damagee.getBukkitEntity(), cause, bukkitDamageSource, modifiers, modifierFunctions, critical);
         } else {
-            event = new EntityDamageEvent(damagee.getBukkitEntity(), cause, bukkitDamageSource, modifiers, modifierFunctions);
+            event = EntityDamageEvent.build(damagee.getBukkitEntity(), cause, bukkitDamageSource, modifiers, modifierFunctions);
         }
         return callEntityDamageEvent(event, damagee, cancelled);
     }
 
     private static EntityDamageEvent callEntityDamageEvent(Block damager, BlockState damagerState, Entity damagee, DamageCause cause, org.bukkit.damage.DamageSource bukkitDamageSource, Map<DamageModifier, Double> modifiers, Map<DamageModifier, Function<? super Double, Double>> modifierFunctions, boolean cancelled) {
-        EntityDamageByBlockEvent event = new EntityDamageByBlockEvent(damager, damagerState, damagee.getBukkitEntity(), cause, bukkitDamageSource, modifiers, modifierFunctions);
+        EntityDamageByBlockEvent event = EntityDamageByBlockEvent.build(damager, damagerState, damagee.getBukkitEntity(), cause, bukkitDamageSource, modifiers, modifierFunctions);
         return callEntityDamageEvent(event, damagee, cancelled);
     }
 
@@ -1252,14 +1252,14 @@ public class CraftEventFactory {
     }
 
     public static PlayerLevelChangeEvent callPlayerLevelChangeEvent(Player player, int oldLevel, int newLevel) {
-        PlayerLevelChangeEvent event = new PlayerLevelChangeEvent(player, oldLevel, newLevel);
+        PlayerLevelChangeEvent event = PlayerLevelChangeEvent.build(player, oldLevel, newLevel);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
 
     public static PlayerExpCooldownChangeEvent callPlayerXpCooldownEvent(net.minecraft.world.entity.player.Player entity, int newCooldown, PlayerExpCooldownChangeEvent.ChangeReason changeReason) {
         Player player = (Player) entity.getBukkitEntity();
-        PlayerExpCooldownChangeEvent event = new PlayerExpCooldownChangeEvent(player, newCooldown, changeReason);
+        PlayerExpCooldownChangeEvent event = PlayerExpCooldownChangeEvent.build(player, newCooldown, changeReason);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
@@ -1267,7 +1267,7 @@ public class CraftEventFactory {
     public static PlayerItemMendEvent callPlayerItemMendEvent(net.minecraft.world.entity.player.Player entity, net.minecraft.world.entity.ExperienceOrb orb, net.minecraft.world.item.ItemStack nmsMendedItem, net.minecraft.world.entity.EquipmentSlot slot, int repairAmount, int consumedExperience) { // Paper - Expand PlayerItemMendEvent
         Player player = (Player) entity.getBukkitEntity();
         org.bukkit.inventory.ItemStack bukkitStack = CraftItemStack.asBukkitMirror(nmsMendedItem);
-        PlayerItemMendEvent event = new PlayerItemMendEvent(player, bukkitStack, CraftEquipmentSlot.getSlot(slot), (ExperienceOrb) orb.getBukkitEntity(), repairAmount, consumedExperience); // Paper - Expand PlayerItemMendEvent
+        PlayerItemMendEvent event = PlayerItemMendEvent.build(player, bukkitStack, CraftEquipmentSlot.getSlot(slot), (ExperienceOrb) orb.getBukkitEntity(), repairAmount, consumedExperience); // Paper - Expand PlayerItemMendEvent
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
@@ -1275,7 +1275,7 @@ public class CraftEventFactory {
     public static PlayerExpChangeEvent callPlayerExpChangeEvent(net.minecraft.world.entity.player.Player entity, net.minecraft.world.entity.ExperienceOrb entityOrb, int expAmount) {
         Player player = (Player) entity.getBukkitEntity();
         ExperienceOrb source = (ExperienceOrb) entityOrb.getBukkitEntity();
-        PlayerExpChangeEvent event = new PlayerExpChangeEvent(player, source, expAmount);
+        PlayerExpChangeEvent event = PlayerExpChangeEvent.build(player, source, expAmount);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
@@ -1284,7 +1284,7 @@ public class CraftEventFactory {
         CraftBlockState snapshot = CraftBlockStates.getBlockState(level, pos);
         snapshot.setBlock(state);
 
-        BlockGrowEvent event = new BlockGrowEvent(snapshot.getBlock(), snapshot);
+        BlockGrowEvent event = BlockGrowEvent.build(snapshot.getBlock(), snapshot);
         if (event.callEvent()) {
             snapshot.place(flags);
             return true;
@@ -1297,7 +1297,7 @@ public class CraftEventFactory {
         CraftBlockState snapshot = CraftBlockStates.getBlockState(level, pos);
         snapshot.setBlock(newState);
 
-        CauldronLevelChangeEvent event = new CauldronLevelChangeEvent(
+        CauldronLevelChangeEvent event = CauldronLevelChangeEvent.build(
             CraftBlock.at(level, pos),
             (entity == null) ? null : entity.getBukkitEntity(), reason, snapshot
         );
@@ -1310,7 +1310,7 @@ public class CraftEventFactory {
     }
 
     public static FluidLevelChangeEvent callFluidLevelChangeEvent(Level level, BlockPos block, net.minecraft.world.level.block.state.BlockState newData) {
-        FluidLevelChangeEvent event = new FluidLevelChangeEvent(CraftBlock.at(level, block), newData.asBlockData());
+        FluidLevelChangeEvent event = FluidLevelChangeEvent.build(CraftBlock.at(level, block), newData.asBlockData());
         level.getCraftServer().getPluginManager().callEvent(event);
         return event;
     }
@@ -1320,26 +1320,26 @@ public class CraftEventFactory {
     }
 
     public static FoodLevelChangeEvent callFoodLevelChangeEvent(net.minecraft.world.entity.player.Player entity, int level, ItemStack item) {
-        FoodLevelChangeEvent event = new FoodLevelChangeEvent(entity.getBukkitEntity(), level, (item == null) ? null : CraftItemStack.asBukkitCopy(item));
+        FoodLevelChangeEvent event = FoodLevelChangeEvent.build(entity.getBukkitEntity(), level, (item == null) ? null : CraftItemStack.asBukkitCopy(item));
         entity.getBukkitEntity().getServer().getPluginManager().callEvent(event);
         return event;
     }
 
     public static PigZapEvent callPigZapEvent(Entity pig, Entity lightning, Entity zombifiedPiglin) {
-        PigZapEvent event = new PigZapEvent((Pig) pig.getBukkitEntity(), (LightningStrike) lightning.getBukkitEntity(), (PigZombie) zombifiedPiglin.getBukkitEntity());
+        PigZapEvent event = PigZapEvent.build((Pig) pig.getBukkitEntity(), (LightningStrike) lightning.getBukkitEntity(), (PigZombie) zombifiedPiglin.getBukkitEntity());
         pig.getBukkitEntity().getServer().getPluginManager().callEvent(event);
         return event;
     }
 
     public static boolean callHorseJumpEvent(Entity horse, float power) {
-        HorseJumpEvent event = new HorseJumpEvent((AbstractHorse) horse.getBukkitEntity(), power);
+        HorseJumpEvent event = HorseJumpEvent.build((AbstractHorse) horse.getBukkitEntity(), power);
         horse.getBukkitEntity().getServer().getPluginManager().callEvent(event);
         return !event.isCancelled();
     }
 
     // Paper start
     public static com.destroystokyo.paper.event.entity.EntityZapEvent callEntityZapEvent(Entity entity, Entity lightning, Entity changedEntity) {
-        com.destroystokyo.paper.event.entity.EntityZapEvent event = new com.destroystokyo.paper.event.entity.EntityZapEvent(entity.getBukkitEntity(), (LightningStrike) lightning.getBukkitEntity(), changedEntity.getBukkitEntity());
+        com.destroystokyo.paper.event.entity.EntityZapEvent event = com.destroystokyo.paper.event.entity.EntityZapEvent.build(entity.getBukkitEntity(), (LightningStrike) lightning.getBukkitEntity(), changedEntity.getBukkitEntity());
         entity.getBukkitEntity().getServer().getPluginManager().callEvent(event);
         return event;
     }
@@ -1352,20 +1352,20 @@ public class CraftEventFactory {
     public static boolean callEntityChangeBlockEvent(Entity entity, BlockPos pos, net.minecraft.world.level.block.state.BlockState newState, boolean cancelled) {
         Block block = CraftBlock.at(entity.level(), pos);
 
-        EntityChangeBlockEvent event = new EntityChangeBlockEvent(entity.getBukkitEntity(), block, newState.asBlockData());
+        EntityChangeBlockEvent event = EntityChangeBlockEvent.build(entity.getBukkitEntity(), block, newState.asBlockData());
         event.setCancelled(cancelled);
         event.getEntity().getServer().getPluginManager().callEvent(event);
         return !event.isCancelled();
     }
 
     public static CreeperPowerEvent callCreeperPowerEvent(Entity creeper, Entity lightning, CreeperPowerEvent.PowerCause cause) {
-        CreeperPowerEvent event = new CreeperPowerEvent((Creeper) creeper.getBukkitEntity(), (LightningStrike) lightning.getBukkitEntity(), cause);
+        CreeperPowerEvent event = CreeperPowerEvent.build((Creeper) creeper.getBukkitEntity(), (LightningStrike) lightning.getBukkitEntity(), cause);
         creeper.getBukkitEntity().getServer().getPluginManager().callEvent(event);
         return event;
     }
 
     public static EntityTargetEvent callEntityTargetEvent(Entity entity, Entity target, EntityTargetEvent.TargetReason reason) {
-        EntityTargetEvent event = new EntityTargetEvent(entity.getBukkitEntity(), (target == null) ? null : target.getBukkitEntity(), reason);
+        EntityTargetEvent event = EntityTargetEvent.build(entity.getBukkitEntity(), (target == null) ? null : target.getBukkitEntity(), reason);
         entity.getBukkitEntity().getServer().getPluginManager().callEvent(event);
         return event;
     }
@@ -1381,14 +1381,14 @@ public class CraftEventFactory {
     }
 
     public static EntityTargetLivingEntityEvent callEntityTargetLivingEvent(Entity entity, net.minecraft.world.entity.LivingEntity target, EntityTargetEvent.TargetReason reason) {
-        EntityTargetLivingEntityEvent event = new EntityTargetLivingEntityEvent(entity.getBukkitEntity(), (target == null) ? null : target.getBukkitEntity(), reason);
+        EntityTargetLivingEntityEvent event = EntityTargetLivingEntityEvent.build(entity.getBukkitEntity(), (target == null) ? null : target.getBukkitEntity(), reason);
         entity.getBukkitEntity().getServer().getPluginManager().callEvent(event);
         return event;
     }
 
     public static EntityBreakDoorEvent callEntityBreakDoorEvent(net.minecraft.world.entity.LivingEntity entity, BlockPos pos, net.minecraft.world.level.block.state.BlockState newState) {
         Block block = CraftBlock.at(entity.level(), pos);
-        EntityBreakDoorEvent event = new EntityBreakDoorEvent(entity.getBukkitEntity(), block, newState.asBlockData());
+        EntityBreakDoorEvent event = EntityBreakDoorEvent.build(entity.getBukkitEntity(), block, newState.asBlockData());
         event.callEvent();
 
         return event;
@@ -1414,7 +1414,7 @@ public class CraftEventFactory {
         CraftPlayer craftPlayer = player.getBukkitEntity();
         player.containerMenu.transferTo(container, craftPlayer);
 
-        InventoryOpenEvent event = new InventoryOpenEvent(container.getBukkitView());
+        InventoryOpenEvent event = InventoryOpenEvent.build(container.getBukkitView());
         event.setCancelled(cancelled);
         server.getPluginManager().callEvent(event);
 
@@ -1430,7 +1430,7 @@ public class CraftEventFactory {
         CraftInventoryCrafting inventory = new CraftInventoryCrafting(matrix, resultInventory);
         inventory.setResult(CraftItemStack.asBukkitMirror(result));
 
-        PrepareItemCraftEvent event = new PrepareItemCraftEvent(inventory, lastCraftView, isRepair);
+        PrepareItemCraftEvent event = PrepareItemCraftEvent.build(inventory, lastCraftView, isRepair);
         Bukkit.getPluginManager().callEvent(event);
 
         return CraftItemStack.asNMSCopy(event.getInventory().getResult());
@@ -1441,7 +1441,7 @@ public class CraftEventFactory {
         org.bukkit.inventory.ItemStack itemStack = CraftItemStack.asBukkitMirror(result);
         CraftingRecipe craftingRecipe = (CraftingRecipe) holder.toBukkitRecipe();
 
-        CrafterCraftEvent crafterCraftEvent = new CrafterCraftEvent(block, craftingRecipe, itemStack);
+        CrafterCraftEvent crafterCraftEvent = CrafterCraftEvent.build(block, craftingRecipe, itemStack);
         Bukkit.getPluginManager().callEvent(crafterCraftEvent);
         return crafterCraftEvent;
     }
@@ -1451,7 +1451,7 @@ public class CraftEventFactory {
     public static com.destroystokyo.paper.event.entity.ProjectileCollideEvent callProjectileCollideEvent(Entity entity, EntityHitResult position) {
         Projectile projectile = (Projectile) entity.getBukkitEntity();
         org.bukkit.entity.Entity collided = position.getEntity().getBukkitEntity();
-        com.destroystokyo.paper.event.entity.ProjectileCollideEvent event = new com.destroystokyo.paper.event.entity.ProjectileCollideEvent(projectile, collided);
+        com.destroystokyo.paper.event.entity.ProjectileCollideEvent event = com.destroystokyo.paper.event.entity.ProjectileCollideEvent.build(projectile, collided);
 
         if (projectile.getShooter() instanceof Player && collided instanceof Player) {
             if (!((Player) projectile.getShooter()).canSee((Player) collided)) {
@@ -1467,7 +1467,7 @@ public class CraftEventFactory {
 
     public static ProjectileLaunchEvent callProjectileLaunchEvent(Entity entity) {
         Projectile bukkitEntity = (Projectile) entity.getBukkitEntity();
-        ProjectileLaunchEvent event = new ProjectileLaunchEvent(bukkitEntity);
+        ProjectileLaunchEvent event = ProjectileLaunchEvent.build(bukkitEntity);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
@@ -1496,7 +1496,7 @@ public class CraftEventFactory {
         }
         // Paper end
 
-        ProjectileHitEvent event = new ProjectileHitEvent((Projectile) entity.getBukkitEntity(), hitEntity, hitBlock, hitFace);
+        ProjectileHitEvent event = ProjectileHitEvent.build((Projectile) entity.getBukkitEntity(), hitEntity, hitBlock, hitFace);
         event.setCancelled(cancelled); // Paper - propagate legacy event cancellation to modern event
         entity.level().getCraftServer().getPluginManager().callEvent(event);
         return event;
@@ -1518,7 +1518,7 @@ public class CraftEventFactory {
             hitEntity = ((EntityHitResult) hitResult).getEntity().getBukkitEntity();
         }
 
-        ExpBottleEvent event = new ExpBottleEvent(bottle, hitEntity, hitBlock, hitFace, exp);
+        ExpBottleEvent event = ExpBottleEvent.build(bottle, hitEntity, hitBlock, hitFace, exp);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
@@ -1530,20 +1530,20 @@ public class CraftEventFactory {
     }
 
     public static BlockRedstoneEvent callRedstoneChange(LevelAccessor level, BlockPos pos, int oldCurrent, int newCurrent) {
-        BlockRedstoneEvent event = new BlockRedstoneEvent(CraftBlock.at(level, pos), oldCurrent, newCurrent); // todo normalize newCurrent change outcome
+        BlockRedstoneEvent event = BlockRedstoneEvent.build(CraftBlock.at(level, pos), oldCurrent, newCurrent); // todo normalize newCurrent change outcome
         event.callEvent();
         return event;
     }
 
     public static NotePlayEvent callNotePlayEvent(Level level, BlockPos pos, NoteBlockInstrument instrument, int note) {
-        NotePlayEvent event = new NotePlayEvent(CraftBlock.at(level, pos), org.bukkit.Instrument.values()[instrument.ordinal()], new org.bukkit.Note(note));
+        NotePlayEvent event = NotePlayEvent.build(CraftBlock.at(level, pos), org.bukkit.Instrument.values()[instrument.ordinal()], new org.bukkit.Note(note));
         level.getCraftServer().getPluginManager().callEvent(event);
         return event;
     }
 
     public static void callPlayerItemBreakEvent(ServerPlayer human, ItemStack brokenItem) {
         org.bukkit.inventory.ItemStack item = CraftItemStack.asBukkitMirror(brokenItem);
-        PlayerItemBreakEvent event = new PlayerItemBreakEvent(human.getBukkitEntity(), item);
+        PlayerItemBreakEvent event = PlayerItemBreakEvent.build(human.getBukkitEntity(), item);
         Bukkit.getPluginManager().callEvent(event);
     }
 
@@ -1562,7 +1562,7 @@ public class CraftEventFactory {
                 cause = IgniteCause.SPREAD;
         }
 
-        BlockIgniteEvent event = new BlockIgniteEvent(CraftBlock.at(level, pos), cause, igniter);
+        BlockIgniteEvent event = BlockIgniteEvent.build(CraftBlock.at(level, pos), cause, igniter);
         level.getCraftServer().getPluginManager().callEvent(event);
         return event;
     }
@@ -1584,7 +1584,7 @@ public class CraftEventFactory {
             }
         }
 
-        BlockIgniteEvent event = new BlockIgniteEvent(CraftBlock.at(level, pos), cause, bukkitIgniter);
+        BlockIgniteEvent event = BlockIgniteEvent.build(CraftBlock.at(level, pos), cause, bukkitIgniter);
         level.getCraftServer().getPluginManager().callEvent(event);
         return event;
     }
@@ -1592,19 +1592,19 @@ public class CraftEventFactory {
     public static BlockIgniteEvent callBlockIgniteEvent(Level level, BlockPos pos, Explosion explosion) {
         org.bukkit.entity.Entity igniter = explosion.getDirectSourceEntity() == null ? null : explosion.getDirectSourceEntity().getBukkitEntity();
 
-        BlockIgniteEvent event = new BlockIgniteEvent(CraftBlock.at(level, pos), IgniteCause.EXPLOSION, igniter);
+        BlockIgniteEvent event = BlockIgniteEvent.build(CraftBlock.at(level, pos), IgniteCause.EXPLOSION, igniter);
         level.getCraftServer().getPluginManager().callEvent(event);
         return event;
     }
 
     public static BlockIgniteEvent callBlockIgniteEvent(Level level, BlockPos pos, IgniteCause cause, Entity igniter) {
-        BlockIgniteEvent event = new BlockIgniteEvent(CraftBlock.at(level, pos), cause, igniter.getBukkitEntity());
+        BlockIgniteEvent event = BlockIgniteEvent.build(CraftBlock.at(level, pos), cause, igniter.getBukkitEntity());
         level.getCraftServer().getPluginManager().callEvent(event);
         return event;
     }
 
     public static void handleInventoryCloseEvent(net.minecraft.world.entity.player.Player human, org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
-        InventoryCloseEvent event = new InventoryCloseEvent(human.containerMenu.getBukkitView(), reason); // Paper
+        InventoryCloseEvent event = InventoryCloseEvent.build(human.containerMenu.getBukkitView(), reason); // Paper
         human.level().getCraftServer().getPluginManager().callEvent(event);
         human.containerMenu.transferTo(human.inventoryMenu, human.getBukkitEntity());
     }
@@ -1651,7 +1651,7 @@ public class CraftEventFactory {
             }
         }
 
-        new PlayerBundleItemSelectEvent(
+        PlayerBundleItemSelectEvent.build(
             player.containerMenu.getBukkitView(),
             CraftItemStack.asBukkitMirror(item),
             slotId,
@@ -1664,7 +1664,7 @@ public class CraftEventFactory {
     }
 
     public static ItemStack handleEditBookEvent(ServerPlayer player, int itemInHandIndex, ItemStack itemInHand, ItemStack newBookItem) {
-        PlayerEditBookEvent editBookEvent = new PlayerEditBookEvent(player.getBukkitEntity(), (itemInHandIndex >= 0 && itemInHandIndex <= 8) ? itemInHandIndex : -1, (BookMeta) CraftItemStack.getItemMeta(itemInHand), (BookMeta) CraftItemStack.getItemMeta(newBookItem), newBookItem.is(Items.WRITTEN_BOOK));
+        PlayerEditBookEvent editBookEvent = PlayerEditBookEvent.build(player.getBukkitEntity(), (itemInHandIndex >= 0 && itemInHandIndex <= 8) ? itemInHandIndex : -1, (BookMeta) CraftItemStack.getItemMeta(itemInHand), (BookMeta) CraftItemStack.getItemMeta(newBookItem), newBookItem.is(Items.WRITTEN_BOOK));
         player.level().getCraftServer().getPluginManager().callEvent(editBookEvent);
 
         // If they've got the same item in their hand, it'll need to be updated.
@@ -1685,7 +1685,7 @@ public class CraftEventFactory {
 
     public static void callRecipeBookSettingsEvent(ServerPlayer player, RecipeBookType type, boolean open, boolean filter) {
         PlayerRecipeBookSettingsChangeEvent.RecipeBookType bukkitType = PlayerRecipeBookSettingsChangeEvent.RecipeBookType.values()[type.ordinal()];
-        Bukkit.getPluginManager().callEvent(new PlayerRecipeBookSettingsChangeEvent(player.getBukkitEntity(), bukkitType, open, filter));
+        Bukkit.getPluginManager().callEvent(PlayerRecipeBookSettingsChangeEvent.build(player.getBukkitEntity(), bukkitType, open, filter));
     }
 
     public static boolean handlePlayerUnleashEntityEvent(
@@ -1714,7 +1714,7 @@ public class CraftEventFactory {
             return true;
         }
 
-        PlayerUnleashEntityEvent event = new PlayerUnleashEntityEvent(entity.getBukkitEntity(), (Player) player.getBukkitEntity(), CraftEquipmentSlot.getHand(hand), dropLeash);
+        PlayerUnleashEntityEvent event = PlayerUnleashEntityEvent.build(entity.getBukkitEntity(), (Player) player.getBukkitEntity(), CraftEquipmentSlot.getHand(hand), dropLeash);
         entity.level().getCraftServer().getPluginManager().callEvent(event);
         if (event.isCancelled()) {
             if (resendState && entity instanceof final Leashable leashable) {
@@ -1741,24 +1741,24 @@ public class CraftEventFactory {
     }
 
     public static PlayerLeashEntityEvent callPlayerLeashEntityEvent(Entity entity, Entity leashHolder, net.minecraft.world.entity.player.Player player, InteractionHand hand) {
-        PlayerLeashEntityEvent event = new PlayerLeashEntityEvent(entity.getBukkitEntity(), leashHolder.getBukkitEntity(), (Player) player.getBukkitEntity(), CraftEquipmentSlot.getHand(hand));
+        PlayerLeashEntityEvent event = PlayerLeashEntityEvent.build(entity.getBukkitEntity(), leashHolder.getBukkitEntity(), (Player) player.getBukkitEntity(), CraftEquipmentSlot.getHand(hand));
         entity.level().getCraftServer().getPluginManager().callEvent(event);
         return event;
     }
 
     public static boolean callPlayerRiptideEvent(net.minecraft.world.entity.player.Player player, ItemStack tridentItemStack, float velocityX, float velocityY, float velocityZ) {
-        PlayerRiptideEvent event = new PlayerRiptideEvent((Player) player.getBukkitEntity(), CraftItemStack.asBukkitMirror(tridentItemStack), new Vector(velocityX, velocityY, velocityZ));
+        PlayerRiptideEvent event = PlayerRiptideEvent.build((Player) player.getBukkitEntity(), CraftItemStack.asBukkitMirror(tridentItemStack), new Vector(velocityX, velocityY, velocityZ));
         return event.callEvent();
     }
 
     public static BlockShearEntityEvent callBlockShearEntityEvent(Entity animal, org.bukkit.block.Block dispenser, org.bukkit.inventory.ItemStack tool, List<ItemStack> drops) {
-        BlockShearEntityEvent event = new BlockShearEntityEvent(dispenser, animal.getBukkitEntity(), tool, Lists.transform(drops, CraftItemStack::asBukkitMirror));
+        BlockShearEntityEvent event = BlockShearEntityEvent.build(dispenser, animal.getBukkitEntity(), tool, Lists.transform(drops, CraftItemStack::asBukkitMirror));
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
 
     public static PlayerShearEntityEvent handlePlayerShearEntityEvent(net.minecraft.world.entity.player.Player player, Entity sheared, ItemStack shears, InteractionHand hand, List<ItemStack> drops) {
-        PlayerShearEntityEvent event = new PlayerShearEntityEvent(((ServerPlayer) player).getBukkitEntity(), sheared.getBukkitEntity(), CraftItemStack.asBukkitMirror(shears), CraftEquipmentSlot.getHand(hand), Lists.transform(drops, CraftItemStack::asBukkitMirror));
+        PlayerShearEntityEvent event = PlayerShearEntityEvent.build(((ServerPlayer) player).getBukkitEntity(), sheared.getBukkitEntity(), CraftItemStack.asBukkitMirror(shears), CraftEquipmentSlot.getHand(hand), Lists.transform(drops, CraftItemStack::asBukkitMirror));
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
@@ -1800,20 +1800,20 @@ public class CraftEventFactory {
 
         final Event event;
         if (stat.getType() == Type.UNTYPED) {
-            event = new PlayerStatisticIncrementEvent(player, stat, current, newValue);
+            event = PlayerStatisticIncrementEvent.build(player, stat, current, newValue);
         } else if (stat.getType() == Type.ENTITY) {
             EntityType entityType = CraftStatistic.getEntityTypeFromStatistic((net.minecraft.stats.Stat<net.minecraft.world.entity.EntityType<?>>) statistic);
-            event = new PlayerStatisticIncrementEvent(player, stat, current, newValue, entityType);
+            event = PlayerStatisticIncrementEvent.build(player, stat, current, newValue, entityType);
         } else {
             Material material = CraftStatistic.getMaterialFromStatistic(statistic);
-            event = new PlayerStatisticIncrementEvent(player, stat, current, newValue, material);
+            event = PlayerStatisticIncrementEvent.build(player, stat, current, newValue, material);
         }
         event.callEvent();
         return (Cancellable) event;
     }
 
     public static boolean callFireworkExplodeEvent(FireworkRocketEntity firework) {
-        FireworkExplodeEvent event = new FireworkExplodeEvent((Firework) firework.getBukkitEntity());
+        FireworkExplodeEvent event = FireworkExplodeEvent.build((Firework) firework.getBukkitEntity());
         if (!event.callEvent()) {
             firework.discard(null);
             return false;
@@ -1848,13 +1848,13 @@ public class CraftEventFactory {
         org.bukkit.inventory.ItemStack origItem = view.getTopInventory().getItem(resultSlot);
         org.bukkit.inventory.ItemStack result = origItem != null ? origItem.clone() : null;
         if (view.getTopInventory() instanceof org.bukkit.inventory.AnvilInventory && view instanceof AnvilView anvilView) {
-            event = new PrepareAnvilEvent(anvilView, result);
+            event = PrepareAnvilEvent.build(anvilView, result);
         } else if (view.getTopInventory() instanceof org.bukkit.inventory.GrindstoneInventory) {
-            event = new PrepareGrindstoneEvent(view, result);
+            event = PrepareGrindstoneEvent.build(view, result);
         } else if (view.getTopInventory() instanceof org.bukkit.inventory.SmithingInventory) {
-            event = new PrepareSmithingEvent(view, result);
+            event = PrepareSmithingEvent.build(view, result);
         } else {
-            event = new com.destroystokyo.paper.event.inventory.PrepareResultEvent(view, result);
+            event = com.destroystokyo.paper.event.inventory.PrepareResultEvent.build(view, result);
         }
         event.callEvent();
         event.getInventory().setItem(resultSlot, event.getResult());
@@ -1868,7 +1868,7 @@ public class CraftEventFactory {
             state = null;
         }
 
-        SpawnerSpawnEvent event = new SpawnerSpawnEvent(entity, (org.bukkit.block.CreatureSpawner) state);
+        SpawnerSpawnEvent event = SpawnerSpawnEvent.build(entity, (org.bukkit.block.CreatureSpawner) state);
         entity.getServer().getPluginManager().callEvent(event);
         return event;
     }
@@ -1880,7 +1880,7 @@ public class CraftEventFactory {
             state = null;
         }
 
-        TrialSpawnerSpawnEvent event = new TrialSpawnerSpawnEvent(entity, (org.bukkit.block.TrialSpawner) state);
+        TrialSpawnerSpawnEvent event = TrialSpawnerSpawnEvent.build(entity, (org.bukkit.block.TrialSpawner) state);
         entity.getServer().getPluginManager().callEvent(event);
         return event;
     }
@@ -1888,38 +1888,38 @@ public class CraftEventFactory {
     public static BlockDispenseLootEvent callBlockDispenseLootEvent(ServerLevel level, BlockPos pos, net.minecraft.world.entity.player.Player player, List<ItemStack> rewardLoot, LootTable lootTable) {
         List<org.bukkit.inventory.ItemStack> craftItemStacks = rewardLoot.stream().map(CraftItemStack::asBukkitCopy).collect(Collectors.toList());
 
-        BlockDispenseLootEvent event = new BlockDispenseLootEvent((player == null) ? null : (Player) player.getBukkitEntity(), CraftBlock.at(level, pos), craftItemStacks, lootTable.craftLootTable);
+        BlockDispenseLootEvent event = BlockDispenseLootEvent.build((player == null) ? null : (Player) player.getBukkitEntity(), CraftBlock.at(level, pos), craftItemStacks, lootTable.craftLootTable);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
 
     public static VaultDisplayItemEvent callVaultDisplayItemEvent(ServerLevel level, BlockPos pos, ItemStack displayitemStack) {
-        VaultDisplayItemEvent event = new VaultDisplayItemEvent(CraftBlock.at(level, pos), CraftItemStack.asBukkitCopy(displayitemStack));
+        VaultDisplayItemEvent event = VaultDisplayItemEvent.build(CraftBlock.at(level, pos), CraftItemStack.asBukkitCopy(displayitemStack));
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
 
     public static EntityToggleGlideEvent callToggleGlideEvent(net.minecraft.world.entity.LivingEntity entity, boolean gliding) {
-        EntityToggleGlideEvent event = new EntityToggleGlideEvent(entity.getBukkitEntity(), gliding);
+        EntityToggleGlideEvent event = EntityToggleGlideEvent.build(entity.getBukkitEntity(), gliding);
         entity.level().getCraftServer().getPluginManager().callEvent(event);
         return event;
     }
 
     public static EntityToggleSwimEvent callToggleSwimEvent(net.minecraft.world.entity.LivingEntity entity, boolean swimming) {
-        EntityToggleSwimEvent event = new EntityToggleSwimEvent(entity.getBukkitEntity(), swimming);
+        EntityToggleSwimEvent event = EntityToggleSwimEvent.build(entity.getBukkitEntity(), swimming);
         entity.level().getCraftServer().getPluginManager().callEvent(event);
         return event;
     }
 
     public static AreaEffectCloudApplyEvent callAreaEffectCloudApplyEvent(net.minecraft.world.entity.AreaEffectCloud cloud, List<LivingEntity> entities) {
-        AreaEffectCloudApplyEvent event = new AreaEffectCloudApplyEvent((AreaEffectCloud) cloud.getBukkitEntity(), entities);
+        AreaEffectCloudApplyEvent event = AreaEffectCloudApplyEvent.build((AreaEffectCloud) cloud.getBukkitEntity(), entities);
         cloud.level().getCraftServer().getPluginManager().callEvent(event);
         return event;
     }
 
     public static VehicleCreateEvent callVehicleCreateEvent(Entity entity) {
         Vehicle bukkitEntity = (Vehicle) entity.getBukkitEntity();
-        VehicleCreateEvent event = new VehicleCreateEvent(bukkitEntity);
+        VehicleCreateEvent event = VehicleCreateEvent.build(bukkitEntity);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
@@ -1928,14 +1928,14 @@ public class CraftEventFactory {
         LivingEntity breederEntity = breeder == null ? null : breeder.getBukkitEntity();
         org.bukkit.inventory.ItemStack bredWithStack = bredWith == null ? null : CraftItemStack.asBukkitCopy(bredWith);
 
-        EntityBreedEvent event = new EntityBreedEvent(child.getBukkitEntity(), mother.getBukkitEntity(), father.getBukkitEntity(), breederEntity, bredWithStack, experience);
+        EntityBreedEvent event = EntityBreedEvent.build(child.getBukkitEntity(), mother.getBukkitEntity(), father.getBukkitEntity(), breederEntity, bredWithStack, experience);
         event.callEvent();
         return event;
     }
 
     public static BlockPhysicsEvent callBlockPhysicsEvent(LevelAccessor level, BlockPos pos) {
         org.bukkit.block.Block block = CraftBlock.at(level, pos);
-        BlockPhysicsEvent event = new BlockPhysicsEvent(block, block.getBlockData());
+        BlockPhysicsEvent event = BlockPhysicsEvent.build(block, block.getBlockData());
         // Suppress during worldgen
         if (level instanceof Level) {
             event.callEvent();
@@ -1967,7 +1967,7 @@ public class CraftEventFactory {
         PotionEffect bukkitOldEffect = (oldEffect == null) ? null : CraftPotionUtil.toBukkit(oldEffect);
         PotionEffect bukkitNewEffect = (newEffect == null) ? null : CraftPotionUtil.toBukkit(newEffect);
 
-        EntityPotionEffectEvent event = new EntityPotionEffectEvent(entity.getBukkitEntity(), bukkitOldEffect, bukkitNewEffect, Optionull.map(source, Entity::getBukkitEntity), cause, knownAction != null ? knownAction : computeEffectAction(oldEffect, newEffect), willOverride);
+        EntityPotionEffectEvent event = EntityPotionEffectEvent.build(entity.getBukkitEntity(), bukkitOldEffect, bukkitNewEffect, Optionull.map(source, Entity::getBukkitEntity), cause, knownAction != null ? knownAction : computeEffectAction(oldEffect, newEffect), willOverride);
         Bukkit.getPluginManager().callEvent(event);
 
         return event;
@@ -1985,7 +1985,7 @@ public class CraftEventFactory {
         CraftBlockState snapshot = CraftBlockStates.getBlockState(level, pos);
         snapshot.setBlock(state);
 
-        BlockFormEvent event = (entity == null) ? new BlockFormEvent(snapshot.getBlock(), snapshot) : new EntityBlockFormEvent(entity.getBukkitEntity(), snapshot.getBlock(), snapshot);
+        BlockFormEvent event = (entity == null) ? BlockFormEvent.build(snapshot.getBlock(), snapshot) : EntityBlockFormEvent.build(entity.getBukkitEntity(), snapshot.getBlock(), snapshot);
         if (event.callEvent()) {
             boolean result = snapshot.place(flags);
             return !checkSetResult || result;
@@ -1995,13 +1995,13 @@ public class CraftEventFactory {
     }
 
     public static boolean handleBatToggleSleepEvent(Entity bat, boolean awake) {
-        BatToggleSleepEvent event = new BatToggleSleepEvent((Bat) bat.getBukkitEntity(), awake);
+        BatToggleSleepEvent event = BatToggleSleepEvent.build((Bat) bat.getBukkitEntity(), awake);
         Bukkit.getPluginManager().callEvent(event);
         return !event.isCancelled();
     }
 
     public static PlayerRecipeDiscoverEvent callPlayerRecipeListUpdateEvent(net.minecraft.world.entity.player.Player player, RecipeHolder<?> recipeHolder) {
-        PlayerRecipeDiscoverEvent event = new PlayerRecipeDiscoverEvent((Player) player.getBukkitEntity(), CraftNamespacedKey.fromMinecraft(recipeHolder.id().identifier()), recipeHolder.value().showNotification());
+        PlayerRecipeDiscoverEvent event = PlayerRecipeDiscoverEvent.build((Player) player.getBukkitEntity(), CraftNamespacedKey.fromMinecraft(recipeHolder.id().identifier()), recipeHolder.value().showNotification());
         event.callEvent();
         return event;
     }
@@ -2011,31 +2011,31 @@ public class CraftEventFactory {
     }
 
     public static EntityPickupItemEvent callEntityPickupItemEvent(net.minecraft.world.entity.LivingEntity entity, ItemEntity item, int remaining, boolean cancelled) {
-        EntityPickupItemEvent event = new EntityPickupItemEvent(entity.getBukkitEntity(), (Item) item.getBukkitEntity(), remaining);
+        EntityPickupItemEvent event = EntityPickupItemEvent.build(entity.getBukkitEntity(), (Item) item.getBukkitEntity(), remaining);
         event.setCancelled(cancelled);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
 
     public static LightningStrikeEvent callLightningStrikeEvent(LightningStrike entity, LightningStrikeEvent.Cause cause) {
-        LightningStrikeEvent event = new LightningStrikeEvent(entity.getWorld(), entity, cause);
+        LightningStrikeEvent event = LightningStrikeEvent.build(entity.getWorld(), entity, cause);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
 
     public static boolean callRaidTriggerEvent(Level level, Raid raid, ServerPlayer player) {
-        RaidTriggerEvent event = new RaidTriggerEvent(new CraftRaid(raid, level), level.getWorld(), player.getBukkitEntity());
+        RaidTriggerEvent event = RaidTriggerEvent.build(new CraftRaid(raid, level), level.getWorld(), player.getBukkitEntity());
         Bukkit.getPluginManager().callEvent(event);
         return !event.isCancelled();
     }
 
     public static void callRaidFinishEvent(Level level, Raid raid, List<Player> players) {
-        RaidFinishEvent event = new RaidFinishEvent(new CraftRaid(raid, level), level.getWorld(), players);
+        RaidFinishEvent event = RaidFinishEvent.build(new CraftRaid(raid, level), level.getWorld(), players);
         Bukkit.getPluginManager().callEvent(event);
     }
 
     public static void callRaidStopEvent(Level level, Raid raid, RaidStopEvent.Reason reason) {
-        RaidStopEvent event = new RaidStopEvent(new CraftRaid(raid, level), level.getWorld(), reason);
+        RaidStopEvent event = RaidStopEvent.build(new CraftRaid(raid, level), level.getWorld(), reason);
         Bukkit.getPluginManager().callEvent(event);
     }
 
@@ -2045,7 +2045,7 @@ public class CraftEventFactory {
         for (net.minecraft.world.entity.raid.Raider raider : raiders) {
             bukkitRaiders.add((Raider) raider.getBukkitEntity());
         }
-        RaidSpawnWaveEvent event = new RaidSpawnWaveEvent(new CraftRaid(raid, level), level.getWorld(), bukkitLeader, bukkitRaiders);
+        RaidSpawnWaveEvent event = RaidSpawnWaveEvent.build(new CraftRaid(raid, level), level.getWorld(), bukkitLeader, bukkitRaiders);
         event.callEvent();
     }
 
@@ -2054,19 +2054,19 @@ public class CraftEventFactory {
         Entity entity = lootInfo.getOptional(LootContextParams.THIS_ENTITY);
         List<org.bukkit.inventory.ItemStack> bukkitLoot = loot.stream().map(CraftItemStack::asBukkitMirror).collect(Collectors.toCollection(ArrayList::new));
 
-        LootGenerateEvent event = new LootGenerateEvent(world, (entity != null ? entity.getBukkitEntity() : null), inventory.getOwner(), lootTable.craftLootTable, CraftLootTable.convertContext(lootInfo), bukkitLoot, plugin);
+        LootGenerateEvent event = LootGenerateEvent.build(world, (entity != null ? entity.getBukkitEntity() : null), inventory.getOwner(), lootTable.craftLootTable, CraftLootTable.convertContext(lootInfo), bukkitLoot, plugin);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
 
     public static boolean callStriderTemperatureChangeEvent(net.minecraft.world.entity.monster.Strider strider, boolean shivering) {
-        StriderTemperatureChangeEvent event = new StriderTemperatureChangeEvent((Strider) strider.getBukkitEntity(), shivering);
+        StriderTemperatureChangeEvent event = StriderTemperatureChangeEvent.build((Strider) strider.getBukkitEntity(), shivering);
         Bukkit.getPluginManager().callEvent(event);
         return !event.isCancelled();
     }
 
     public static boolean handleEntitySpellCastEvent(SpellcasterIllager caster, SpellcasterIllager.IllagerSpell spell) {
-        EntitySpellCastEvent event = new EntitySpellCastEvent((Spellcaster) caster.getBukkitEntity(), CraftSpellcaster.toBukkitSpell(spell));
+        EntitySpellCastEvent event = EntitySpellCastEvent.build((Spellcaster) caster.getBukkitEntity(), CraftSpellcaster.toBukkitSpell(spell));
         Bukkit.getPluginManager().callEvent(event);
         return !event.isCancelled();
     }
@@ -2074,34 +2074,34 @@ public class CraftEventFactory {
     public static ArrowBodyCountChangeEvent callArrowBodyCountChangeEvent(net.minecraft.world.entity.LivingEntity entity, int oldAmount, int newAmount, boolean isReset) {
         org.bukkit.entity.LivingEntity bukkitEntity = entity.getBukkitEntity();
 
-        ArrowBodyCountChangeEvent event = new ArrowBodyCountChangeEvent(bukkitEntity, oldAmount, newAmount, isReset);
+        ArrowBodyCountChangeEvent event = ArrowBodyCountChangeEvent.build(bukkitEntity, oldAmount, newAmount, isReset);
         Bukkit.getPluginManager().callEvent(event);
 
         return event;
     }
 
     public static EntityExhaustionEvent callPlayerExhaustionEvent(net.minecraft.world.entity.player.Player humanEntity, EntityExhaustionEvent.ExhaustionReason exhaustionReason, float exhaustion) {
-        EntityExhaustionEvent event = new EntityExhaustionEvent(humanEntity.getBukkitEntity(), exhaustionReason, exhaustion);
+        EntityExhaustionEvent event = EntityExhaustionEvent.build(humanEntity.getBukkitEntity(), exhaustionReason, exhaustion);
         Bukkit.getPluginManager().callEvent(event);
 
         return event;
     }
 
     public static PiglinBarterEvent callPiglinBarterEvent(net.minecraft.world.entity.monster.piglin.Piglin piglin, List<ItemStack> outcome, ItemStack input) {
-        PiglinBarterEvent event = new PiglinBarterEvent((Piglin) piglin.getBukkitEntity(), CraftItemStack.asBukkitCopy(input), outcome.stream().map(CraftItemStack::asBukkitCopy).collect(Collectors.toList()));
+        PiglinBarterEvent event = PiglinBarterEvent.build((Piglin) piglin.getBukkitEntity(), CraftItemStack.asBukkitCopy(input), outcome.stream().map(CraftItemStack::asBukkitCopy).collect(Collectors.toList()));
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
 
     public static void callEntitiesLoadEvent(Level level, ChunkPos pos, List<Entity> entities) {
         List<org.bukkit.entity.Entity> bukkitEntities = entities.stream().map(Entity::getBukkitEntity).collect(Collectors.toUnmodifiableList());
-        EntitiesLoadEvent event = new EntitiesLoadEvent(new CraftChunk((ServerLevel) level, pos.x(), pos.z()), bukkitEntities);
+        EntitiesLoadEvent event = EntitiesLoadEvent.build(new CraftChunk((ServerLevel) level, pos.x(), pos.z()), bukkitEntities);
         Bukkit.getPluginManager().callEvent(event);
     }
 
     public static void callEntitiesUnloadEvent(Level level, ChunkPos pos, List<Entity> entities) {
         List<org.bukkit.entity.Entity> bukkitEntities = entities.stream().map(Entity::getBukkitEntity).collect(Collectors.toUnmodifiableList());
-        EntitiesUnloadEvent event = new EntitiesUnloadEvent(new CraftChunk((ServerLevel) level, pos.x(), pos.z()), bukkitEntities);
+        EntitiesUnloadEvent event = EntitiesUnloadEvent.build(new CraftChunk((ServerLevel) level, pos.x(), pos.z()), bukkitEntities);
         Bukkit.getPluginManager().callEvent(event);
     }
 
@@ -2109,14 +2109,14 @@ public class CraftEventFactory {
         org.bukkit.entity.Entity bukkitEntity = (causingEntity == null) ? null : causingEntity.getBukkitEntity();
         org.bukkit.block.Block bukkitBlock = (causePosition == null) ? null : CraftBlock.at(level, causePosition);
 
-        TNTPrimeEvent event = new TNTPrimeEvent(CraftBlock.at(level, pos), cause, bukkitEntity, bukkitBlock);
+        TNTPrimeEvent event = TNTPrimeEvent.build(CraftBlock.at(level, pos), cause, bukkitEntity, bukkitBlock);
         Bukkit.getPluginManager().callEvent(event);
 
         return !event.isCancelled();
     }
 
     public static PlayerRecipeBookClickEvent callRecipeBookClickEvent(ServerPlayer player, Recipe recipe, boolean shiftClick) {
-        PlayerRecipeBookClickEvent event = new PlayerRecipeBookClickEvent(player.getBukkitEntity(), recipe, shiftClick);
+        PlayerRecipeBookClickEvent event = PlayerRecipeBookClickEvent.build(player.getBukkitEntity(), recipe, shiftClick);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
@@ -2129,7 +2129,7 @@ public class CraftEventFactory {
 
     public static EntityTeleportEvent callEntityTeleportEvent(Entity nmsEntity, Location to) {
         CraftEntity entity = nmsEntity.getBukkitEntity();
-        EntityTeleportEvent event = new org.bukkit.event.entity.EntityTeleportEvent(entity, entity.getLocation(), to);
+        EntityTeleportEvent event = org.bukkit.event.entity.EntityTeleportEvent.build(entity, entity.getLocation(), to);
 
         Bukkit.getPluginManager().callEvent(event);
 
@@ -2165,7 +2165,7 @@ public class CraftEventFactory {
     ) {
         Player bukkitPlayer = player.getBukkitEntity();
         Location from = bukkitPlayer.getLocation();
-        PlayerPortalEvent event = new PlayerPortalEvent(bukkitPlayer, from, to, cause, searchRadius, true, createRadius);
+        PlayerPortalEvent event = PlayerPortalEvent.build(bukkitPlayer, from, to, cause, searchRadius, true, createRadius);
         event.callEvent();
         if (event.isCancelled() || event.getTo().getWorld() == null || !player.isAlive()) {
             return null;
@@ -2187,7 +2187,7 @@ public class CraftEventFactory {
     ) {
         org.bukkit.entity.Entity bukkitEntity = entity.getBukkitEntity();
         Location from = bukkitEntity.getLocation();
-        EntityPortalEvent event = new EntityPortalEvent(bukkitEntity, from, to, searchRadius, true, createRadius, type);
+        EntityPortalEvent event = EntityPortalEvent.build(bukkitEntity, from, to, searchRadius, true, createRadius, type);
         event.callEvent();
         if (event.isCancelled() || event.getTo() == null || event.getTo().getWorld() == null || !entity.isAlive()) {
             return null;
@@ -2202,32 +2202,32 @@ public class CraftEventFactory {
     }
 
     public static boolean callEntityInteractEvent(Entity nmsEntity, Block block) {
-        EntityInteractEvent event = new EntityInteractEvent(nmsEntity.getBukkitEntity(), block);
+        EntityInteractEvent event = EntityInteractEvent.build(nmsEntity.getBukkitEntity(), block);
         Bukkit.getPluginManager().callEvent(event);
 
         return !event.isCancelled();
     }
 
     public static EntityExplodeEvent callEntityExplodeEvent(Entity entity, List<Block> blocks, float yield, Explosion.BlockInteraction effect) {
-        EntityExplodeEvent event = new EntityExplodeEvent(entity.getBukkitEntity(), entity.getBukkitEntity().getLocation(), blocks, yield, CraftExplosionResult.toExplosionResult(effect));
+        EntityExplodeEvent event = EntityExplodeEvent.build(entity.getBukkitEntity(), entity.getBukkitEntity().getLocation(), blocks, yield, CraftExplosionResult.toExplosionResult(effect));
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
 
     public static BlockExplodeEvent callBlockExplodeEvent(Block block, BlockState state, List<Block> blocks, float yield, Explosion.BlockInteraction effect) {
-        BlockExplodeEvent event = new BlockExplodeEvent(block, state, blocks, yield, CraftExplosionResult.toExplosionResult(effect));
+        BlockExplodeEvent event = BlockExplodeEvent.build(block, state, blocks, yield, CraftExplosionResult.toExplosionResult(effect));
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
 
     public static ExplosionPrimeEvent callExplosionPrimeEvent(Explosive explosive) {
-        ExplosionPrimeEvent event = new ExplosionPrimeEvent(explosive);
+        ExplosionPrimeEvent event = ExplosionPrimeEvent.build(explosive);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
 
     public static ExplosionPrimeEvent callExplosionPrimeEvent(Entity nmsEntity, float size, boolean fire) {
-        ExplosionPrimeEvent event = new ExplosionPrimeEvent(nmsEntity.getBukkitEntity(), size, fire);
+        ExplosionPrimeEvent event = ExplosionPrimeEvent.build(nmsEntity.getBukkitEntity(), size, fire);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
@@ -2240,18 +2240,18 @@ public class CraftEventFactory {
         final org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause legacyCause = org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause.valueOf(cause.name());
         EntityKnockbackEvent legacyEvent;
         if (pusher != null) {
-            legacyEvent = new EntityKnockbackByEntityEvent(entity, pusher.getBukkitEntity(), legacyCause, force, apiKnockback, legacyFinalKnockback);
+            legacyEvent = EntityKnockbackByEntityEvent.build(entity, pusher.getBukkitEntity(), legacyCause, force, apiKnockback, legacyFinalKnockback);
         } else {
-            legacyEvent = new EntityKnockbackEvent(entity, legacyCause, force, apiKnockback, legacyFinalKnockback);
+            legacyEvent = EntityKnockbackEvent.build(entity, legacyCause, force, apiKnockback, legacyFinalKnockback);
         }
         legacyEvent.callEvent();
 
         final io.papermc.paper.event.entity.EntityKnockbackEvent event;
         apiKnockback = legacyEvent.getFinalKnockback().subtract(currentVelocity);
         if (attacker != null) {
-            event = new com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent(entity, attacker.getBukkitEntity(), cause, (float) force, apiKnockback);
+            event = com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent.build(entity, attacker.getBukkitEntity(), cause, (float) force, apiKnockback);
         } else {
-            event = new io.papermc.paper.event.entity.EntityKnockbackEvent(entity, cause, apiKnockback);
+            event = io.papermc.paper.event.entity.EntityKnockbackEvent.build(entity, cause, apiKnockback);
         }
         event.setCancelled(legacyEvent.isCancelled());
         event.callEvent();
@@ -2274,11 +2274,11 @@ public class CraftEventFactory {
         // Do not call during generation.
         if (entity.generation) return;
 
-        Bukkit.getPluginManager().callEvent(new EntityRemoveEvent(entity.getBukkitEntity(), cause));
+        Bukkit.getPluginManager().callEvent(EntityRemoveEvent.build(entity.getBukkitEntity(), cause));
     }
 
     public static void callPlayerUseUnknownEntityEvent(net.minecraft.world.entity.player.Player player, int entityId, boolean attack, InteractionHand hand, net.minecraft.world.phys.@Nullable Vec3 vector) {
-        new com.destroystokyo.paper.event.player.PlayerUseUnknownEntityEvent(
+        com.destroystokyo.paper.event.player.PlayerUseUnknownEntityEvent.build(
             (Player) player.getBukkitEntity(), entityId, attack,
             CraftEquipmentSlot.getHand(hand),
             vector != null ? CraftVector.toBukkit(vector) : null
@@ -2286,7 +2286,7 @@ public class CraftEventFactory {
     }
 
     public static ItemStack handleWitchReadyPotionEvent(net.minecraft.world.entity.monster.Witch witch, @Nullable ItemStack potion) {
-        com.destroystokyo.paper.event.entity.WitchReadyPotionEvent event = new com.destroystokyo.paper.event.entity.WitchReadyPotionEvent((org.bukkit.entity.Witch) witch.getBukkitEntity(), CraftItemStack.asBukkitMirror(potion));
+        com.destroystokyo.paper.event.entity.WitchReadyPotionEvent event = com.destroystokyo.paper.event.entity.WitchReadyPotionEvent.build((org.bukkit.entity.Witch) witch.getBukkitEntity(), CraftItemStack.asBukkitMirror(potion));
         if (!event.callEvent() || event.getPotion() == null) {
             return ItemStack.EMPTY;
         }
@@ -2295,13 +2295,13 @@ public class CraftEventFactory {
 
     public static boolean handleBlockFailedDispenseEvent(ServerLevel serverLevel, BlockPos pos) {
         org.bukkit.block.Block block = CraftBlock.at(serverLevel, pos);
-        io.papermc.paper.event.block.BlockFailedDispenseEvent event = new io.papermc.paper.event.block.BlockFailedDispenseEvent(block);
+        io.papermc.paper.event.block.BlockFailedDispenseEvent event = io.papermc.paper.event.block.BlockFailedDispenseEvent.build(block);
         return event.callEvent();
     }
 
     public static boolean handleBlockPreDispenseEvent(ServerLevel level, BlockPos pos, ItemStack itemStack, int slot) {
         org.bukkit.block.Block block = CraftBlock.at(level, pos);
-        io.papermc.paper.event.block.BlockPreDispenseEvent event = new io.papermc.paper.event.block.BlockPreDispenseEvent(block, org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemStack), slot);
+        io.papermc.paper.event.block.BlockPreDispenseEvent event = io.papermc.paper.event.block.BlockPreDispenseEvent.build(block, org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemStack), slot);
         return event.callEvent();
     }
 
@@ -2347,7 +2347,7 @@ public class CraftEventFactory {
         if (serverPlayer == null) serverPlayer = partner.getLoveCause();
         final int experience = breeding.getRandom().nextInt(7) + 1; // From Animal#spawnChildFromBreeding(ServerLevel, Animal)
 
-        final io.papermc.paper.event.entity.EntityFertilizeEggEvent event = new io.papermc.paper.event.entity.EntityFertilizeEggEvent(breeding.getBukkitEntity(), partner.getBukkitEntity(), serverPlayer == null ? null : serverPlayer.getBukkitEntity(), breeding.breedItem == null ? null : CraftItemStack.asBukkitMirror(breeding.breedItem).clone(), experience);
+        final io.papermc.paper.event.entity.EntityFertilizeEggEvent event = io.papermc.paper.event.entity.EntityFertilizeEggEvent.build(breeding.getBukkitEntity(), partner.getBukkitEntity(), serverPlayer == null ? null : serverPlayer.getBukkitEntity(), breeding.breedItem == null ? null : CraftItemStack.asBukkitMirror(breeding.breedItem).clone(), experience);
         if (!event.callEvent()) {
             breeding.resetLove();
             partner.resetLove(); // stop the pathfinding to avoid infinite loop
@@ -2358,7 +2358,7 @@ public class CraftEventFactory {
 
     @SuppressWarnings("OptionalAssignedToNull")
     public static Component handleLoginResult(PlayerList.LoginResult result, PlayerConnection paperConnection, Connection connection, GameProfile profile, MinecraftServer server, boolean loginPhase) {
-        PlayerConnectionValidateLoginEvent event = new PlayerConnectionValidateLoginEvent(
+        PlayerConnectionValidateLoginEvent event = PlayerConnectionValidateLoginEvent.build(
             paperConnection, result.isAllowed() ? null : PaperAdventure.asAdventure(result.message())
         );
         event.callEvent();
@@ -2383,7 +2383,7 @@ public class CraftEventFactory {
         if (ItemTransportingEntityValidateTargetEvent.getHandlerList().getRegisteredListeners().length == 0) {
             return true; // No listeners, skip event creation
         }
-        final ItemTransportingEntityValidateTargetEvent event = new ItemTransportingEntityValidateTargetEvent(mob.getBukkitEntity(), CraftBlock.at(level, transportItemTarget));
+        final ItemTransportingEntityValidateTargetEvent event = ItemTransportingEntityValidateTargetEvent.build(mob.getBukkitEntity(), CraftBlock.at(level, transportItemTarget));
         event.callEvent();
         return event.isAllowed();
     }
@@ -2426,7 +2426,7 @@ public class CraftEventFactory {
             final org.bukkit.block.Block block = CraftBlock.at(blockEntity.getLevel(), blockEntity.getBlockPos());
             net.kyori.adventure.text.Component lockedMessage = net.kyori.adventure.text.Component.translatable("container.isLocked", io.papermc.paper.adventure.PaperAdventure.asAdventure(displayName));
             net.kyori.adventure.sound.Sound lockedSound = net.kyori.adventure.sound.Sound.sound(org.bukkit.Sound.BLOCK_CHEST_LOCKED, net.kyori.adventure.sound.Sound.Source.BLOCK, 1.0F, 1.0F);
-            final io.papermc.paper.event.block.BlockLockCheckEvent event = new io.papermc.paper.event.block.BlockLockCheckEvent(block, player.getBukkitEntity(), lockedMessage, lockedSound);
+            final io.papermc.paper.event.block.BlockLockCheckEvent event = io.papermc.paper.event.block.BlockLockCheckEvent.build(block, player.getBukkitEntity(), lockedMessage, lockedSound);
             event.callEvent();
             if (event.getResult() == org.bukkit.event.Event.Result.ALLOW) {
                 return true;
@@ -2454,7 +2454,7 @@ public class CraftEventFactory {
     }
 
     public static boolean callPlayerToggleEntityAgeLockEvent(net.minecraft.world.entity.player.Player player, Mob target, ItemStack itemUsed, InteractionHand hand, boolean ageLocked, @Nullable EntityDataAccessor<?> accessorToResync) {
-        PlayerToggleEntityAgeLockEvent event = new PlayerToggleEntityAgeLockEvent(
+        PlayerToggleEntityAgeLockEvent event = PlayerToggleEntityAgeLockEvent.build(
             (org.bukkit.entity.Player) player.getBukkitEntity(),
             target.getBukkitEntity(),
             CraftItemStack.asBukkitCopy(itemUsed),
@@ -2475,14 +2475,14 @@ public class CraftEventFactory {
     }
 
     public static ItemTransportingEntitySortEvent createItemTransportingEntitySortEvent(PathfinderMob mob, Container container) {
-        return new ItemTransportingEntitySortEvent(mob.getBukkitEntity(), CraftItemStack.asBukkitCopy(mob.getMainHandItem()), new CraftInventory(container));
+        return ItemTransportingEntitySortEvent.build(mob.getBukkitEntity(), CraftItemStack.asBukkitCopy(mob.getMainHandItem()), new CraftInventory(container));
     }
 
     public static ClockTimeSkipEvent createTimeSkipEvent(final CommandSourceStack source, final long skipAmount) {
         if (io.papermc.paper.configuration.GlobalConfiguration.get().time.affectsAllWorlds) {
-            return new ClockTimeSkipEvent(ClockTimeSkipEvent.SkipReason.COMMAND, skipAmount);
+            return ClockTimeSkipEvent.build(ClockTimeSkipEvent.SkipReason.COMMAND, skipAmount);
         }
-        return new TimeSkipEvent(source.getLevel().getWorld(), ClockTimeSkipEvent.SkipReason.COMMAND, skipAmount);
+        return TimeSkipEvent.build(source.getLevel().getWorld(), ClockTimeSkipEvent.SkipReason.COMMAND, skipAmount);
     }
 
     public static int callEntityIgniteEvent(Entity entity, int fuseTime) {
@@ -2490,7 +2490,7 @@ public class CraftEventFactory {
             return fuseTime; // No listeners, skip event creation
         }
 
-        EntityIgniteEvent event = new EntityIgniteEvent(entity.getBukkitEntity(), fuseTime);
+        EntityIgniteEvent event = EntityIgniteEvent.build(entity.getBukkitEntity(), fuseTime);
         if (!event.callEvent()) {
             return PrimedTnt.NO_FUSE;
         }

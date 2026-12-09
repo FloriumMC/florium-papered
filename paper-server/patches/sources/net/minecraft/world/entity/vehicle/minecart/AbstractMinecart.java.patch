@@ -29,7 +29,7 @@
 +            return false;
 +        }
 +
-+        org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent((org.bukkit.entity.Vehicle) this.getBukkitEntity(), entity.getBukkitEntity());
++        org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = org.bukkit.event.vehicle.VehicleEntityCollisionEvent.build((org.bukkit.entity.Vehicle) this.getBukkitEntity(), entity.getBukkitEntity()); // Florium - reuse event instances
 +        return collisionEvent.callEvent();
 +        // Paper end - fix VehicleEntityCollisionEvent not called when colliding with player
      }
@@ -68,10 +68,10 @@
 +        org.bukkit.Location to = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(this.position(), this.level(), this.getYRot(), this.getXRot());
 +        org.bukkit.entity.Vehicle vehicle = (org.bukkit.entity.Vehicle) this.getBukkitEntity();
 +
-+        new org.bukkit.event.vehicle.VehicleUpdateEvent(vehicle).callEvent();
++        org.bukkit.event.vehicle.VehicleUpdateEvent.build(vehicle).callEvent(); // Florium - reuse event instances
 +
 +        if (!from.equals(to)) {
-+            new org.bukkit.event.vehicle.VehicleMoveEvent(vehicle, from, to).callEvent();
++            org.bukkit.event.vehicle.VehicleMoveEvent.build(vehicle, from, to).callEvent(); // Florium - reuse event instances
 +        }
 +        // CraftBukkit end
          this.updateFluidInteraction();
@@ -131,9 +131,9 @@
                  if (!this.hasPassenger(entity)) {
 +                    // Paper start - Collision Events
 +                    if (io.papermc.paper.event.entity.EntityCollideWithEntityEvent.getHandlerList().getRegisteredListeners().length != 0 &&
-+                            !new io.papermc.paper.event.entity.EntityCollideWithEntityEvent(this.getBukkitEntity(), entity.getBukkitEntity()).callEvent()) return;
++                            !io.papermc.paper.event.entity.EntityCollideWithEntityEvent.build(this.getBukkitEntity(), entity.getBukkitEntity()).callEvent()) return; // Florium - reuse event instances
 +
-+                    org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
++                    org.bukkit.event.vehicle.VehicleEntityCollisionEvent collisionEvent = org.bukkit.event.vehicle.VehicleEntityCollisionEvent.build( // Florium - reuse event instances
 +                        (org.bukkit.entity.Vehicle) this.getBukkitEntity(),
 +                        entity.getBukkitEntity()
 +                    );

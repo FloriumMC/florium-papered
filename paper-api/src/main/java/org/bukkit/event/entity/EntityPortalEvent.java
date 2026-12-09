@@ -18,7 +18,7 @@ public class EntityPortalEvent extends EntityTeleportEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final PortalType type;
+    private PortalType type;
     private int searchRadius = 128;
     private boolean canCreatePortal = true;
     private int creationRadius = 16;
@@ -165,5 +165,114 @@ public class EntityPortalEvent extends EntityTeleportEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityPortalEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityPortalEvent(@NotNull final Entity entity, @NotNull final Location from, @Nullable final Location to) {
+        this.type = null;
+        this.searchRadius = 128;
+        this.canCreatePortal = true;
+        this.creationRadius = 16;
+        this.floriumInit_org_bukkit_event_entity_EntityPortalEvent(entity, from, to, 128);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityPortalEvent build(@NotNull final Entity entity, @NotNull final Location from, @Nullable final Location to) {
+        EntityPortalEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityPortalEvent(entity, from, to);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityPortalEvent(entity, from, to);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityPortalEvent(@NotNull Entity entity, @NotNull Location from, @Nullable Location to, int searchRadius) {
+        this.type = null;
+        this.searchRadius = 128;
+        this.canCreatePortal = true;
+        this.creationRadius = 16;
+        super.floriumInit_org_bukkit_event_entity_EntityTeleportEvent(entity, from, to);
+        this.searchRadius = searchRadius;
+        this.type = PortalType.CUSTOM;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityPortalEvent build(@NotNull Entity entity, @NotNull Location from, @Nullable Location to, int searchRadius) {
+        EntityPortalEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityPortalEvent(entity, from, to, searchRadius);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityPortalEvent(entity, from, to, searchRadius);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityPortalEvent(@NotNull Entity entity, @NotNull Location from, @Nullable Location to, int searchRadius, boolean canCreatePortal, int creationRadius) {
+        this.type = null;
+        this.searchRadius = 128;
+        this.canCreatePortal = true;
+        this.creationRadius = 16;
+        this.floriumInit_org_bukkit_event_entity_EntityPortalEvent(entity, from, to, searchRadius, canCreatePortal, creationRadius, PortalType.CUSTOM);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityPortalEvent build(@NotNull Entity entity, @NotNull Location from, @Nullable Location to, int searchRadius, boolean canCreatePortal, int creationRadius) {
+        EntityPortalEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityPortalEvent(entity, from, to, searchRadius, canCreatePortal, creationRadius);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityPortalEvent(entity, from, to, searchRadius, canCreatePortal, creationRadius);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityPortalEvent(@NotNull Entity entity, @NotNull Location from, @Nullable Location to, int searchRadius, boolean canCreatePortal, int creationRadius, @NotNull final PortalType portalType) {
+        this.type = null;
+        this.searchRadius = 128;
+        this.canCreatePortal = true;
+        this.creationRadius = 16;
+        super.floriumInit_org_bukkit_event_entity_EntityTeleportEvent(entity, from, to);
+        this.type = portalType;
+        this.searchRadius = searchRadius;
+        this.canCreatePortal = canCreatePortal;
+        this.creationRadius = creationRadius;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityPortalEvent build(@NotNull Entity entity, @NotNull Location from, @Nullable Location to, int searchRadius, boolean canCreatePortal, int creationRadius, @NotNull final PortalType portalType) {
+        EntityPortalEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityPortalEvent(entity, from, to, searchRadius, canCreatePortal, creationRadius, portalType);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityPortalEvent(entity, from, to, searchRadius, canCreatePortal, creationRadius, portalType);
+        }
+        return floriumEvent;
     }
 }

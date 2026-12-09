@@ -68,4 +68,31 @@ public class VillagerAcquireTradeEvent extends EntityEvent implements Cancellabl
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<VillagerAcquireTradeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_VillagerAcquireTradeEvent(@NotNull AbstractVillager villager, @NotNull MerchantRecipe recipe) {
+        this.recipe = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(villager);
+        this.recipe = recipe;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static VillagerAcquireTradeEvent build(@NotNull AbstractVillager villager, @NotNull MerchantRecipe recipe) {
+        VillagerAcquireTradeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new VillagerAcquireTradeEvent(villager, recipe);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_VillagerAcquireTradeEvent(villager, recipe);
+        }
+        return floriumEvent;
+    }
 }

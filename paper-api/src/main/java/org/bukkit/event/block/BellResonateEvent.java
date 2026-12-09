@@ -15,7 +15,7 @@ public class BellResonateEvent extends BlockEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final List<LivingEntity> resonatedEntities;
+    private List<LivingEntity> resonatedEntities;
 
     @ApiStatus.Internal
     public BellResonateEvent(@NotNull Block bell, @NotNull List<LivingEntity> resonatedEntities) {
@@ -49,5 +49,31 @@ public class BellResonateEvent extends BlockEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BellResonateEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BellResonateEvent(@NotNull Block bell, @NotNull List<LivingEntity> resonatedEntities) {
+        this.resonatedEntities = null;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(bell);
+        this.resonatedEntities = resonatedEntities;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BellResonateEvent build(@NotNull Block bell, @NotNull List<LivingEntity> resonatedEntities) {
+        BellResonateEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BellResonateEvent(bell, resonatedEntities);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BellResonateEvent(bell, resonatedEntities);
+        }
+        return floriumEvent;
     }
 }

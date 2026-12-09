@@ -30,11 +30,11 @@
 +
 +                    boolean cancelled = false;
 +                    if (this.getBukkitEntity() instanceof org.bukkit.entity.Hanging hanging) {
-+                        final org.bukkit.event.hanging.HangingBreakEvent bukkitEvent = new org.bukkit.event.hanging.HangingBreakEvent(hanging, org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.valueOf(cause.name()));
++                        final org.bukkit.event.hanging.HangingBreakEvent bukkitEvent = org.bukkit.event.hanging.HangingBreakEvent.build(hanging, org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.valueOf(cause.name())); // Florium - reuse event instances
 +                        cancelled = !bukkitEvent.callEvent();
 +                    }
 +
-+                    final io.papermc.paper.event.entity.EntityBreakEvent event = new io.papermc.paper.event.entity.EntityBreakEvent(this.getBukkitEntity(), cause);
++                    final io.papermc.paper.event.entity.EntityBreakEvent event = io.papermc.paper.event.entity.EntityBreakEvent.build(this.getBukkitEntity(), cause); // Florium - reuse event instances
 +                    event.setCancelled(cancelled);
 +                    cancelled = !event.callEvent();
 +
@@ -57,18 +57,18 @@
 +            if (this.getBukkitEntity() instanceof org.bukkit.entity.Hanging hanging) {
 +                final org.bukkit.event.hanging.HangingBreakEvent bukkitEvent;
 +                if (damager != null) {
-+                    bukkitEvent = new org.bukkit.event.hanging.HangingBreakByEntityEvent(hanging, damager.getBukkitEntity(), craftDamageSource, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.ENTITY);
++                    bukkitEvent = org.bukkit.event.hanging.HangingBreakByEntityEvent.build(hanging, damager.getBukkitEntity(), craftDamageSource, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.ENTITY); // Florium - reuse event instances
 +                } else {
-+                    bukkitEvent = new org.bukkit.event.hanging.HangingBreakEvent(hanging, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.DEFAULT);
++                    bukkitEvent = org.bukkit.event.hanging.HangingBreakEvent.build(hanging, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.DEFAULT); // Florium - reuse event instances
 +                }
 +                cancelled = !bukkitEvent.callEvent();
 +            }
 +
 +            final io.papermc.paper.event.entity.EntityBreakEvent event;
 +            if (damager != null) {
-+                event = new io.papermc.paper.event.entity.EntityBreakByEntityEvent(this.getBukkitEntity(), damager.getBukkitEntity(), craftDamageSource, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.EXPLOSION : io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.ENTITY);
++                event = io.papermc.paper.event.entity.EntityBreakByEntityEvent.build(this.getBukkitEntity(), damager.getBukkitEntity(), craftDamageSource, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.EXPLOSION : io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.ENTITY); // Florium - reuse event instances
 +            } else {
-+                event = new io.papermc.paper.event.entity.EntityBreakEvent(this.getBukkitEntity(), source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.EXPLOSION : io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.DEFAULT);
++                event = io.papermc.paper.event.entity.EntityBreakEvent.build(this.getBukkitEntity(), source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.EXPLOSION : io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.DEFAULT); // Florium - reuse event instances
 +            }
 +            event.setCancelled(cancelled);
 +            cancelled = !event.callEvent();
@@ -99,7 +99,7 @@
 +            // CraftBukkit start - fire break events
 +            // TODO - Does this need its own cause? Seems to only be triggered by pistons
 +            if (this.getBukkitEntity() instanceof org.bukkit.entity.Hanging hanging) {
-+                org.bukkit.event.hanging.HangingBreakEvent event = new org.bukkit.event.hanging.HangingBreakEvent(hanging, org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.PHYSICS);
++                org.bukkit.event.hanging.HangingBreakEvent event = org.bukkit.event.hanging.HangingBreakEvent.build(hanging, org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.PHYSICS); // Florium - reuse event instances
 +                this.level().getCraftServer().getPluginManager().callEvent(event);
 +
 +                if (this.isRemoved() || event.isCancelled()) {

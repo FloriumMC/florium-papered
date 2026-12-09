@@ -26,9 +26,8 @@ public class BrewingStartEvent extends InventoryBlockStartEvent {
      * Gets the total brew time associated with this event.
      *
      * @return the total brew time
-     * @deprecated use {@link #getBrewingTime()} instead
+     * @apiNote use {@link #getBrewingTime()} instead
      */
-    @Deprecated(since = "1.21", forRemoval = true) // Paper
     public int getTotalBrewTime() {
         return this.brewingTime;
     }
@@ -37,9 +36,8 @@ public class BrewingStartEvent extends InventoryBlockStartEvent {
      * Sets the total brew time for this event.
      *
      * @param brewTime the new total brew time
-     * @deprecated use {@link #setBrewingTime(int)} instead
+     * @apiNote use {@link #setBrewingTime(int)} instead
      */
-    @Deprecated(since = "1.21", forRemoval = true) // Paper
     public void setTotalBrewTime(int brewTime) {
         this.setBrewingTime(brewTime);
     }
@@ -86,5 +84,33 @@ public class BrewingStartEvent extends InventoryBlockStartEvent {
     public void setBrewingTime(@Range(from = 0, to = Integer.MAX_VALUE) int brewTime) {
         Preconditions.checkArgument(brewTime >= 0, "brewTime must be non-negative");
         this.brewingTime = brewTime;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BrewingStartEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BrewingStartEvent(@NotNull final Block brewingStand, @NotNull ItemStack source, int brewingTime) {
+        this.brewingTime = 0;
+        this.recipeBrewTime = 0;
+        super.floriumInit_org_bukkit_event_block_InventoryBlockStartEvent(brewingStand, source);
+        this.brewingTime = brewingTime;
+        this.recipeBrewTime = brewingTime;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BrewingStartEvent build(@NotNull final Block brewingStand, @NotNull ItemStack source, int brewingTime) {
+        BrewingStartEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BrewingStartEvent(brewingStand, source, brewingTime);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BrewingStartEvent(brewingStand, source, brewingTime);
+        }
+        return floriumEvent;
     }
 }

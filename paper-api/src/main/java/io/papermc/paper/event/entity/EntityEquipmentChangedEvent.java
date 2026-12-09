@@ -32,7 +32,7 @@ public class EntityEquipmentChangedEvent extends EntityEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Map<EquipmentSlot, EquipmentChange> equipmentChanges;
+    private Map<EquipmentSlot, EquipmentChange> equipmentChanges;
 
     @ApiStatus.Internal
     public EntityEquipmentChangedEvent(final LivingEntity entity, final Map<EquipmentSlot, EquipmentChange> equipmentChanges) {
@@ -85,5 +85,32 @@ public class EntityEquipmentChangedEvent extends EntityEvent {
          */
         @Contract(pure = true, value = "-> new")
         ItemStack newItem();
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityEquipmentChangedEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_entity_EntityEquipmentChangedEvent(final LivingEntity entity, final Map<EquipmentSlot, EquipmentChange> equipmentChanges) {
+        this.equipmentChanges = null;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+
+        this.equipmentChanges = equipmentChanges;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityEquipmentChangedEvent build(final LivingEntity entity, final Map<EquipmentSlot, EquipmentChange> equipmentChanges) {
+        EntityEquipmentChangedEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityEquipmentChangedEvent(entity, equipmentChanges);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_entity_EntityEquipmentChangedEvent(entity, equipmentChanges);
+        }
+        return floriumEvent;
     }
 }

@@ -11,11 +11,10 @@ import org.jetbrains.annotations.NotNull;
  */
 public class VehicleBlockCollisionEvent extends VehicleCollisionEvent {
 
-    private final Block block;
-    private final Vector velocity;
+    private Block block;
+    private Vector velocity;
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public VehicleBlockCollisionEvent(@NotNull final Vehicle vehicle, @NotNull final Block block) {
         this(vehicle, block, vehicle.getVelocity());
     }
@@ -45,5 +44,56 @@ public class VehicleBlockCollisionEvent extends VehicleCollisionEvent {
     @NotNull
     public Vector getVelocity() {
         return this.velocity.clone();
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<VehicleBlockCollisionEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_vehicle_VehicleBlockCollisionEvent(@NotNull final Vehicle vehicle, @NotNull final Block block) {
+        this.block = null;
+        this.velocity = null;
+        this.floriumInit_org_bukkit_event_vehicle_VehicleBlockCollisionEvent(vehicle, block, vehicle.getVelocity());
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static VehicleBlockCollisionEvent build(@NotNull final Vehicle vehicle, @NotNull final Block block) {
+        VehicleBlockCollisionEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new VehicleBlockCollisionEvent(vehicle, block);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_vehicle_VehicleBlockCollisionEvent(vehicle, block);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_vehicle_VehicleBlockCollisionEvent(@NotNull final Vehicle vehicle, @NotNull final Block block, @NotNull final Vector velocity) {
+        this.block = null;
+        this.velocity = null;
+        super.floriumInit_org_bukkit_event_vehicle_VehicleCollisionEvent(vehicle);
+        this.block = block;
+        this.velocity = velocity;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static VehicleBlockCollisionEvent build(@NotNull final Vehicle vehicle, @NotNull final Block block, @NotNull final Vector velocity) {
+        VehicleBlockCollisionEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new VehicleBlockCollisionEvent(vehicle, block, velocity);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_vehicle_VehicleBlockCollisionEvent(vehicle, block, velocity);
+        }
+        return floriumEvent;
     }
 }

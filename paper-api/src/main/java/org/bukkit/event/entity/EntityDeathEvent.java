@@ -17,8 +17,8 @@ public class EntityDeathEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final DamageSource damageSource;
-    private final List<ItemStack> drops;
+    private DamageSource damageSource;
+    private List<ItemStack> drops;
     private int dropExp = 0;
 
     private double reviveHealth = 0;
@@ -229,5 +229,73 @@ public class EntityDeathEvent extends EntityEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityDeathEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityDeathEvent(@NotNull final LivingEntity livingEntity, @NotNull DamageSource damageSource, @NotNull final List<ItemStack> drops) {
+        this.damageSource = null;
+        this.drops = null;
+        this.dropExp = 0;
+        this.reviveHealth = 0;
+        this.shouldPlayDeathSound = false;
+        this.deathSound = null;
+        this.deathSoundCategory = null;
+        this.deathSoundVolume = 0;
+        this.deathSoundPitch = 0;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_EntityDeathEvent(livingEntity, damageSource, drops, 0);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityDeathEvent build(@NotNull final LivingEntity livingEntity, @NotNull DamageSource damageSource, @NotNull final List<ItemStack> drops) {
+        EntityDeathEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityDeathEvent(livingEntity, damageSource, drops);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityDeathEvent(livingEntity, damageSource, drops);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityDeathEvent(@NotNull final LivingEntity livingEntity, @NotNull DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp) {
+        this.damageSource = null;
+        this.drops = null;
+        this.dropExp = 0;
+        this.reviveHealth = 0;
+        this.shouldPlayDeathSound = false;
+        this.deathSound = null;
+        this.deathSoundCategory = null;
+        this.deathSoundVolume = 0;
+        this.deathSoundPitch = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(livingEntity);
+        this.damageSource = damageSource;
+        this.drops = drops;
+        this.dropExp = droppedExp;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityDeathEvent build(@NotNull final LivingEntity livingEntity, @NotNull DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp) {
+        EntityDeathEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityDeathEvent(livingEntity, damageSource, drops, droppedExp);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityDeathEvent(livingEntity, damageSource, drops, droppedExp);
+        }
+        return floriumEvent;
     }
 }

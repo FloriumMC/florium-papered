@@ -441,7 +441,7 @@
          if (result && this.isLeashed()) {
 -            this.dropLeash();
 +            // Paper start - Expand EntityUnleashEvent
-+            EntityUnleashEvent event = new EntityUnleashEvent(this.getBukkitEntity(), EntityUnleashEvent.UnleashReason.UNKNOWN, true);
++            EntityUnleashEvent event = EntityUnleashEvent.build(this.getBukkitEntity(), EntityUnleashEvent.UnleashReason.UNKNOWN, true); // Florium - reuse event instances
 +            if (!event.callEvent()) {
 +                return result;
 +            }

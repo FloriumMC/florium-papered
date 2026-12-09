@@ -17,7 +17,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public class EntityBlockFormEvent extends BlockFormEvent {
 
-    private final Entity entity;
+    private Entity entity;
 
     @ApiStatus.Internal
     public EntityBlockFormEvent(@NotNull final Entity entity, @NotNull final Block block, @NotNull final BlockState blockstate) {
@@ -34,5 +34,32 @@ public class EntityBlockFormEvent extends BlockFormEvent {
     @NotNull
     public Entity getEntity() {
         return this.entity;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityBlockFormEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_EntityBlockFormEvent(@NotNull final Entity entity, @NotNull final Block block, @NotNull final BlockState blockstate) {
+        this.entity = null;
+        super.floriumInit_org_bukkit_event_block_BlockFormEvent(block, blockstate);
+
+        this.entity = entity;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityBlockFormEvent build(@NotNull final Entity entity, @NotNull final Block block, @NotNull final BlockState blockstate) {
+        EntityBlockFormEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityBlockFormEvent(entity, block, blockstate);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_EntityBlockFormEvent(entity, block, blockstate);
+        }
+        return floriumEvent;
     }
 }

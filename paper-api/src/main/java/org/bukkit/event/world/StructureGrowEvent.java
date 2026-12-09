@@ -19,11 +19,11 @@ public class StructureGrowEvent extends WorldEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Location location;
-    private final TreeType species;
-    private final boolean bonemeal;
-    private final Player player;
-    private final List<BlockState> blocks;
+    private Location location;
+    private TreeType species;
+    private boolean bonemeal;
+    private Player player;
+    private List<BlockState> blocks;
 
     private boolean cancelled;
 
@@ -107,5 +107,40 @@ public class StructureGrowEvent extends WorldEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<StructureGrowEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_world_StructureGrowEvent(@NotNull final Location location, @NotNull final TreeType species, final boolean bonemeal, @Nullable final Player player, @NotNull final List<BlockState> blocks) {
+        this.location = null;
+        this.species = null;
+        this.bonemeal = false;
+        this.player = null;
+        this.blocks = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_world_WorldEvent(location.getWorld());
+        this.location = location;
+        this.species = species;
+        this.bonemeal = bonemeal;
+        this.player = player;
+        this.blocks = blocks;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static StructureGrowEvent build(@NotNull final Location location, @NotNull final TreeType species, final boolean bonemeal, @Nullable final Player player, @NotNull final List<BlockState> blocks) {
+        StructureGrowEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new StructureGrowEvent(location, species, bonemeal, player, blocks);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_world_StructureGrowEvent(location, species, bonemeal, player, blocks);
+        }
+        return floriumEvent;
     }
 }

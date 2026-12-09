@@ -20,7 +20,7 @@ public class PlayerInteractEntityEvent extends PlayerEvent implements Cancellabl
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
     protected Entity clickedEntity;
-    private final EquipmentSlot hand;
+    private EquipmentSlot hand;
 
     private boolean cancelled;
 
@@ -75,5 +75,58 @@ public class PlayerInteractEntityEvent extends PlayerEvent implements Cancellabl
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerInteractEntityEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerInteractEntityEvent(@NotNull final Player player, @NotNull final Entity clickedEntity) {
+        this.clickedEntity = null;
+        this.hand = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_player_PlayerInteractEntityEvent(player, clickedEntity, EquipmentSlot.HAND);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerInteractEntityEvent build(@NotNull final Player player, @NotNull final Entity clickedEntity) {
+        PlayerInteractEntityEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerInteractEntityEvent(player, clickedEntity);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerInteractEntityEvent(player, clickedEntity);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerInteractEntityEvent(@NotNull final Player player, @NotNull final Entity clickedEntity, @NotNull final EquipmentSlot hand) {
+        this.clickedEntity = null;
+        this.hand = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.clickedEntity = clickedEntity;
+        this.hand = hand;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerInteractEntityEvent build(@NotNull final Player player, @NotNull final Entity clickedEntity, @NotNull final EquipmentSlot hand) {
+        PlayerInteractEntityEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerInteractEntityEvent(player, clickedEntity, hand);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerInteractEntityEvent(player, clickedEntity, hand);
+        }
+        return floriumEvent;
     }
 }

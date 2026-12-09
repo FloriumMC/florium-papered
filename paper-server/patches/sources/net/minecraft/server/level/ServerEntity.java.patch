@@ -76,7 +76,7 @@
 +                org.bukkit.entity.Player player = (org.bukkit.entity.Player) this.entity.getBukkitEntity();
 +                org.bukkit.util.Vector velocity = player.getVelocity();
 +
-+                org.bukkit.event.player.PlayerVelocityEvent event = new org.bukkit.event.player.PlayerVelocityEvent(player, velocity.clone());
++                org.bukkit.event.player.PlayerVelocityEvent event = org.bukkit.event.player.PlayerVelocityEvent.build(player, velocity.clone()); // Florium - reuse event instances
 +                if (!event.callEvent()) {
 +                    cancelled = true;
 +                } else if (!velocity.equals(event.getVelocity())) {

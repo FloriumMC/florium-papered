@@ -34,7 +34,7 @@
              if (entity.getBoundingBox().minY < this.getBoundingBox().maxY) {
 +                // CraftBukkit start
 +                if (!this.isPassengerOfSameVehicle(entity)) {
-+                    org.bukkit.event.vehicle.VehicleEntityCollisionEvent event = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
++                    org.bukkit.event.vehicle.VehicleEntityCollisionEvent event = org.bukkit.event.vehicle.VehicleEntityCollisionEvent.build( // Florium - reuse event instances
 +                        (org.bukkit.entity.Vehicle) this.getBukkitEntity(),
 +                        entity.getBukkitEntity()
 +                    );
@@ -46,7 +46,7 @@
          } else if (entity.getBoundingBox().minY <= this.getBoundingBox().minY) {
 +            // CraftBukkit start
 +            if (!this.isPassengerOfSameVehicle(entity)) {
-+                org.bukkit.event.vehicle.VehicleEntityCollisionEvent event = new org.bukkit.event.vehicle.VehicleEntityCollisionEvent(
++                org.bukkit.event.vehicle.VehicleEntityCollisionEvent event = org.bukkit.event.vehicle.VehicleEntityCollisionEvent.build( // Florium - reuse event instances
 +                    (org.bukkit.entity.Vehicle) this.getBukkitEntity(),
 +                    entity.getBukkitEntity()
 +                );
@@ -64,10 +64,10 @@
 +        org.bukkit.Location to = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(this.position(), this.level(), this.getYRot(), this.getXRot());
 +        org.bukkit.entity.Vehicle vehicle = (org.bukkit.entity.Vehicle) this.getBukkitEntity();
 +
-+        new org.bukkit.event.vehicle.VehicleUpdateEvent(vehicle).callEvent();
++        org.bukkit.event.vehicle.VehicleUpdateEvent.build(vehicle).callEvent(); // Florium - reuse event instances
 +
 +        if (this.lastLocation != null && !this.lastLocation.equals(to)) {
-+            org.bukkit.event.vehicle.VehicleMoveEvent event = new org.bukkit.event.vehicle.VehicleMoveEvent(vehicle, this.lastLocation, to);
++            org.bukkit.event.vehicle.VehicleMoveEvent event = org.bukkit.event.vehicle.VehicleMoveEvent.build(vehicle, this.lastLocation, to); // Florium - reuse event instances
 +            event.callEvent();
 +        }
 +        this.lastLocation = vehicle.getLocation();
@@ -93,7 +93,7 @@
          if (!this.level().isClientSide() && reason.shouldDestroy() && this.isLeashed()) {
 -            this.dropLeash();
 +            // Paper start - Fire EntityUnleashEvent on boat destruction
-+            final org.bukkit.event.entity.EntityUnleashEvent event = new org.bukkit.event.entity.EntityUnleashEvent(this.getBukkitEntity(), org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.LEASHED_GONE, true);
++            final org.bukkit.event.entity.EntityUnleashEvent event = org.bukkit.event.entity.EntityUnleashEvent.build(this.getBukkitEntity(), org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.LEASHED_GONE, true); // Florium - reuse event instances
 +            event.callEvent();
 +            if (event.isDropLeash()) {
 +                this.dropLeash();

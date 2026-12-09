@@ -18,7 +18,7 @@ public class WitchThrowPotionEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final LivingEntity target;
+    private LivingEntity target;
     private @Nullable ItemStack potion;
     private boolean cancelled;
 
@@ -77,5 +77,34 @@ public class WitchThrowPotionEvent extends EntityEvent implements Cancellable {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<WitchThrowPotionEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_entity_WitchThrowPotionEvent(final Witch witch, final LivingEntity target, @Nullable final ItemStack potion) {
+        this.target = null;
+        this.potion = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(witch);
+        this.target = target;
+        this.potion = potion;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static WitchThrowPotionEvent build(final Witch witch, final LivingEntity target, @Nullable final ItemStack potion) {
+        WitchThrowPotionEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new WitchThrowPotionEvent(witch, target, potion);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_entity_WitchThrowPotionEvent(witch, target, potion);
+        }
+        return floriumEvent;
     }
 }

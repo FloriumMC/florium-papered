@@ -13,7 +13,7 @@ public class ChunkLoadEvent extends ChunkEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final boolean newChunk;
+    private boolean newChunk;
 
     @ApiStatus.Internal
     public ChunkLoadEvent(@NotNull final Chunk chunk, final boolean newChunk) {
@@ -42,5 +42,31 @@ public class ChunkLoadEvent extends ChunkEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<ChunkLoadEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_world_ChunkLoadEvent(@NotNull final Chunk chunk, final boolean newChunk) {
+        this.newChunk = false;
+        super.floriumInit_org_bukkit_event_world_ChunkEvent(chunk);
+        this.newChunk = newChunk;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ChunkLoadEvent build(@NotNull final Chunk chunk, final boolean newChunk) {
+        ChunkLoadEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ChunkLoadEvent(chunk, newChunk);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_world_ChunkLoadEvent(chunk, newChunk);
+        }
+        return floriumEvent;
     }
 }

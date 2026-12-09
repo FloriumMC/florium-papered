@@ -41,4 +41,28 @@ public final class AsyncChatEvent extends AbstractChatEvent {
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<AsyncChatEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_AsyncChatEvent(final boolean async, final Player player, final Set<Audience> viewers, final ChatRenderer renderer, final Component message, final Component originalMessage, final SignedMessage signedMessage) {
+        super.floriumInit_io_papermc_paper_event_player_AbstractChatEvent(async, player, viewers, renderer, message, originalMessage, signedMessage);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AsyncChatEvent build(final boolean async, final Player player, final Set<Audience> viewers, final ChatRenderer renderer, final Component message, final Component originalMessage, final SignedMessage signedMessage) {
+        AsyncChatEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AsyncChatEvent(async, player, viewers, renderer, message, originalMessage, signedMessage);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_AsyncChatEvent(async, player, viewers, renderer, message, originalMessage, signedMessage);
+        }
+        return floriumEvent;
+    }
 }

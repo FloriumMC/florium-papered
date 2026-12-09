@@ -140,7 +140,7 @@
 +        // Paper start - PreCreatureSpawnEvent
          EntityType<?> type = currentSpawnData.type();
 -        return type.getCategory() != MobCategory.MISC
-+        com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent event = new com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent(
++        com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent event = com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent.build( // Florium - reuse event instances
 +                org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level),
 +                org.bukkit.craftbukkit.entity.CraftEntityType.minecraftToBukkit(type), org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL
 +        );

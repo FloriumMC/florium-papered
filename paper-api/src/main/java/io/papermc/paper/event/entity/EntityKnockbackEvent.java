@@ -19,7 +19,7 @@ public class EntityKnockbackEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Cause cause;
+    private Cause cause;
     protected Vector knockback;
     private boolean cancelled;
 
@@ -114,5 +114,34 @@ public class EntityKnockbackEvent extends EntityEvent implements Cancellable {
          * Knockback with an unknown cause.
          */
         UNKNOWN
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityKnockbackEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_entity_EntityKnockbackEvent(final Entity entity, final EntityKnockbackEvent.Cause cause, final Vector knockback) {
+        this.cause = null;
+        this.knockback = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        this.cause = cause;
+        this.knockback = knockback;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityKnockbackEvent build(final Entity entity, final EntityKnockbackEvent.Cause cause, final Vector knockback) {
+        EntityKnockbackEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityKnockbackEvent(entity, cause, knockback);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_entity_EntityKnockbackEvent(entity, cause, knockback);
+        }
+        return floriumEvent;
     }
 }

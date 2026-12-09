@@ -18,8 +18,8 @@ public class PlayerItemFrameChangeEvent extends PlayerEvent implements Cancellab
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final ItemFrame itemFrame;
-    private final ItemFrameChangeAction action;
+    private ItemFrame itemFrame;
+    private ItemFrameChangeAction action;
     private ItemStack itemStack;
 
     private boolean cancelled;
@@ -95,5 +95,36 @@ public class PlayerItemFrameChangeEvent extends PlayerEvent implements Cancellab
         PLACE,
         REMOVE,
         ROTATE
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerItemFrameChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerItemFrameChangeEvent(final Player player, final ItemFrame itemFrame, final ItemStack itemStack, final ItemFrameChangeAction action) {
+        this.itemFrame = null;
+        this.action = null;
+        this.itemStack = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.itemFrame = itemFrame;
+        this.itemStack = itemStack;
+        this.action = action;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerItemFrameChangeEvent build(final Player player, final ItemFrame itemFrame, final ItemStack itemStack, final ItemFrameChangeAction action) {
+        PlayerItemFrameChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerItemFrameChangeEvent(player, itemFrame, itemStack, action);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PlayerItemFrameChangeEvent(player, itemFrame, itemStack, action);
+        }
+        return floriumEvent;
     }
 }

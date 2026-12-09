@@ -24,7 +24,7 @@
                  }
              );
 +            // Paper start - Add PlayerShearBlockEvent
-+            io.papermc.paper.event.block.PlayerShearBlockEvent event = new io.papermc.paper.event.block.PlayerShearBlockEvent(
++            io.papermc.paper.event.block.PlayerShearBlockEvent event = io.papermc.paper.event.block.PlayerShearBlockEvent.build( // Florium - reuse event instances
 +                (org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemStack), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), drops);
 +            if (!event.callEvent()) {
 +                return InteractionResult.PASS;

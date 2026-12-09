@@ -19,8 +19,8 @@ public class WorldGameRuleChangeEvent extends WorldEvent implements Cancellable 
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final @Nullable CommandSender commandSender;
-    protected final GameRule<?> gameRule;
+    private @Nullable CommandSender commandSender;
+    protected GameRule<?> gameRule;
     private String value;
     private boolean cancelled;
 
@@ -85,5 +85,36 @@ public class WorldGameRuleChangeEvent extends WorldEvent implements Cancellable 
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<WorldGameRuleChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_world_WorldGameRuleChangeEvent(final World world, @Nullable final CommandSender commandSender, final GameRule<?> gameRule, final String value) {
+        this.commandSender = null;
+        this.gameRule = null;
+        this.value = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_world_WorldEvent(world);
+        this.commandSender = commandSender;
+        this.gameRule = gameRule;
+        this.value = value;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static WorldGameRuleChangeEvent build(final World world, @Nullable final CommandSender commandSender, final GameRule<?> gameRule, final String value) {
+        WorldGameRuleChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new WorldGameRuleChangeEvent(world, commandSender, gameRule, value);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_world_WorldGameRuleChangeEvent(world, commandSender, gameRule, value);
+        }
+        return floriumEvent;
     }
 }

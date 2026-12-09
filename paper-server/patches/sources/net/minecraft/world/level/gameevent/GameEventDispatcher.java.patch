@@ -5,7 +5,7 @@
          int radius = gameEvent.value().notificationRadius();
          BlockPos center = BlockPos.containing(position);
 +        // CraftBukkit start
-+        org.bukkit.event.world.GenericGameEvent apiEvent = new org.bukkit.event.world.GenericGameEvent(
++        org.bukkit.event.world.GenericGameEvent apiEvent = org.bukkit.event.world.GenericGameEvent.build( // Florium - reuse event instances
 +            org.bukkit.craftbukkit.CraftGameEvent.minecraftHolderToBukkit(gameEvent), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(center, this.level),
 +            (context.sourceEntity() == null) ? null : context.sourceEntity().getBukkitEntity(), radius, !org.bukkit.Bukkit.isPrimaryThread());
 +        if (!apiEvent.callEvent()) {

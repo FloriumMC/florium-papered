@@ -18,8 +18,8 @@ public class BlockShearEntityEvent extends BlockEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Entity sheared;
-    private final ItemStack tool;
+    private Entity sheared;
+    private ItemStack tool;
     private List<ItemStack> drops;
 
     private boolean cancelled;
@@ -90,5 +90,36 @@ public class BlockShearEntityEvent extends BlockEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BlockShearEntityEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockShearEntityEvent(@NotNull Block dispenser, @NotNull Entity sheared, @NotNull ItemStack tool, @NotNull final List<ItemStack> drops) {
+        this.sheared = null;
+        this.tool = null;
+        this.drops = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(dispenser);
+        this.sheared = sheared;
+        this.tool = tool;
+        this.drops = drops;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockShearEntityEvent build(@NotNull Block dispenser, @NotNull Entity sheared, @NotNull ItemStack tool, @NotNull final List<ItemStack> drops) {
+        BlockShearEntityEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockShearEntityEvent(dispenser, sheared, tool, drops);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockShearEntityEvent(dispenser, sheared, tool, drops);
+        }
+        return floriumEvent;
     }
 }

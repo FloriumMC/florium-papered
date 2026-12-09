@@ -19,12 +19,11 @@ public class PlayerKickEvent extends PlayerEvent implements Cancellable {
 
     private Component kickReason;
     private @Nullable Component leaveMessage;
-    private final Cause cause;
+    private Cause cause;
 
     private boolean cancelled;
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public PlayerKickEvent(final Player playerKicked, final String kickReason, final String leaveMessage) {
         super(playerKicked);
         this.kickReason = LegacyComponentSerializer.legacySection().deserialize(kickReason);
@@ -33,7 +32,6 @@ public class PlayerKickEvent extends PlayerEvent implements Cancellable {
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public PlayerKickEvent(final Player playerKicked, final Component kickReason, final Component leaveMessage) {
         super(playerKicked);
         this.kickReason = kickReason;
@@ -71,9 +69,8 @@ public class PlayerKickEvent extends PlayerEvent implements Cancellable {
      * Gets the reason why the player is getting kicked
      *
      * @return string kick reason
-     * @deprecated in favour of {@link #reason()}
+     * @apiNote in favour of {@link #reason()}
      */
-    @Deprecated
     public String getReason() {
         return LegacyComponentSerializer.legacySection().serialize(this.kickReason);
     }
@@ -82,9 +79,8 @@ public class PlayerKickEvent extends PlayerEvent implements Cancellable {
      * Sets the reason why the player is getting kicked
      *
      * @param kickReason kick reason
-     * @deprecated in favour of {@link #reason(Component)}
+     * @apiNote in favour of {@link #reason(Component)}
      */
-    @Deprecated
     public void setReason(String kickReason) {
         this.kickReason = LegacyComponentSerializer.legacySection().deserialize(kickReason);
     }
@@ -111,9 +107,8 @@ public class PlayerKickEvent extends PlayerEvent implements Cancellable {
      * Gets the leave message send to all online players
      *
      * @return string kick reason
-     * @deprecated in favour of {@link #leaveMessage()}
+     * @apiNote in favour of {@link #leaveMessage()}
      */
-    @Deprecated
     public @Nullable String getLeaveMessage() {
         return LegacyComponentSerializer.legacySection().serializeOrNull(this.leaveMessage);
     }
@@ -122,9 +117,8 @@ public class PlayerKickEvent extends PlayerEvent implements Cancellable {
      * Sets the leave message send to all online players
      *
      * @param leaveMessage leave message. If {@code null}, no message will be sent
-     * @deprecated in favour of {@link #leaveMessage(Component)}
+     * @apiNote in favour of {@link #leaveMessage(Component)}
      */
-    @Deprecated
     public void setLeaveMessage(@Nullable String leaveMessage) {
         this.leaveMessage = LegacyComponentSerializer.legacySection().deserializeOrNull(leaveMessage);
     }
@@ -193,9 +187,95 @@ public class PlayerKickEvent extends PlayerEvent implements Cancellable {
         UNKNOWN;
 
         /**
-         * @deprecated use {@link #KICKED}, kicks can also occur through the server management protocol.
+         * @apiNote use {@link #KICKED}, kicks can also occur through the server management protocol.
          */
-        @Deprecated(since = "26.2")
         public static final Cause KICK_COMMAND = KICKED;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerKickEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerKickEvent(final Player playerKicked, final String kickReason, final String leaveMessage) {
+        this.kickReason = null;
+        this.leaveMessage = null;
+        this.cause = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(playerKicked);
+        this.kickReason = LegacyComponentSerializer.legacySection().deserialize(kickReason);
+        this.leaveMessage = LegacyComponentSerializer.legacySection().deserialize(leaveMessage);
+        this.cause = Cause.UNKNOWN;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerKickEvent build(final Player playerKicked, final String kickReason, final String leaveMessage) {
+        PlayerKickEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerKickEvent(playerKicked, kickReason, leaveMessage);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerKickEvent(playerKicked, kickReason, leaveMessage);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerKickEvent(final Player playerKicked, final Component kickReason, final Component leaveMessage) {
+        this.kickReason = null;
+        this.leaveMessage = null;
+        this.cause = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(playerKicked);
+        this.kickReason = kickReason;
+        this.leaveMessage = leaveMessage;
+        this.cause = Cause.UNKNOWN;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerKickEvent build(final Player playerKicked, final Component kickReason, final Component leaveMessage) {
+        PlayerKickEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerKickEvent(playerKicked, kickReason, leaveMessage);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerKickEvent(playerKicked, kickReason, leaveMessage);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerKickEvent(final Player playerKicked, final Component kickReason, final Component leaveMessage, final Cause cause) {
+        this.kickReason = null;
+        this.leaveMessage = null;
+        this.cause = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(playerKicked);
+        this.kickReason = kickReason;
+        this.leaveMessage = leaveMessage;
+        this.cause = cause;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerKickEvent build(final Player playerKicked, final Component kickReason, final Component leaveMessage, final Cause cause) {
+        PlayerKickEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerKickEvent(playerKicked, kickReason, leaveMessage, cause);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerKickEvent(playerKicked, kickReason, leaveMessage, cause);
+        }
+        return floriumEvent;
     }
 }

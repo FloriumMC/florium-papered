@@ -23,7 +23,7 @@ public class BlockDestroyEvent extends BlockExpEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final BlockData newState;
+    private BlockData newState;
     private boolean willDrop;
     private boolean playEffect = true;
     private BlockData effectBlock;
@@ -116,5 +116,37 @@ public class BlockDestroyEvent extends BlockExpEvent implements Cancellable {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BlockDestroyEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_block_BlockDestroyEvent(final Block block, final BlockData newState, final BlockData effectBlock, final int xp, final boolean willDrop) {
+        this.newState = null;
+        this.willDrop = false;
+        this.playEffect = true;
+        this.effectBlock = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockExpEvent(block, xp);
+        this.newState = newState;
+        this.effectBlock = effectBlock;
+        this.willDrop = willDrop;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockDestroyEvent build(final Block block, final BlockData newState, final BlockData effectBlock, final int xp, final boolean willDrop) {
+        BlockDestroyEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockDestroyEvent(block, newState, effectBlock, xp, willDrop);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_block_BlockDestroyEvent(block, newState, effectBlock, xp, willDrop);
+        }
+        return floriumEvent;
     }
 }

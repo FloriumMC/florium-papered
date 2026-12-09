@@ -22,8 +22,8 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public class WaterBottleSplashEvent extends PotionSplashEvent {
 
-    private final Set<LivingEntity> rehydrate;
-    private final Set<LivingEntity> extinguish;
+    private Set<LivingEntity> rehydrate;
+    private Set<LivingEntity> extinguish;
 
     @ApiStatus.Internal
     public WaterBottleSplashEvent(
@@ -100,9 +100,8 @@ public class WaterBottleSplashEvent extends PotionSplashEvent {
 
     /**
      * @return a confusing collection, don't use it
-     * @deprecated Use {@link #getToDamage()}
+     * @apiNote Use {@link #getToDamage()}
      */
-    @Deprecated(since = "1.19.3")
     @Override
     public Collection<LivingEntity> getAffectedEntities() {
         return super.getAffectedEntities();
@@ -112,9 +111,8 @@ public class WaterBottleSplashEvent extends PotionSplashEvent {
      * Doesn't make sense for this event as intensity doesn't vary.
      *
      * @return a confusing value
-     * @deprecated check if {@link #getToDamage()} contains an entity
+     * @apiNote check if {@link #getToDamage()} contains an entity
      */
-    @Deprecated(since = "1.19.3")
     @Override
     public double getIntensity(final LivingEntity entity) {
         return super.getIntensity(entity);
@@ -123,13 +121,40 @@ public class WaterBottleSplashEvent extends PotionSplashEvent {
     /**
      * Doesn't make sense for this event as intensity doesn't vary.
      *
-     * @deprecated use {@link #damageAsWaterSensitive(LivingEntity)}
+     * @apiNote use {@link #damageAsWaterSensitive(LivingEntity)}
      * or {@link #doNotDamageAsWaterSensitive(LivingEntity)} to change which entities are
      * damaged
      */
-    @Deprecated(since = "1.19.3")
     @Override
     public void setIntensity(final LivingEntity entity, final double intensity) {
         super.setIntensity(entity, intensity);
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<WaterBottleSplashEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_entity_WaterBottleSplashEvent(final ThrownPotion potion, @Nullable final Entity hitEntity, @Nullable final Block hitBlock, @Nullable final BlockFace hitFace, final Map<LivingEntity, Double> affectedEntities, final Set<LivingEntity> rehydrate, final Set<LivingEntity> extinguish) {
+        this.rehydrate = null;
+        this.extinguish = null;
+        super.floriumInit_org_bukkit_event_entity_PotionSplashEvent(potion, hitEntity, hitBlock, hitFace, affectedEntities);
+        this.rehydrate = rehydrate;
+        this.extinguish = extinguish;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static WaterBottleSplashEvent build(final ThrownPotion potion, @Nullable final Entity hitEntity, @Nullable final Block hitBlock, @Nullable final BlockFace hitFace, final Map<LivingEntity, Double> affectedEntities, final Set<LivingEntity> rehydrate, final Set<LivingEntity> extinguish) {
+        WaterBottleSplashEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new WaterBottleSplashEvent(potion, hitEntity, hitBlock, hitFace, affectedEntities, rehydrate, extinguish);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_entity_WaterBottleSplashEvent(potion, hitEntity, hitBlock, hitFace, affectedEntities, rehydrate, extinguish);
+        }
+        return floriumEvent;
     }
 }

@@ -71,7 +71,7 @@
                          if (!isLit) {
                              int newLitTime = entity.getBurnDuration(level, fuel);
 +                            // CraftBukkit start
-+                            org.bukkit.event.inventory.FurnaceBurnEvent burnEvent = new org.bukkit.event.inventory.FurnaceBurnEvent(
++                            org.bukkit.event.inventory.FurnaceBurnEvent burnEvent = org.bukkit.event.inventory.FurnaceBurnEvent.build( // Florium - reuse event instances
 +                                org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
 +                                org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(fuel),
 +                                newLitTime
@@ -99,7 +99,7 @@
                          if (isLit) {
 +                            // CraftBukkit start
 +                            if (entity.cookingTimer == 0) {
-+                                org.bukkit.event.inventory.FurnaceStartSmeltEvent smeltEvent = new org.bukkit.event.inventory.FurnaceStartSmeltEvent(
++                                org.bukkit.event.inventory.FurnaceStartSmeltEvent smeltEvent = org.bukkit.event.inventory.FurnaceStartSmeltEvent.build( // Florium - reuse event instances
 +                                    org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
 +                                    org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(ingredient),
 +                                    (org.bukkit.inventory.CookingRecipe<?>) recipe.toBukkitRecipe(),
@@ -132,7 +132,7 @@
 +        org.bukkit.inventory.ItemStack apiIngredient = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(inputItemStack);
 +        org.bukkit.inventory.ItemStack apiResult = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(result);
 +
-+        org.bukkit.event.inventory.FurnaceSmeltEvent furnaceSmeltEvent = new org.bukkit.event.inventory.FurnaceSmeltEvent(
++        org.bukkit.event.inventory.FurnaceSmeltEvent furnaceSmeltEvent = org.bukkit.event.inventory.FurnaceSmeltEvent.build( // Florium - reuse event instances
 +            org.bukkit.craftbukkit.block.CraftBlock.at(level, blockPos),
 +            apiIngredient,
 +            apiResult,
@@ -228,7 +228,7 @@
 +        // CraftBukkit start - fire FurnaceExtractEvent / BlockExpEvent
 +        org.bukkit.event.block.BlockExpEvent event;
 +        if (removeCount != 0) {
-+            event = new org.bukkit.event.inventory.FurnaceExtractEvent(
++            event = org.bukkit.event.inventory.FurnaceExtractEvent.build( // Florium - reuse event instances
 +                player.getBukkitEntity(),
 +                org.bukkit.craftbukkit.block.CraftBlock.at(level, blockPos),
 +                org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(itemStack),
@@ -236,7 +236,7 @@
 +                xpReward
 +            );
 +        } else {
-+            event = new org.bukkit.event.block.BlockExpEvent(
++            event = org.bukkit.event.block.BlockExpEvent.build( // Florium - reuse event instances
 +                org.bukkit.craftbukkit.block.CraftBlock.at(level, blockPos),
 +                xpReward
 +            );

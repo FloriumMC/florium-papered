@@ -83,7 +83,7 @@
 +
 +                final org.bukkit.inventory.Inventory destinationInventory = getInventory(container); // Paper - Add PrepareHopperTransferEvent
 +
-+                org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(
++                org.bukkit.event.inventory.InventoryMoveItemEvent event = org.bukkit.event.inventory.InventoryMoveItemEvent.build( // Florium - reuse event instances
 +                    self.getOwner().getInventory(),
 +                    oitemstack,
 +                    destinationInventory,
@@ -177,7 +177,7 @@
 +
 +            final org.bukkit.inventory.Inventory sourceInventory = getInventory(container); // Paper - Add PrepareHopperTransferEvent
 +
-+            org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(
++            org.bukkit.event.inventory.InventoryMoveItemEvent event = org.bukkit.event.inventory.InventoryMoveItemEvent.build( // Florium - reuse event instances
 +                sourceInventory,
 +                oitemstack,
 +                hopper.getOwner().getInventory(),
@@ -215,7 +215,7 @@
      public static boolean addItem(final Container container, final ItemEntity entity) {
          boolean changed = false;
 +        // CraftBukkit start
-+        org.bukkit.event.inventory.InventoryPickupItemEvent event = new org.bukkit.event.inventory.InventoryPickupItemEvent(
++        org.bukkit.event.inventory.InventoryPickupItemEvent event = org.bukkit.event.inventory.InventoryPickupItemEvent.build( // Florium - reuse event instances
 +            container.getOwner().getInventory(), (org.bukkit.entity.Item) entity.getBukkitEntity()
 +        );
 +        if (!event.callEvent()) {
@@ -274,7 +274,7 @@
 +        org.bukkit.craftbukkit.block.CraftBlock searchLocation,
 +        org.bukkit.event.inventory.HopperInventorySearchEvent.ContainerType containerType
 +    ) {
-+        org.bukkit.event.inventory.HopperInventorySearchEvent event = new org.bukkit.event.inventory.HopperInventorySearchEvent(
++        org.bukkit.event.inventory.HopperInventorySearchEvent event = org.bukkit.event.inventory.HopperInventorySearchEvent.build( // Florium - reuse event instances
 +            (container != null) ? new org.bukkit.craftbukkit.inventory.CraftInventory(container) : null,
 +            containerType,
 +            hopper,

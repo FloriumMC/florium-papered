@@ -14,7 +14,7 @@
                  }
  
                  if (!destroyedBlock && this.onGround()) {
-+                    if (new com.destroystokyo.paper.event.entity.EntityJumpEvent(this.getBukkitEntity()).callEvent()) { // Paper - Entity Jump API
++                    if (com.destroystokyo.paper.event.entity.EntityJumpEvent.build(this.getBukkitEntity()).callEvent()) { // Paper - Entity Jump API // Florium - reuse event instances
                      this.jumpFromGround();
 +                    } else { this.setJumping(false); } // Paper - Entity Jump API; setJumping(false) stops a potential loop
                  }

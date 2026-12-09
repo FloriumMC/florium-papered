@@ -28,12 +28,12 @@ public class LootGenerateEvent extends WorldEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Entity entity;
-    private final InventoryHolder inventoryHolder;
-    private final LootTable lootTable;
-    private final LootContext lootContext;
-    private final List<ItemStack> loot;
-    private final boolean plugin;
+    private Entity entity;
+    private InventoryHolder inventoryHolder;
+    private LootTable lootTable;
+    private LootContext lootContext;
+    private List<ItemStack> loot;
+    private boolean plugin;
 
     private boolean cancelled;
 
@@ -156,5 +156,42 @@ public class LootGenerateEvent extends WorldEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<LootGenerateEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_world_LootGenerateEvent(@NotNull World world, @Nullable Entity entity, @Nullable InventoryHolder inventoryHolder, @NotNull LootTable lootTable, @NotNull LootContext lootContext, @NotNull List<ItemStack> items, boolean plugin) {
+        this.entity = null;
+        this.inventoryHolder = null;
+        this.lootTable = null;
+        this.lootContext = null;
+        this.loot = null;
+        this.plugin = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_world_WorldEvent(world);
+        this.entity = entity;
+        this.inventoryHolder = inventoryHolder;
+        this.lootTable = lootTable;
+        this.lootContext = lootContext;
+        this.loot = items;
+        this.plugin = plugin;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static LootGenerateEvent build(@NotNull World world, @Nullable Entity entity, @Nullable InventoryHolder inventoryHolder, @NotNull LootTable lootTable, @NotNull LootContext lootContext, @NotNull List<ItemStack> items, boolean plugin) {
+        LootGenerateEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new LootGenerateEvent(world, entity, inventoryHolder, lootTable, lootContext, items, plugin);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_world_LootGenerateEvent(world, entity, inventoryHolder, lootTable, lootContext, items, plugin);
+        }
+        return floriumEvent;
     }
 }

@@ -33,7 +33,7 @@ public class CraftCreeper extends CraftMonster implements Creeper {
     }
 
     private boolean callPowerEvent(CreeperPowerEvent.PowerCause cause) {
-        CreeperPowerEvent event = new CreeperPowerEvent((Creeper) this.getHandle().getBukkitEntity(), cause);
+        CreeperPowerEvent event = CreeperPowerEvent.build((Creeper) this.getHandle().getBukkitEntity(), cause);
         this.server.getPluginManager().callEvent(event);
         return event.isCancelled();
     }

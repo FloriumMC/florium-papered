@@ -21,8 +21,8 @@ public class AsyncPlayerSpawnLocationEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final PlayerConfigurationConnection connection;
-    private final boolean newPlayer;
+    private PlayerConfigurationConnection connection;
+    private boolean newPlayer;
     private Location spawnLocation;
 
     @ApiStatus.Internal
@@ -82,5 +82,35 @@ public class AsyncPlayerSpawnLocationEvent extends Event {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<AsyncPlayerSpawnLocationEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_AsyncPlayerSpawnLocationEvent(final PlayerConfigurationConnection connection, final Location spawnLocation, final boolean newPlayer) {
+        this.connection = null;
+        this.newPlayer = false;
+        this.spawnLocation = null;
+        super.floriumInit(true);
+        this.connection = connection;
+        this.spawnLocation = spawnLocation;
+        this.newPlayer = newPlayer;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AsyncPlayerSpawnLocationEvent build(final PlayerConfigurationConnection connection, final Location spawnLocation, final boolean newPlayer) {
+        AsyncPlayerSpawnLocationEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AsyncPlayerSpawnLocationEvent(connection, spawnLocation, newPlayer);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_AsyncPlayerSpawnLocationEvent(connection, spawnLocation, newPlayer);
+        }
+        return floriumEvent;
     }
 }

@@ -22,14 +22,14 @@ public class EnchantItemEvent extends InventoryEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Player enchanter;
-    private final Block table;
+    private Player enchanter;
+    private Block table;
     private ItemStack item;
     private int level;
-    private final Map<Enchantment, Integer> enchants;
-    private final Enchantment enchantmentHint;
-    private final int levelHint;
-    private final int button;
+    private Map<Enchantment, Integer> enchants;
+    private Enchantment enchantmentHint;
+    private int levelHint;
+    private int button;
 
     private boolean cancelled;
 
@@ -166,5 +166,48 @@ public class EnchantItemEvent extends InventoryEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EnchantItemEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_enchantment_EnchantItemEvent(@NotNull final Player enchanter, @NotNull final InventoryView view, @NotNull final Block table, @NotNull final ItemStack item, final int level, @NotNull final Map<Enchantment, Integer> enchants, @NotNull final Enchantment enchantmentHint, final int levelHint, final int button) {
+        this.enchanter = null;
+        this.table = null;
+        this.item = null;
+        this.level = 0;
+        this.enchantmentHint = null;
+        this.levelHint = 0;
+        this.button = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_inventory_InventoryEvent(view);
+        this.enchanter = enchanter;
+        this.table = table;
+        this.item = item;
+        this.level = level;
+        if (this.enchants != enchants) {
+            this.enchants.clear();
+            this.enchants.putAll(enchants);
+        }
+        this.enchantmentHint = enchantmentHint;
+        this.levelHint = levelHint;
+        this.button = button;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EnchantItemEvent build(@NotNull final Player enchanter, @NotNull final InventoryView view, @NotNull final Block table, @NotNull final ItemStack item, final int level, @NotNull final Map<Enchantment, Integer> enchants, @NotNull final Enchantment enchantmentHint, final int levelHint, final int button) {
+        EnchantItemEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EnchantItemEvent(enchanter, view, table, item, level, enchants, enchantmentHint, levelHint, button);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_enchantment_EnchantItemEvent(enchanter, view, table, item, level, enchants, enchantmentHint, levelHint, button);
+        }
+        return floriumEvent;
     }
 }

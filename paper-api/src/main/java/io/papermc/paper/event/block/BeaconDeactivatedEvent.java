@@ -41,4 +41,28 @@ public class BeaconDeactivatedEvent extends BlockEvent {
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BeaconDeactivatedEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_block_BeaconDeactivatedEvent(final Block beacon) {
+        super.floriumInit_org_bukkit_event_block_BlockEvent(beacon);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BeaconDeactivatedEvent build(final Block beacon) {
+        BeaconDeactivatedEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BeaconDeactivatedEvent(beacon);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_block_BeaconDeactivatedEvent(beacon);
+        }
+        return floriumEvent;
+    }
 }

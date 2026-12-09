@@ -15,9 +15,9 @@ import org.jetbrains.annotations.NotNull;
  */
 public class FurnaceExtractEvent extends BlockExpEvent {
 
-    private final Player player;
-    private final ItemStack itemStack;
-    private final int itemAmount;
+    private Player player;
+    private ItemStack itemStack;
+    private int itemAmount;
 
     @ApiStatus.Internal
     public FurnaceExtractEvent(@NotNull Player player, @NotNull Block block, @NotNull ItemStack itemStack, int itemAmount, int exp) {
@@ -64,5 +64,35 @@ public class FurnaceExtractEvent extends BlockExpEvent {
      */
     public int getItemAmount() {
         return this.itemAmount;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<FurnaceExtractEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_FurnaceExtractEvent(@NotNull Player player, @NotNull Block block, @NotNull ItemStack itemStack, int itemAmount, int exp) {
+        this.player = null;
+        this.itemStack = null;
+        this.itemAmount = 0;
+        super.floriumInit_org_bukkit_event_block_BlockExpEvent(block, exp);
+        this.player = player;
+        this.itemStack = itemStack;
+        this.itemAmount = itemAmount;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static FurnaceExtractEvent build(@NotNull Player player, @NotNull Block block, @NotNull ItemStack itemStack, int itemAmount, int exp) {
+        FurnaceExtractEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new FurnaceExtractEvent(player, block, itemStack, itemAmount, exp);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_FurnaceExtractEvent(player, block, itemStack, itemAmount, exp);
+        }
+        return floriumEvent;
     }
 }

@@ -20,9 +20,9 @@ public class GenericGameEvent extends WorldEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final GameEvent event;
-    private final Location location;
-    private final Entity entity;
+    private GameEvent event;
+    private Location location;
+    private Entity entity;
     private int radius;
 
     private boolean cancelled;
@@ -104,5 +104,38 @@ public class GenericGameEvent extends WorldEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<GenericGameEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_world_GenericGameEvent(@NotNull GameEvent event, @NotNull Location location, @Nullable Entity entity, int radius, boolean isAsync) {
+        this.event = null;
+        this.location = null;
+        this.entity = null;
+        this.radius = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_world_WorldEvent(location.getWorld(), isAsync);
+        this.event = event;
+        this.location = location;
+        this.entity = entity;
+        this.radius = radius;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static GenericGameEvent build(@NotNull GameEvent event, @NotNull Location location, @Nullable Entity entity, int radius, boolean isAsync) {
+        GenericGameEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new GenericGameEvent(event, location, entity, radius, isAsync);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_world_GenericGameEvent(event, location, entity, radius, isAsync);
+        }
+        return floriumEvent;
     }
 }

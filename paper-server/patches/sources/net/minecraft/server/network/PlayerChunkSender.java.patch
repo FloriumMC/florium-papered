@@ -6,7 +6,7 @@
              player.connection.send(new ClientboundForgetLevelChunkPacket(pos));
 +            // Paper start - PlayerChunkUnloadEvent
 +            if (io.papermc.paper.event.packet.PlayerChunkUnloadEvent.getHandlerList().getRegisteredListeners().length > 0) {
-+                new io.papermc.paper.event.packet.PlayerChunkUnloadEvent(player.getBukkitEntity().getWorld().getChunkAt(pos.pack()), player.getBukkitEntity()).callEvent();
++                io.papermc.paper.event.packet.PlayerChunkUnloadEvent.build(player.getBukkitEntity().getWorld().getChunkAt(pos.pack()), player.getBukkitEntity()).callEvent(); // Florium - reuse event instances
 +            }
 +            // Paper end - PlayerChunkUnloadEvent
          }
@@ -18,7 +18,7 @@
          connection.send(new ClientboundLevelChunkWithLightPacket(chunk, level.getLightEngine(), null, null));
 +        // Paper start - PlayerChunkLoadEvent
 +        if (io.papermc.paper.event.packet.PlayerChunkLoadEvent.getHandlerList().getRegisteredListeners().length > 0) {
-+            new io.papermc.paper.event.packet.PlayerChunkLoadEvent(new org.bukkit.craftbukkit.CraftChunk(chunk), connection.getPlayer().getBukkitEntity()).callEvent();
++            io.papermc.paper.event.packet.PlayerChunkLoadEvent.build(new org.bukkit.craftbukkit.CraftChunk(chunk), connection.getPlayer().getBukkitEntity()).callEvent(); // Florium - reuse event instances
 +        }
 +        // Paper end - PlayerChunkLoadEvent
          ChunkPos pos = chunk.getPos();

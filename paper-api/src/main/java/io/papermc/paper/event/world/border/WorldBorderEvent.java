@@ -9,7 +9,7 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public abstract class WorldBorderEvent extends WorldEvent {
 
-    protected final WorldBorder worldBorder;
+    protected WorldBorder worldBorder;
 
     @ApiStatus.Internal
     protected WorldBorderEvent(final World world, final WorldBorder worldBorder) {
@@ -19,5 +19,14 @@ public abstract class WorldBorderEvent extends WorldEvent {
 
     public WorldBorder getWorldBorder() {
         return this.worldBorder;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_world_border_WorldBorderEvent(final World world, final WorldBorder worldBorder) {
+        this.worldBorder = null;
+        super.floriumInit_org_bukkit_event_world_WorldEvent(world);
+        this.worldBorder = worldBorder;
     }
 }

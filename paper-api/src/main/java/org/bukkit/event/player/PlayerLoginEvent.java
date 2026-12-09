@@ -4,7 +4,6 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import io.papermc.paper.event.connection.PlayerConnectionValidateLoginEvent;
-import org.bukkit.Warning;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.entity.Player;
@@ -19,22 +18,20 @@ import org.jetbrains.annotations.NotNull;
  * process. It is recommended that most options involving the Player
  * <i>entity</i> be postponed to the {@link PlayerJoinEvent} instead.
  *
- * @deprecated Use {@link PlayerConnectionValidateLoginEvent} to handle pre-login logic
+ * @apiNote Use {@link PlayerConnectionValidateLoginEvent} to handle pre-login logic
  * (e.g. authentication or ban checks), or {@link io.papermc.paper.event.player.PlayerServerFullCheckEvent} to allow
  * players to bypass the server's maximum player limit.
  * Minecraft triggers this twice internally, using this event skips one of the validation checks done by the server.
  * Additionally, this event causes the full player entity to be created much earlier than it would be in Vanilla,
  * leaving it with mostly dysfunctional methods and state.
  */
-@Warning(reason = "Listening to this event causes the player to be created early.", propagate = false) // don't nag yet given permission are not managable yet on the other events
-@Deprecated(since = "1.21.6")
 public class PlayerLoginEvent extends PlayerEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final String hostname;
-    private final InetAddress address;
-    private final SocketAddress realAddress;
+    private String hostname;
+    private InetAddress address;
+    private SocketAddress realAddress;
     private Result result = Result.ALLOWED;
     private Component message = Component.empty();
 
@@ -57,7 +54,6 @@ public class PlayerLoginEvent extends PlayerEvent {
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public PlayerLoginEvent(@NotNull final Player player, @NotNull String hostname, @NotNull final InetAddress address, @NotNull final Result result, @NotNull final String message, @NotNull final InetAddress realAddress) {
         this(player, hostname, address, realAddress);
         this.result = result;
@@ -162,10 +158,9 @@ public class PlayerLoginEvent extends PlayerEvent {
      * Gets the current kick message that will be used when the outcome is not allowed
      *
      * @return Current kick message
-     * @deprecated in favour of {@link #kickMessage()}
+     * @apiNote in favour of {@link #kickMessage()}
      */
     @NotNull
-    @Deprecated // Paper
     public String getKickMessage() {
         return LegacyComponentSerializer.legacySection().serialize(this.message);
     }
@@ -174,9 +169,8 @@ public class PlayerLoginEvent extends PlayerEvent {
      * Sets the kick message to display when the outcome is not allowed
      *
      * @param message New kick message
-     * @deprecated in favour of {@link #kickMessage(Component)}
+     * @apiNote in favour of {@link #kickMessage(Component)}
      */
-    @Deprecated
     public void setKickMessage(@NotNull final String message) {
         this.message = LegacyComponentSerializer.legacySection().deserialize(message);
     }
@@ -194,9 +188,8 @@ public class PlayerLoginEvent extends PlayerEvent {
      *
      * @param result New result for disallowing the player
      * @param message Kick message to display to the user
-     * @deprecated in favour of {@link #disallow(Result, Component)}
+     * @apiNote in favour of {@link #disallow(Result, Component)}
      */
-    @Deprecated
     public void disallow(@NotNull final Result result, @NotNull final String message) {
         this.result = result;
         this.message = LegacyComponentSerializer.legacySection().deserialize(message);
@@ -250,5 +243,145 @@ public class PlayerLoginEvent extends PlayerEvent {
          * The player is not allowed to log in, for reasons undefined
          */
         KICK_OTHER
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerLoginEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerLoginEvent(@NotNull final Player player, @NotNull final String hostname, @NotNull final InetAddress address, @NotNull final SocketAddress realAddress) {
+        this.hostname = null;
+        this.address = null;
+        this.realAddress = null;
+        this.result = Result.ALLOWED;
+        this.message = Component.empty();
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.hostname = hostname;
+        this.address = address;
+        this.realAddress = realAddress;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerLoginEvent build(@NotNull final Player player, @NotNull final String hostname, @NotNull final InetAddress address, @NotNull final SocketAddress realAddress) {
+        PlayerLoginEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerLoginEvent(player, hostname, address, realAddress);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerLoginEvent(player, hostname, address, realAddress);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerLoginEvent(@NotNull final Player player, @NotNull final String hostname, @NotNull final InetAddress address, @NotNull final InetAddress realAddress) {
+        this.hostname = null;
+        this.address = null;
+        this.realAddress = null;
+        this.result = Result.ALLOWED;
+        this.message = Component.empty();
+        this.floriumInit_org_bukkit_event_player_PlayerLoginEvent(player, hostname, address, new InetSocketAddress(realAddress, 0));
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerLoginEvent build(@NotNull final Player player, @NotNull final String hostname, @NotNull final InetAddress address, @NotNull final InetAddress realAddress) {
+        PlayerLoginEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerLoginEvent(player, hostname, address, realAddress);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerLoginEvent(player, hostname, address, realAddress);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerLoginEvent(@NotNull final Player player, @NotNull final String hostname, @NotNull final InetAddress address) {
+        this.hostname = null;
+        this.address = null;
+        this.realAddress = null;
+        this.result = Result.ALLOWED;
+        this.message = Component.empty();
+        this.floriumInit_org_bukkit_event_player_PlayerLoginEvent(player, hostname, address, address);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerLoginEvent build(@NotNull final Player player, @NotNull final String hostname, @NotNull final InetAddress address) {
+        PlayerLoginEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerLoginEvent(player, hostname, address);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerLoginEvent(player, hostname, address);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerLoginEvent(@NotNull final Player player, @NotNull String hostname, @NotNull final InetAddress address, @NotNull final Result result, @NotNull final String message, @NotNull final InetAddress realAddress) {
+        this.hostname = null;
+        this.address = null;
+        this.realAddress = null;
+        this.result = Result.ALLOWED;
+        this.message = Component.empty();
+        this.floriumInit_org_bukkit_event_player_PlayerLoginEvent(player, hostname, address, realAddress);
+        this.result = result;
+        this.message = LegacyComponentSerializer.legacySection().deserialize(message);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerLoginEvent build(@NotNull final Player player, @NotNull String hostname, @NotNull final InetAddress address, @NotNull final Result result, @NotNull final String message, @NotNull final InetAddress realAddress) {
+        PlayerLoginEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerLoginEvent(player, hostname, address, result, message, realAddress);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerLoginEvent(player, hostname, address, result, message, realAddress);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerLoginEvent(@NotNull final Player player, @NotNull String hostname, @NotNull final InetAddress address, @NotNull final Result result, @NotNull final net.kyori.adventure.text.Component message, @NotNull final InetAddress realAddress) {
+        this.hostname = null;
+        this.address = null;
+        this.realAddress = null;
+        this.result = Result.ALLOWED;
+        this.message = Component.empty();
+        this.floriumInit_org_bukkit_event_player_PlayerLoginEvent(player, hostname, address, realAddress);
+        this.result = result;
+        this.message = message;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerLoginEvent build(@NotNull final Player player, @NotNull String hostname, @NotNull final InetAddress address, @NotNull final Result result, @NotNull final net.kyori.adventure.text.Component message, @NotNull final InetAddress realAddress) {
+        PlayerLoginEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerLoginEvent(player, hostname, address, result, message, realAddress);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerLoginEvent(player, hostname, address, result, message, realAddress);
+        }
+        return floriumEvent;
     }
 }

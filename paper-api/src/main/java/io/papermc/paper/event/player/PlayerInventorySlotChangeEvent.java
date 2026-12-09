@@ -15,10 +15,10 @@ public class PlayerInventorySlotChangeEvent extends PlayerEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final int rawSlot;
-    private final int slot;
-    private final ItemStack oldItemStack;
-    private final ItemStack newItemStack;
+    private int rawSlot;
+    private int slot;
+    private ItemStack oldItemStack;
+    private ItemStack newItemStack;
     private boolean triggerAdvancements = true;
 
     public PlayerInventorySlotChangeEvent(final Player player, final int rawSlot, final ItemStack oldItemStack, final ItemStack newItemStack) {
@@ -94,5 +94,38 @@ public class PlayerInventorySlotChangeEvent extends PlayerEvent {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerInventorySlotChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerInventorySlotChangeEvent(final Player player, final int rawSlot, final ItemStack oldItemStack, final ItemStack newItemStack) {
+        this.rawSlot = 0;
+        this.slot = 0;
+        this.oldItemStack = null;
+        this.newItemStack = null;
+        this.triggerAdvancements = true;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.rawSlot = rawSlot;
+        this.slot = player.getOpenInventory().convertSlot(rawSlot);
+        this.oldItemStack = oldItemStack;
+        this.newItemStack = newItemStack;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerInventorySlotChangeEvent build(final Player player, final int rawSlot, final ItemStack oldItemStack, final ItemStack newItemStack) {
+        PlayerInventorySlotChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerInventorySlotChangeEvent(player, rawSlot, oldItemStack, newItemStack);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PlayerInventorySlotChangeEvent(player, rawSlot, oldItemStack, newItemStack);
+        }
+        return floriumEvent;
     }
 }

@@ -247,7 +247,7 @@
  
      @Override
      public void setUsingWhitelist(final boolean usingWhitelist) {
-+        new com.destroystokyo.paper.event.server.WhitelistToggleEvent(usingWhitelist).callEvent(); // Paper - WhitelistToggleEvent
++        com.destroystokyo.paper.event.server.WhitelistToggleEvent.build(usingWhitelist).callEvent(); // Paper - WhitelistToggleEvent // Florium - reuse event instances
          this.settings.update(p -> p.whiteList.update(this.registryAccess(), usingWhitelist));
      }
  
@@ -300,7 +300,7 @@
 +        while ((input = this.serverCommandQueue.poll()) != null) {
 +            // Paper end - Perf: use proper queue
 +            // CraftBukkit start - ServerCommand for preprocessing
-+            org.bukkit.event.server.ServerCommandEvent event = new org.bukkit.event.server.ServerCommandEvent(this.console, input.msg);
++            org.bukkit.event.server.ServerCommandEvent event = org.bukkit.event.server.ServerCommandEvent.build(this.console, input.msg); // Florium - reuse event instances
 +            this.server.getPluginManager().callEvent(event);
 +            if (event.isCancelled()) continue;
 +            input = new ConsoleInput(event.getCommand(), input.source);
@@ -385,7 +385,7 @@
 +        rconConsoleSource.prepareForCommand();
 +        this.executeBlocking(() -> {
 +            CommandSourceStack wrapper = rconConsoleSource.createCommandSourceStack();
-+            org.bukkit.event.server.RemoteServerCommandEvent event = new org.bukkit.event.server.RemoteServerCommandEvent(rconConsoleSource.getBukkitSender(wrapper), command);
++            org.bukkit.event.server.RemoteServerCommandEvent event = org.bukkit.event.server.RemoteServerCommandEvent.build(rconConsoleSource.getBukkitSender(wrapper), command); // Florium - reuse event instances
 +            this.server.getPluginManager().callEvent(event);
 +            if (event.isCancelled()) {
 +                return;

@@ -38,8 +38,8 @@ public class ExperienceOrbMergeEvent extends EntityEvent implements Cancellable 
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final ExperienceOrb mergeTarget;
-    private final ExperienceOrb mergeSource;
+    private ExperienceOrb mergeTarget;
+    private ExperienceOrb mergeSource;
 
     private boolean cancelled;
 
@@ -84,5 +84,34 @@ public class ExperienceOrbMergeEvent extends EntityEvent implements Cancellable 
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<ExperienceOrbMergeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_entity_ExperienceOrbMergeEvent(final ExperienceOrb mergeTarget, final ExperienceOrb mergeSource) {
+        this.mergeTarget = null;
+        this.mergeSource = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(mergeTarget);
+        this.mergeTarget = mergeTarget;
+        this.mergeSource = mergeSource;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ExperienceOrbMergeEvent build(final ExperienceOrb mergeTarget, final ExperienceOrb mergeSource) {
+        ExperienceOrbMergeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ExperienceOrbMergeEvent(mergeTarget, mergeSource);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_entity_ExperienceOrbMergeEvent(mergeTarget, mergeSource);
+        }
+        return floriumEvent;
     }
 }

@@ -3,7 +3,6 @@ package org.bukkit.event.player;
 import java.util.IllegalFormatException;
 import java.util.Set;
 import com.google.common.base.Preconditions;
-import org.bukkit.Warning;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
@@ -26,17 +25,15 @@ import org.jetbrains.annotations.NotNull;
  * Care should be taken to check {@link #isAsynchronous()} and treat the event
  * appropriately.
  *
- * @deprecated use {@link io.papermc.paper.event.player.AsyncChatEvent} instead
+ * @apiNote use {@link io.papermc.paper.event.player.AsyncChatEvent} instead
  */
-@Deprecated
-@Warning(propagate = false)
 public class AsyncPlayerChatEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
     private String message;
     private String format = "<%1$s> %2$s";
-    private final Set<Player> recipients;
+    private Set<Player> recipients;
 
     private boolean cancelled;
 
@@ -146,5 +143,35 @@ public class AsyncPlayerChatEvent extends PlayerEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<AsyncPlayerChatEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_AsyncPlayerChatEvent(final boolean async, @NotNull final Player player, @NotNull final String message, @NotNull final Set<Player> players) {
+        this.message = null;
+        this.format = "<%1$s> %2$s";
+        this.recipients = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player, async);
+        this.message = message;
+        this.recipients = players;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AsyncPlayerChatEvent build(final boolean async, @NotNull final Player player, @NotNull final String message, @NotNull final Set<Player> players) {
+        AsyncPlayerChatEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AsyncPlayerChatEvent(async, player, message, players);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_AsyncPlayerChatEvent(async, player, message, players);
+        }
+        return floriumEvent;
     }
 }

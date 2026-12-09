@@ -29,7 +29,6 @@ public class BlockPlaceEvent extends BlockEvent implements Cancellable {
     protected boolean cancelled;
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.9", forRemoval = true)
     public BlockPlaceEvent(@NotNull final Block placedBlock, @NotNull final BlockState replacedState, @NotNull final Block placedAgainst, @NotNull final ItemStack itemInHand, @NotNull final Player thePlayer, final boolean canBuild) {
         this(placedBlock, replacedState, placedAgainst, itemInHand, thePlayer, canBuild, EquipmentSlot.HAND);
     }
@@ -149,5 +148,70 @@ public class BlockPlaceEvent extends BlockEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BlockPlaceEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockPlaceEvent(@NotNull final Block placedBlock, @NotNull final BlockState replacedState, @NotNull final Block placedAgainst, @NotNull final ItemStack itemInHand, @NotNull final Player thePlayer, final boolean canBuild) {
+        this.placedAgainst = null;
+        this.itemInHand = null;
+        this.player = null;
+        this.replacedState = null;
+        this.canBuild = false;
+        this.hand = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_block_BlockPlaceEvent(placedBlock, replacedState, placedAgainst, itemInHand, thePlayer, canBuild, EquipmentSlot.HAND);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockPlaceEvent build(@NotNull final Block placedBlock, @NotNull final BlockState replacedState, @NotNull final Block placedAgainst, @NotNull final ItemStack itemInHand, @NotNull final Player thePlayer, final boolean canBuild) {
+        BlockPlaceEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockPlaceEvent(placedBlock, replacedState, placedAgainst, itemInHand, thePlayer, canBuild);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockPlaceEvent(placedBlock, replacedState, placedAgainst, itemInHand, thePlayer, canBuild);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockPlaceEvent(@NotNull final Block placedBlock, @NotNull final BlockState replacedState, @NotNull final Block placedAgainst, @NotNull final ItemStack itemInHand, @NotNull final Player thePlayer, final boolean canBuild, @NotNull final EquipmentSlot hand) {
+        this.placedAgainst = null;
+        this.itemInHand = null;
+        this.player = null;
+        this.replacedState = null;
+        this.canBuild = false;
+        this.hand = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(placedBlock);
+        this.placedAgainst = placedAgainst;
+        this.itemInHand = itemInHand;
+        this.player = thePlayer;
+        this.replacedState = replacedState;
+        this.canBuild = canBuild;
+        this.hand = hand;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockPlaceEvent build(@NotNull final Block placedBlock, @NotNull final BlockState replacedState, @NotNull final Block placedAgainst, @NotNull final ItemStack itemInHand, @NotNull final Player thePlayer, final boolean canBuild, @NotNull final EquipmentSlot hand) {
+        BlockPlaceEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockPlaceEvent(placedBlock, replacedState, placedAgainst, itemInHand, thePlayer, canBuild, hand);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockPlaceEvent(placedBlock, replacedState, placedAgainst, itemInHand, thePlayer, canBuild, hand);
+        }
+        return floriumEvent;
     }
 }

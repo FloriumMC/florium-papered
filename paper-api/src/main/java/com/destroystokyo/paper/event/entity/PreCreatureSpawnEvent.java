@@ -24,9 +24,9 @@ public class PreCreatureSpawnEvent extends Event implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Location location;
-    private final EntityType type;
-    private final CreatureSpawnEvent.SpawnReason reason;
+    private Location location;
+    private EntityType type;
+    private CreatureSpawnEvent.SpawnReason reason;
     private boolean shouldAbortSpawn;
 
     private boolean cancelled;
@@ -101,5 +101,37 @@ public class PreCreatureSpawnEvent extends Event implements Cancellable {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PreCreatureSpawnEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_entity_PreCreatureSpawnEvent(final Location location, final EntityType type, final CreatureSpawnEvent.SpawnReason reason) {
+        this.location = null;
+        this.type = null;
+        this.reason = null;
+        this.shouldAbortSpawn = false;
+        this.cancelled = false;
+        super.floriumInit();
+        this.location = location;
+        this.type = type;
+        this.reason = reason;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PreCreatureSpawnEvent build(final Location location, final EntityType type, final CreatureSpawnEvent.SpawnReason reason) {
+        PreCreatureSpawnEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PreCreatureSpawnEvent(location, type, reason);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_entity_PreCreatureSpawnEvent(location, type, reason);
+        }
+        return floriumEvent;
     }
 }

@@ -16,8 +16,8 @@ public class VehicleDamageEvent extends VehicleEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final DamageSource damageSource;
-    private final Entity attacker;
+    private DamageSource damageSource;
+    private Entity attacker;
     private double damage;
 
     private boolean cancelled;
@@ -87,5 +87,36 @@ public class VehicleDamageEvent extends VehicleEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<VehicleDamageEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_vehicle_VehicleDamageEvent(@NotNull final Vehicle vehicle, @NotNull final DamageSource damageSource, @Nullable final Entity attacker, final double damage) {
+        this.damageSource = null;
+        this.attacker = null;
+        this.damage = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_vehicle_VehicleEvent(vehicle);
+        this.damageSource = damageSource;
+        this.attacker = attacker;
+        this.damage = damage;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static VehicleDamageEvent build(@NotNull final Vehicle vehicle, @NotNull final DamageSource damageSource, @Nullable final Entity attacker, final double damage) {
+        VehicleDamageEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new VehicleDamageEvent(vehicle, damageSource, attacker, damage);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_vehicle_VehicleDamageEvent(vehicle, damageSource, attacker, damage);
+        }
+        return floriumEvent;
     }
 }

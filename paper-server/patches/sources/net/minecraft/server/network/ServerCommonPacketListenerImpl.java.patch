@@ -267,7 +267,7 @@
 +
 +            net.minecraft.server.level.ServerPlayer player = serverGamePacketListener.player;
 +            org.bukkit.event.player.PlayerKickEvent.Cause cause = details.disconnectionReason().orElseThrow().game().orElse(org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN);
-+            org.bukkit.event.player.PlayerKickEvent event = new org.bukkit.event.player.PlayerKickEvent(
++            org.bukkit.event.player.PlayerKickEvent event = org.bukkit.event.player.PlayerKickEvent.build( // Florium - reuse event instances
 +                    player.getBukkitEntity(),
 +                    io.papermc.paper.adventure.PaperAdventure.asAdventure(details.reason()),
 +                    rawLeaveMessage, cause

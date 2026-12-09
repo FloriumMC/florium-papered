@@ -22,7 +22,7 @@
 -            this.discard();
 +            // boolean grief = serverLevel.getGameRules().get(GameRules.MOB_GRIEFING); // CraftBukkit - baked into fields (see constructor)
 +            // CraftBukkit start - fire ExplosionPrimeEvent
-+            org.bukkit.event.entity.ExplosionPrimeEvent event = new org.bukkit.event.entity.ExplosionPrimeEvent((org.bukkit.entity.Explosive) this.getBukkitEntity());
++            org.bukkit.event.entity.ExplosionPrimeEvent event = org.bukkit.event.entity.ExplosionPrimeEvent.build((org.bukkit.entity.Explosive) this.getBukkitEntity()); // Florium - reuse event instances
 +            if (event.callEvent()) {
 +                this.level().explode(this, this.getX(), this.getY(), this.getZ(), event.getRadius(), event.getFire(), Level.ExplosionInteraction.MOB);
 +            }

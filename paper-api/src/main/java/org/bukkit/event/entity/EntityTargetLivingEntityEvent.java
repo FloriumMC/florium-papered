@@ -39,4 +39,28 @@ public class EntityTargetLivingEntityEvent extends EntityTargetEvent {
             super.setTarget(target);
         }
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityTargetLivingEntityEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityTargetLivingEntityEvent(@NotNull final Entity entity, @Nullable final LivingEntity target, @NotNull final TargetReason reason) {
+        super.floriumInit_org_bukkit_event_entity_EntityTargetEvent(entity, target, reason);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityTargetLivingEntityEvent build(@NotNull final Entity entity, @Nullable final LivingEntity target, @NotNull final TargetReason reason) {
+        EntityTargetLivingEntityEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityTargetLivingEntityEvent(entity, target, reason);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityTargetLivingEntityEvent(entity, target, reason);
+        }
+        return floriumEvent;
+    }
 }

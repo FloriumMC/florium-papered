@@ -44,7 +44,7 @@
 +                    apiAssociatedPlayer = serverLevel.getCraftServer().getPlayer(connectedPlayers.iterator().next());
 +                }
 +            }
-+            final io.papermc.paper.event.block.VaultChangeStateEvent event = new io.papermc.paper.event.block.VaultChangeStateEvent(
++            final io.papermc.paper.event.block.VaultChangeStateEvent event = io.papermc.paper.event.block.VaultChangeStateEvent.build( // Florium - reuse event instances
 +                org.bukkit.craftbukkit.block.CraftBlock.at(serverLevel, pos),
 +                apiAssociatedPlayer,
 +                org.bukkit.craftbukkit.block.data.CraftBlockData.fromVanilla(oldVaultState, org.bukkit.block.data.type.Vault.State.class),

@@ -39,7 +39,7 @@ public class FillProfileEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final PlayerProfile profile;
+    private PlayerProfile profile;
 
     @ApiStatus.Internal
     public FillProfileEvent(final PlayerProfile profile) {
@@ -71,5 +71,31 @@ public class FillProfileEvent extends Event {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<FillProfileEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_profile_FillProfileEvent(final PlayerProfile profile) {
+        this.profile = null;
+        super.floriumInit(!org.bukkit.Bukkit.isPrimaryThread());
+        this.profile = profile;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static FillProfileEvent build(final PlayerProfile profile) {
+        FillProfileEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new FillProfileEvent(profile);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_profile_FillProfileEvent(profile);
+        }
+        return floriumEvent;
     }
 }

@@ -124,7 +124,7 @@
 +        // Ensure that player inventory is populated with its viewer
 +        player.containerMenu.transferTo(player.containerMenu, bukkitPlayer);
 +
-+        org.bukkit.event.player.PlayerJoinEvent playerJoinEvent = new org.bukkit.event.player.PlayerJoinEvent(bukkitPlayer, io.papermc.paper.adventure.PaperAdventure.asAdventure(component)); // Paper - Adventure
++        org.bukkit.event.player.PlayerJoinEvent playerJoinEvent = org.bukkit.event.player.PlayerJoinEvent.build(bukkitPlayer, io.papermc.paper.adventure.PaperAdventure.asAdventure(component)); // Paper - Adventure // Florium - reuse event instances
 +        this.cserver.getPluginManager().callEvent(playerJoinEvent);
 +
 +        if (!player.connection.isAcceptingMessages()) {
@@ -304,7 +304,7 @@
 +            player.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.DISCONNECT); // Paper - Inventory close reason
 +        }
 +
-+        org.bukkit.event.player.PlayerQuitEvent playerQuitEvent = new org.bukkit.event.player.PlayerQuitEvent(player.getBukkitEntity(), leaveMessage, player.quitReason); // Paper - Adventure & Add API for quit reason
++        org.bukkit.event.player.PlayerQuitEvent playerQuitEvent = org.bukkit.event.player.PlayerQuitEvent.build(player.getBukkitEntity(), leaveMessage, player.quitReason); // Paper - Adventure & Add API for quit reason // Florium - reuse event instances
 +        this.cserver.getPluginManager().callEvent(playerQuitEvent);
 +        player.getBukkitEntity().disconnect();
 +
@@ -553,12 +553,12 @@
 +
 +        // It's possible for respawn to be in a diff dimension
 +        if (fromLevel != level) {
-+            new org.bukkit.event.player.PlayerChangedWorldEvent(player.getBukkitEntity(), fromLevel.getWorld()).callEvent();
++            org.bukkit.event.player.PlayerChangedWorldEvent.build(player.getBukkitEntity(), fromLevel.getWorld()).callEvent(); // Florium - reuse event instances
 +            player.triggerDimensionChangeTriggers(level);
 +        }
 +
 +        // Call post respawn event
-+        new com.destroystokyo.paper.event.player.PlayerPostRespawnEvent(
++        com.destroystokyo.paper.event.player.PlayerPostRespawnEvent.build( // Florium - reuse event instances
 +            player.getBukkitEntity(),
 +            org.bukkit.craftbukkit.util.CraftLocation.toBukkit(respawnInfo.position(), level, respawnInfo.yRot(), respawnInfo.xRot()),
 +            result.isBedSpawn(),
@@ -661,7 +661,7 @@
 +    // Paper start - whitelist verify event / login event
 +    public LoginResult canBypassFullServerLogin(final NameAndId nameAndId, final LoginResult currentResult) {
 +        final boolean shouldKick = this.players.size() >= this.getMaxPlayers() && !this.canBypassPlayerLimit(nameAndId);
-+        final io.papermc.paper.event.player.PlayerServerFullCheckEvent fullCheckEvent = new io.papermc.paper.event.player.PlayerServerFullCheckEvent(
++        final io.papermc.paper.event.player.PlayerServerFullCheckEvent fullCheckEvent = io.papermc.paper.event.player.PlayerServerFullCheckEvent.build( // Florium - reuse event instances
 +            new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId),
 +            io.papermc.paper.adventure.PaperAdventure.asAdventure(currentResult.message),
 +            shouldKick
@@ -683,7 +683,7 @@
 +
 +        final net.kyori.adventure.text.Component configuredMessage = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(org.spigotmc.SpigotConfig.whitelistMessage);
 +        final com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent event
-+            = new com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent(new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId), this.isUsingWhitelist(), isWhitelisted, isOp, configuredMessage);
++            = com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent.build(new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId), this.isUsingWhitelist(), isWhitelisted, isOp, configuredMessage); // Florium - reuse event instances
 +        event.callEvent();
 +        if (!event.isWhitelisted()) {
 +            return new net.minecraft.server.players.PlayerList.LoginResult(io.papermc.paper.adventure.PaperAdventure.asVanilla(event.kickMessage() == null ? configuredMessage : event.kickMessage()), org.bukkit.event.player.PlayerLoginEvent.Result.KICK_WHITELIST);

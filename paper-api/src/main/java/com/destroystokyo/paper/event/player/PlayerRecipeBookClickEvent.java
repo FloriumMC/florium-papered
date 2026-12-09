@@ -84,4 +84,33 @@ public class PlayerRecipeBookClickEvent extends PlayerEvent implements Cancellab
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerRecipeBookClickEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_player_PlayerRecipeBookClickEvent(final Player player, final NamespacedKey recipe, final boolean makeAll) {
+        this.recipe = null;
+        this.makeAll = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.recipe = recipe;
+        this.makeAll = makeAll;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerRecipeBookClickEvent build(final Player player, final NamespacedKey recipe, final boolean makeAll) {
+        PlayerRecipeBookClickEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerRecipeBookClickEvent(player, recipe, makeAll);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_player_PlayerRecipeBookClickEvent(player, recipe, makeAll);
+        }
+        return floriumEvent;
+    }
 }

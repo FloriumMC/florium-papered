@@ -16,7 +16,7 @@ public class PlayerStopSpectatingEntityEvent extends PlayerEvent implements Canc
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Entity spectatorTarget;
+    private Entity spectatorTarget;
     private boolean cancelled;
 
     @ApiStatus.Internal
@@ -51,5 +51,32 @@ public class PlayerStopSpectatingEntityEvent extends PlayerEvent implements Canc
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerStopSpectatingEntityEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_player_PlayerStopSpectatingEntityEvent(final Player player, final Entity spectatorTarget) {
+        this.spectatorTarget = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.spectatorTarget = spectatorTarget;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerStopSpectatingEntityEvent build(final Player player, final Entity spectatorTarget) {
+        PlayerStopSpectatingEntityEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerStopSpectatingEntityEvent(player, spectatorTarget);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_player_PlayerStopSpectatingEntityEvent(player, spectatorTarget);
+        }
+        return floriumEvent;
     }
 }

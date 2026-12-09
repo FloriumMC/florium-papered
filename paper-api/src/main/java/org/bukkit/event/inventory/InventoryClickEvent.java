@@ -52,11 +52,11 @@ public class InventoryClickEvent extends InventoryInteractEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final ClickType click;
-    private final InventoryAction action;
-    private final SlotType slotType;
-    private final int whichSlot;
-    private final int rawSlot;
+    private ClickType click;
+    private InventoryAction action;
+    private SlotType slotType;
+    private int whichSlot;
+    private int rawSlot;
     private ItemStack current = null;
     private int hotbarKey = -1;
 
@@ -146,12 +146,11 @@ public class InventoryClickEvent extends InventoryInteractEvent {
      * Sets the item on the cursor.
      *
      * @param stack the new cursor item
-     * @deprecated This changes the ItemStack in their hand before any
+     * @apiNote This changes the ItemStack in their hand before any
      *     calculations are applied to the Inventory, which has a tendency to
      *     create inconsistencies between the Player and the server, and to
      *     make unexpected changes in the behavior of the clicked Inventory.
      */
-    @Deprecated(since = "1.5.2")
     public void setCursor(@Nullable ItemStack stack) {
         this.getView().setCursor(stack);
     }
@@ -247,5 +246,70 @@ public class InventoryClickEvent extends InventoryInteractEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<InventoryClickEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_InventoryClickEvent(@NotNull InventoryView view, @NotNull SlotType type, int slot, @NotNull ClickType click, @NotNull InventoryAction action) {
+        this.click = null;
+        this.action = null;
+        this.slotType = null;
+        this.whichSlot = 0;
+        this.rawSlot = 0;
+        this.current = null;
+        this.hotbarKey = -1;
+        super.floriumInit_org_bukkit_event_inventory_InventoryInteractEvent(view);
+        this.slotType = type;
+        this.rawSlot = slot;
+        this.whichSlot = view.convertSlot(slot);
+        this.click = click;
+        this.action = action;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static InventoryClickEvent build(@NotNull InventoryView view, @NotNull SlotType type, int slot, @NotNull ClickType click, @NotNull InventoryAction action) {
+        InventoryClickEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new InventoryClickEvent(view, type, slot, click, action);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_InventoryClickEvent(view, type, slot, click, action);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_InventoryClickEvent(@NotNull InventoryView view, @NotNull SlotType type, int slot, @NotNull ClickType click, @NotNull InventoryAction action, int key) {
+        this.click = null;
+        this.action = null;
+        this.slotType = null;
+        this.whichSlot = 0;
+        this.rawSlot = 0;
+        this.current = null;
+        this.hotbarKey = -1;
+        this.floriumInit_org_bukkit_event_inventory_InventoryClickEvent(view, type, slot, click, action);
+        this.hotbarKey = key;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static InventoryClickEvent build(@NotNull InventoryView view, @NotNull SlotType type, int slot, @NotNull ClickType click, @NotNull InventoryAction action, int key) {
+        InventoryClickEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new InventoryClickEvent(view, type, slot, click, action, key);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_InventoryClickEvent(view, type, slot, click, action, key);
+        }
+        return floriumEvent;
     }
 }

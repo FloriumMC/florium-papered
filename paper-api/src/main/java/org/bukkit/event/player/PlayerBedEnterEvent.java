@@ -16,9 +16,9 @@ public class PlayerBedEnterEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Block bed;
-    private final BedEnterResult bedEnterResult;
-    private final @NotNull BedEnterAction enterAction;
+    private Block bed;
+    private BedEnterResult bedEnterResult;
+    private @NotNull BedEnterAction enterAction;
     private Result useBed = Result.DEFAULT;
 
     @ApiStatus.Internal
@@ -183,5 +183,36 @@ public class PlayerBedEnterEvent extends PlayerEvent implements Cancellable {
          * Entering the bed is prevented and the bed explodes.
          */
         EXPLOSION;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerBedEnterEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerBedEnterEvent(@NotNull Player player, @NotNull Block bed, @NotNull BedEnterResult bedEnterResult, @NotNull BedEnterAction enterAction) {
+        this.bed = null;
+        this.bedEnterResult = null;
+        this.enterAction = null;
+        this.useBed = Result.DEFAULT;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.bed = bed;
+        this.bedEnterResult = bedEnterResult;
+        this.enterAction = enterAction;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerBedEnterEvent build(@NotNull Player player, @NotNull Block bed, @NotNull BedEnterResult bedEnterResult, @NotNull BedEnterAction enterAction) {
+        PlayerBedEnterEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerBedEnterEvent(player, bed, bedEnterResult, enterAction);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerBedEnterEvent(player, bed, bedEnterResult, enterAction);
+        }
+        return floriumEvent;
     }
 }

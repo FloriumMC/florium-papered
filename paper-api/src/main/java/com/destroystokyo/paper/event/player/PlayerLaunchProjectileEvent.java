@@ -22,8 +22,8 @@ public class PlayerLaunchProjectileEvent extends PlayerEvent implements Cancella
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Projectile projectile;
-    private final ItemStack itemStack;
+    private Projectile projectile;
+    private ItemStack itemStack;
     private boolean consumeItem = true;
 
     private boolean cancelled;
@@ -88,5 +88,35 @@ public class PlayerLaunchProjectileEvent extends PlayerEvent implements Cancella
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerLaunchProjectileEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_player_PlayerLaunchProjectileEvent(final Player shooter, final ItemStack itemStack, final Projectile projectile) {
+        this.projectile = null;
+        this.itemStack = null;
+        this.consumeItem = true;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(shooter);
+        this.itemStack = itemStack;
+        this.projectile = projectile;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerLaunchProjectileEvent build(final Player shooter, final ItemStack itemStack, final Projectile projectile) {
+        PlayerLaunchProjectileEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerLaunchProjectileEvent(shooter, itemStack, projectile);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_player_PlayerLaunchProjectileEvent(shooter, itemStack, projectile);
+        }
+        return floriumEvent;
     }
 }

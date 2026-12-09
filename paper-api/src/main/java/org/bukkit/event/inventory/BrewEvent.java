@@ -18,9 +18,9 @@ public class BrewEvent extends BlockEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final BrewerInventory contents;
-    private final List<ItemStack> results;
-    private final int fuelLevel;
+    private BrewerInventory contents;
+    private List<ItemStack> results;
+    private int fuelLevel;
 
     private boolean cancelled;
 
@@ -87,5 +87,36 @@ public class BrewEvent extends BlockEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BrewEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_BrewEvent(@NotNull Block brewer, @NotNull BrewerInventory contents, @NotNull List<ItemStack> results, int fuelLevel) {
+        this.contents = null;
+        this.results = null;
+        this.fuelLevel = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(brewer);
+        this.contents = contents;
+        this.results = results;
+        this.fuelLevel = fuelLevel;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BrewEvent build(@NotNull Block brewer, @NotNull BrewerInventory contents, @NotNull List<ItemStack> results, int fuelLevel) {
+        BrewEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BrewEvent(brewer, contents, results, fuelLevel);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_BrewEvent(brewer, contents, results, fuelLevel);
+        }
+        return floriumEvent;
     }
 }

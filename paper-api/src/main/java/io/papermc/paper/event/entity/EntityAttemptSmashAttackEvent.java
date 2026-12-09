@@ -15,9 +15,9 @@ public class EntityAttemptSmashAttackEvent extends EntityEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final LivingEntity target;
-    private final ItemStack weapon;
-    private final boolean originalResult;
+    private LivingEntity target;
+    private ItemStack weapon;
+    private boolean originalResult;
     private Result result = Result.DEFAULT;
 
     @ApiStatus.Internal
@@ -99,5 +99,36 @@ public class EntityAttemptSmashAttackEvent extends EntityEvent {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityAttemptSmashAttackEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_entity_EntityAttemptSmashAttackEvent(final LivingEntity attacker, final LivingEntity target, final ItemStack weapon, final boolean originalResult) {
+        this.target = null;
+        this.weapon = null;
+        this.originalResult = false;
+        this.result = Result.DEFAULT;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(attacker);
+        this.target = target;
+        this.weapon = weapon;
+        this.originalResult = originalResult;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityAttemptSmashAttackEvent build(final LivingEntity attacker, final LivingEntity target, final ItemStack weapon, final boolean originalResult) {
+        EntityAttemptSmashAttackEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityAttemptSmashAttackEvent(attacker, target, weapon, originalResult);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_entity_EntityAttemptSmashAttackEvent(attacker, target, weapon, originalResult);
+        }
+        return floriumEvent;
     }
 }

@@ -39,7 +39,7 @@
 +                        CriteriaTriggers.INVENTORY_CHANGED.trigger(ServerPlayer.this, ServerPlayer.this.getInventory(), stack);
 +                        return;
 +                    }
-+                    io.papermc.paper.event.player.PlayerInventorySlotChangeEvent event = new io.papermc.paper.event.player.PlayerInventorySlotChangeEvent(
++                    io.papermc.paper.event.player.PlayerInventorySlotChangeEvent event = io.papermc.paper.event.player.PlayerInventorySlotChangeEvent.build( // Florium - reuse event instances
 +                        ServerPlayer.this.getBukkitEntity(),
 +                        dataSlotIndex,
 +                        org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(oldStack),
@@ -140,7 +140,7 @@
 +    // Paper start - Expand PlayerGameModeChangeEvent
 +    private void loadGameTypes(ValueInput input) {
 +        if (this.server.getForcedGameType() != null && this.server.getForcedGameType() != readPlayerMode(input, "playerGameType")) {
-+            if (new org.bukkit.event.player.PlayerGameModeChangeEvent(this.getBukkitEntity(), org.bukkit.GameMode.getByValue(this.server.getDefaultGameType().getId()), org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.DEFAULT_GAMEMODE, null).callEvent()) {
++            if (org.bukkit.event.player.PlayerGameModeChangeEvent.build(this.getBukkitEntity(), org.bukkit.GameMode.getByValue(this.server.getDefaultGameType().getId()), org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.DEFAULT_GAMEMODE, null).callEvent()) { // Florium - reuse event instances
 +                this.gameMode.setGameModeForPlayer(this.server.getForcedGameType(), GameType.DEFAULT_MODE);
 +            } else {
 +                this.gameMode.setGameModeForPlayer(readPlayerMode(input, "playerGameType"), readPlayerMode(input, "previousPlayerGameType"));
@@ -662,7 +662,7 @@
 +        );
 +
 +        // Paper start - respawn flags
-+        org.bukkit.event.player.PlayerRespawnEvent respawnEvent = new org.bukkit.event.player.PlayerRespawnEvent(
++        org.bukkit.event.player.PlayerRespawnEvent respawnEvent = org.bukkit.event.player.PlayerRespawnEvent.build( // Florium - reuse event instances
 +            respawnPlayer,
 +            location,
 +            isBedSpawn,
@@ -771,9 +771,9 @@
 +        final org.bukkit.event.player.PlayerTeleportEvent tpEvent;
 +        // Paper start - gateway-specific teleport event
 +        if (this.portalProcess != null && this.portalProcess.isSamePortal(((net.minecraft.world.level.block.EndGatewayBlock) net.minecraft.world.level.block.Blocks.END_GATEWAY)) && this.level().getBlockEntity(this.portalProcess.getEntryPosition()) instanceof net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
-+            tpEvent = new com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent(this.getBukkitEntity(), enter, exit.clone(), new org.bukkit.craftbukkit.block.CraftEndGateway(this.level().getWorld(), theEndGatewayBlockEntity, true));
++            tpEvent = com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent.build(this.getBukkitEntity(), enter, exit.clone(), new org.bukkit.craftbukkit.block.CraftEndGateway(this.level().getWorld(), theEndGatewayBlockEntity, true)); // Florium - reuse event instances
 +        } else {
-+            tpEvent = new org.bukkit.event.player.PlayerTeleportEvent(this.getBukkitEntity(), enter, exit.clone(), transition.cause());
++            tpEvent = org.bukkit.event.player.PlayerTeleportEvent.build(this.getBukkitEntity(), enter, exit.clone(), transition.cause()); // Florium - reuse event instances
 +        }
 +        // Paper end - gateway-specific teleport event
 +        org.bukkit.Bukkit.getServer().getPluginManager().callEvent(tpEvent);
@@ -828,7 +828,7 @@
          this.lastSentFood = -1;
          this.teleportSpectators(transition, oldLevel);
 +        // CraftBukkit start
-+        org.bukkit.event.player.PlayerChangedWorldEvent changeEvent = new org.bukkit.event.player.PlayerChangedWorldEvent(this.getBukkitEntity(), oldLevel.getWorld());
++        org.bukkit.event.player.PlayerChangedWorldEvent changeEvent = org.bukkit.event.player.PlayerChangedWorldEvent.build(this.getBukkitEntity(), oldLevel.getWorld()); // Florium - reuse event instances
 +        this.level().getCraftServer().getPluginManager().callEvent(changeEvent);
 +        // CraftBukkit end
 +        // Paper start - Reset shield blocking on dimension change
@@ -951,7 +951,7 @@
 +        if (!this.isSleeping()) return; // CraftBukkit - Can't leave bed if not in one!
 +        // CraftBukkit start - fire PlayerBedLeaveEvent
 +        org.bukkit.block.Block bed = org.bukkit.craftbukkit.block.CraftBlock.at(this.level(), this.getSleepingPos().orElse(this.blockPosition()));
-+        org.bukkit.event.player.PlayerBedLeaveEvent event = new org.bukkit.event.player.PlayerBedLeaveEvent(this.getBukkitEntity(), bed, true);
++        org.bukkit.event.player.PlayerBedLeaveEvent event = org.bukkit.event.player.PlayerBedLeaveEvent.build(this.getBukkitEntity(), bed, true); // Florium - reuse event instances
 +        if (!event.callEvent()) {
 +            return;
 +        }
@@ -1344,7 +1344,7 @@
  
      public void updateOptions(final ClientInformation information) {
 +        // Paper start - settings event
-+        new com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent(this.getBukkitEntity(), Util.make(new java.util.IdentityHashMap<>(), map -> {
++        com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent.build(this.getBukkitEntity(), Util.make(new java.util.IdentityHashMap<>(), map -> { // Florium - reuse event instances
 +            map.put(com.destroystokyo.paper.ClientOption.LOCALE, information.language());
 +            map.put(com.destroystokyo.paper.ClientOption.VIEW_DISTANCE, information.viewDistance());
 +            map.put(com.destroystokyo.paper.ClientOption.CHAT_VISIBILITY, com.destroystokyo.paper.ClientOption.ChatVisibility.valueOf(information.chatVisibility().name()));
@@ -1358,14 +1358,14 @@
 +        // Paper end - settings event
 +        // CraftBukkit start
 +        if (this.getMainArm() != information.mainHand()) {
-+            org.bukkit.event.player.PlayerChangedMainHandEvent event = new org.bukkit.event.player.PlayerChangedMainHandEvent(
++            org.bukkit.event.player.PlayerChangedMainHandEvent event = org.bukkit.event.player.PlayerChangedMainHandEvent.build( // Florium - reuse event instances
 +                this.getBukkitEntity(),
 +                information.mainHand() == net.minecraft.world.entity.HumanoidArm.LEFT ? org.bukkit.inventory.MainHand.LEFT : org.bukkit.inventory.MainHand.RIGHT
 +            );
 +            event.callEvent();
 +        }
 +        if (this.language == null || !this.language.equals(information.language())) { // Paper
-+            org.bukkit.event.player.PlayerLocaleChangeEvent event = new org.bukkit.event.player.PlayerLocaleChangeEvent(
++            org.bukkit.event.player.PlayerLocaleChangeEvent event = org.bukkit.event.player.PlayerLocaleChangeEvent.build( // Florium - reuse event instances
 +                this.getBukkitEntity(),
 +                information.language()
 +            );
@@ -1388,13 +1388,13 @@
          if (oldCamera != this.camera) {
 +            // Paper start - Add PlayerStartSpectatingEntityEvent and PlayerStopSpectatingEntity
 +            if (this.camera == this) {
-+                com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent spectateEvent = new com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent(this.getBukkitEntity(), oldCamera.getBukkitEntity());
++                com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent spectateEvent = com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent.build(this.getBukkitEntity(), oldCamera.getBukkitEntity()); // Florium - reuse event instances
 +                if (!spectateEvent.callEvent()) {
 +                    this.camera = oldCamera; // rollback camera entity again
 +                    return;
 +                }
 +            } else {
-+                com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent spectateEvent = new com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent(this.getBukkitEntity(), oldCamera.getBukkitEntity(), newCamera.getBukkitEntity());
++                com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent spectateEvent = com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent.build(this.getBukkitEntity(), oldCamera.getBukkitEntity(), newCamera.getBukkitEntity()); // Florium - reuse event instances
 +                if (!spectateEvent.callEvent()) {
 +                    this.camera = oldCamera; // rollback camera entity again
 +                    return;
@@ -1440,7 +1440,7 @@
 +            spawnLoc.setYaw(respawnConfig.respawnData().yaw());
 +            spawnLoc.setPitch(respawnConfig.respawnData().pitch());
 +        }
-+        org.bukkit.event.player.PlayerSpawnChangeEvent dumbEvent = new org.bukkit.event.player.PlayerSpawnChangeEvent(
++        org.bukkit.event.player.PlayerSpawnChangeEvent dumbEvent = org.bukkit.event.player.PlayerSpawnChangeEvent.build( // Florium - reuse event instances
 +            this.getBukkitEntity(),
 +            spawnLoc,
 +            respawnConfig != null && respawnConfig.forced(),
@@ -1450,7 +1450,7 @@
 +        );
 +        dumbEvent.callEvent();
 +
-+        com.destroystokyo.paper.event.player.PlayerSetSpawnEvent event = new com.destroystokyo.paper.event.player.PlayerSetSpawnEvent(
++        com.destroystokyo.paper.event.player.PlayerSetSpawnEvent event = com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.build( // Florium - reuse event instances
 +            this.getBukkitEntity(),
 +            cause,
 +            dumbEvent.getNewSpawn(),

@@ -29,14 +29,13 @@ public class ServerListPingEvent extends ServerEvent implements Iterable<Player>
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final String hostname;
-    private final SocketAddress address;
-    private final int numPlayers;
+    private String hostname;
+    private SocketAddress address;
+    private int numPlayers;
     private Component motd;
     private int maxPlayers;
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public ServerListPingEvent(@NotNull final String hostname, @NotNull final SocketAddress address, @NotNull final String motd, final int numPlayers, final int maxPlayers) {
         super(true);
         Preconditions.checkArgument(numPlayers >= 0, "Cannot have negative number of players online", numPlayers);
@@ -48,7 +47,6 @@ public class ServerListPingEvent extends ServerEvent implements Iterable<Player>
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     protected ServerListPingEvent(@NotNull final String hostname, @NotNull final SocketAddress address, @NotNull final String motd, final int maxPlayers) {
         super(true);
         this.numPlayers = MAGIC_PLAYER_COUNT;
@@ -59,7 +57,6 @@ public class ServerListPingEvent extends ServerEvent implements Iterable<Player>
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public ServerListPingEvent(@NotNull final InetAddress address, @NotNull final Component motd, final int numPlayers, final int maxPlayers) {
         this("", new InetSocketAddress(address, 0), motd, numPlayers, maxPlayers);
     }
@@ -75,7 +72,6 @@ public class ServerListPingEvent extends ServerEvent implements Iterable<Player>
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     protected ServerListPingEvent(@NotNull final InetAddress address, @NotNull final Component motd, final int maxPlayers) {
         this("", new InetSocketAddress(address, 0), motd, maxPlayers);
     }
@@ -149,10 +145,9 @@ public class ServerListPingEvent extends ServerEvent implements Iterable<Player>
      * Get the message of the day message.
      *
      * @return the message of the day
-     * @deprecated in favour of {@link #motd()}
+     * @apiNote in favour of {@link #motd()}
      */
     @NotNull
-    @Deprecated
     public String getMotd() {
         return LegacyComponentSerializer.legacySection().serialize(this.motd);
     }
@@ -161,9 +156,8 @@ public class ServerListPingEvent extends ServerEvent implements Iterable<Player>
      * Change the message of the day message.
      *
      * @param motd the message of the day
-     * @deprecated in favour of {@link #motd(Component)}
+     * @apiNote in favour of {@link #motd(Component)}
      */
-    @Deprecated
     public void setMotd(@NotNull String motd) {
         this.motd = LegacyComponentSerializer.legacySection().deserialize(motd);
     }
@@ -207,10 +201,9 @@ public class ServerListPingEvent extends ServerEvent implements Iterable<Player>
      * client.
      *
      * @return {@code true} if chat preview is enabled, {@code false} otherwise
-     * @deprecated chat previews have been removed
+     * @apiNote chat previews have been removed
      */
     @Contract("-> false")
-    @Deprecated(since = "1.19.3", forRemoval = true)
     public boolean shouldSendChatPreviews() {
         return false;
     }
@@ -242,11 +235,10 @@ public class ServerListPingEvent extends ServerEvent implements Iterable<Player>
      *
      * @throws UnsupportedOperationException if the caller of this event does
      *     not support removing players
-     * @deprecated the Iterable interface will be removed at some point
+     * @apiNote the Iterable interface will be removed at some point
      */
     @NotNull
     @Override
-    @Deprecated(forRemoval = true, since = "1.20.6")
     public Iterator<Player> iterator() throws UnsupportedOperationException {
         throw new UnsupportedOperationException();
     }
@@ -260,5 +252,185 @@ public class ServerListPingEvent extends ServerEvent implements Iterable<Player>
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<ServerListPingEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_server_ServerListPingEvent(@NotNull final String hostname, @NotNull final SocketAddress address, @NotNull final String motd, final int numPlayers, final int maxPlayers) {
+        this.hostname = null;
+        this.address = null;
+        this.numPlayers = 0;
+        this.motd = null;
+        this.maxPlayers = 0;
+        super.floriumInit_org_bukkit_event_server_ServerEvent(true);
+        Preconditions.checkArgument(numPlayers >= 0, "Cannot have negative number of players online", numPlayers);
+        this.hostname = hostname;
+        this.address = address;
+        this.motd = LegacyComponentSerializer.legacySection().deserialize(motd);
+        this.numPlayers = numPlayers;
+        this.maxPlayers = maxPlayers;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ServerListPingEvent build(@NotNull final String hostname, @NotNull final SocketAddress address, @NotNull final String motd, final int numPlayers, final int maxPlayers) {
+        ServerListPingEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ServerListPingEvent(hostname, address, motd, numPlayers, maxPlayers);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_server_ServerListPingEvent(hostname, address, motd, numPlayers, maxPlayers);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_server_ServerListPingEvent(@NotNull final String hostname, @NotNull final SocketAddress address, @NotNull final String motd, final int maxPlayers) {
+        this.hostname = null;
+        this.address = null;
+        this.numPlayers = 0;
+        this.motd = null;
+        this.maxPlayers = 0;
+        super.floriumInit_org_bukkit_event_server_ServerEvent(true);
+        this.numPlayers = MAGIC_PLAYER_COUNT;
+        this.hostname = hostname;
+        this.address = address;
+        this.motd = LegacyComponentSerializer.legacySection().deserialize(motd);
+        this.maxPlayers = maxPlayers;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ServerListPingEvent build(@NotNull final String hostname, @NotNull final SocketAddress address, @NotNull final String motd, final int maxPlayers) {
+        ServerListPingEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ServerListPingEvent(hostname, address, motd, maxPlayers);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_server_ServerListPingEvent(hostname, address, motd, maxPlayers);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_server_ServerListPingEvent(@NotNull final InetAddress address, @NotNull final Component motd, final int numPlayers, final int maxPlayers) {
+        this.hostname = null;
+        this.address = null;
+        this.numPlayers = 0;
+        this.motd = null;
+        this.maxPlayers = 0;
+        this.floriumInit_org_bukkit_event_server_ServerListPingEvent("", new InetSocketAddress(address, 0), motd, numPlayers, maxPlayers);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ServerListPingEvent build(@NotNull final InetAddress address, @NotNull final Component motd, final int numPlayers, final int maxPlayers) {
+        ServerListPingEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ServerListPingEvent(address, motd, numPlayers, maxPlayers);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_server_ServerListPingEvent(address, motd, numPlayers, maxPlayers);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_server_ServerListPingEvent(@NotNull final String hostname, @NotNull final SocketAddress address, @NotNull final Component motd, final int numPlayers, final int maxPlayers) {
+        this.hostname = null;
+        this.address = null;
+        this.numPlayers = 0;
+        this.motd = null;
+        this.maxPlayers = 0;
+        super.floriumInit_org_bukkit_event_server_ServerEvent(true);
+        this.hostname = hostname;
+        this.address = address;
+        this.motd = motd;
+        this.numPlayers = numPlayers;
+        this.maxPlayers = maxPlayers;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ServerListPingEvent build(@NotNull final String hostname, @NotNull final SocketAddress address, @NotNull final Component motd, final int numPlayers, final int maxPlayers) {
+        ServerListPingEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ServerListPingEvent(hostname, address, motd, numPlayers, maxPlayers);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_server_ServerListPingEvent(hostname, address, motd, numPlayers, maxPlayers);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_server_ServerListPingEvent(@NotNull final InetAddress address, @NotNull final Component motd, final int maxPlayers) {
+        this.hostname = null;
+        this.address = null;
+        this.numPlayers = 0;
+        this.motd = null;
+        this.maxPlayers = 0;
+        this.floriumInit_org_bukkit_event_server_ServerListPingEvent("", new InetSocketAddress(address, 0), motd, maxPlayers);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ServerListPingEvent build(@NotNull final InetAddress address, @NotNull final Component motd, final int maxPlayers) {
+        ServerListPingEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ServerListPingEvent(address, motd, maxPlayers);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_server_ServerListPingEvent(address, motd, maxPlayers);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_server_ServerListPingEvent(@NotNull final String hostname, @NotNull final SocketAddress address, @NotNull final Component motd, final int maxPlayers) {
+        this.hostname = null;
+        this.address = null;
+        this.numPlayers = 0;
+        this.motd = null;
+        this.maxPlayers = 0;
+        super.floriumInit_org_bukkit_event_server_ServerEvent();
+        this.numPlayers = MAGIC_PLAYER_COUNT;
+        this.hostname = hostname;
+        this.address = address;
+        this.motd = motd;
+        this.maxPlayers = maxPlayers;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ServerListPingEvent build(@NotNull final String hostname, @NotNull final SocketAddress address, @NotNull final Component motd, final int maxPlayers) {
+        ServerListPingEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ServerListPingEvent(hostname, address, motd, maxPlayers);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_server_ServerListPingEvent(hostname, address, motd, maxPlayers);
+        }
+        return floriumEvent;
     }
 }

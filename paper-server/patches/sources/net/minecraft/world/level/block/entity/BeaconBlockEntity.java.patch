@@ -64,10 +64,10 @@
 +        // Paper start - beacon activation/deactivation events
 +        if (previousLevels <= 0 && entity.levels > 0) {
 +            org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
-+            new io.papermc.paper.event.block.BeaconActivatedEvent(block).callEvent();
++            io.papermc.paper.event.block.BeaconActivatedEvent.build(block).callEvent(); // Florium - reuse event instances
 +        } else if (previousLevels > 0 && entity.levels <= 0) {
 +            org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
-+            new io.papermc.paper.event.block.BeaconDeactivatedEvent(block).callEvent();
++            io.papermc.paper.event.block.BeaconDeactivatedEvent.build(block).callEvent(); // Florium - reuse event instances
 +        }
 +        // Paper end - beacon activation/deactivation events
  
@@ -79,7 +79,7 @@
      public void setRemoved() {
 +        // Paper start - beacon activation/deactivation events
 +        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, worldPosition);
-+        new io.papermc.paper.event.block.BeaconDeactivatedEvent(block).callEvent();
++        io.papermc.paper.event.block.BeaconDeactivatedEvent.build(block).callEvent(); // Florium - reuse event instances
 +        // Paper end - beacon activation/deactivation events
 +        // Paper start - fix MC-153086
 +        if (this.levels > 0 && !this.beamSections.isEmpty()) {
@@ -175,7 +175,7 @@
 +        final org.bukkit.potion.PotionEffect apiEffect = org.bukkit.craftbukkit.potion.CraftPotionUtil.toBukkit(mobEffectInstance);
 +        final org.bukkit.craftbukkit.block.CraftBlock apiBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, position);
 +        for (final Player player : players) {
-+            final com.destroystokyo.paper.event.block.BeaconEffectEvent event = new com.destroystokyo.paper.event.block.BeaconEffectEvent(
++            final com.destroystokyo.paper.event.block.BeaconEffectEvent event = com.destroystokyo.paper.event.block.BeaconEffectEvent.build( // Florium - reuse event instances
 +                apiBlock, apiEffect, (org.bukkit.entity.Player) player.getBukkitEntity(), isPrimary
 +            );
 +            if (!event.callEvent()) continue;

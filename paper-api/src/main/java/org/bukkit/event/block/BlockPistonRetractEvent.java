@@ -16,7 +16,7 @@ public class BlockPistonRetractEvent extends BlockPistonEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final List<Block> blocks;
+    private List<Block> blocks;
 
     @ApiStatus.Internal
     public BlockPistonRetractEvent(@NotNull final Block block, @NotNull final List<Block> blocks, @NotNull final BlockFace direction) {
@@ -31,7 +31,6 @@ public class BlockPistonRetractEvent extends BlockPistonEvent {
      *
      * @return The possible location of the possibly moving block.
      */
-    @Deprecated(since = "1.8")
     @NotNull
     public Location getRetractLocation() {
         return this.getBlock().getRelative(getDirection(), 2).getLocation();
@@ -58,5 +57,32 @@ public class BlockPistonRetractEvent extends BlockPistonEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BlockPistonRetractEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockPistonRetractEvent(@NotNull final Block block, @NotNull final List<Block> blocks, @NotNull final BlockFace direction) {
+        this.blocks = null;
+        super.floriumInit_org_bukkit_event_block_BlockPistonEvent(block, direction);
+
+        this.blocks = blocks;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockPistonRetractEvent build(@NotNull final Block block, @NotNull final List<Block> blocks, @NotNull final BlockFace direction) {
+        BlockPistonRetractEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockPistonRetractEvent(block, blocks, direction);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockPistonRetractEvent(block, blocks, direction);
+        }
+        return floriumEvent;
     }
 }

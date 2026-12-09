@@ -22,11 +22,10 @@ public class PotionSplashEvent extends ProjectileHitEvent implements Cancellable
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    protected final Map<LivingEntity, Double> affectedEntities;
+    protected Map<LivingEntity, Double> affectedEntities;
     private boolean cancelled;
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.20.2", forRemoval = true)
     public PotionSplashEvent(@NotNull final ThrownPotion potion, @NotNull final Map<LivingEntity, Double> affectedEntities) {
         this(potion, null, null, null, affectedEntities);
     }
@@ -110,5 +109,55 @@ public class PotionSplashEvent extends ProjectileHitEvent implements Cancellable
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PotionSplashEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_PotionSplashEvent(@NotNull final ThrownPotion potion, @NotNull final Map<LivingEntity, Double> affectedEntities) {
+        this.affectedEntities = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_PotionSplashEvent(potion, null, null, null, affectedEntities);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PotionSplashEvent build(@NotNull final ThrownPotion potion, @NotNull final Map<LivingEntity, Double> affectedEntities) {
+        PotionSplashEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PotionSplashEvent(potion, affectedEntities);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_PotionSplashEvent(potion, affectedEntities);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_PotionSplashEvent(@NotNull final ThrownPotion potion, @Nullable Entity hitEntity, @Nullable Block hitBlock, @Nullable BlockFace hitFace, @NotNull final Map<LivingEntity, Double> affectedEntities) {
+        this.affectedEntities = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_ProjectileHitEvent(potion, hitEntity, hitBlock, hitFace);
+        this.affectedEntities = affectedEntities;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PotionSplashEvent build(@NotNull final ThrownPotion potion, @Nullable Entity hitEntity, @Nullable Block hitBlock, @Nullable BlockFace hitFace, @NotNull final Map<LivingEntity, Double> affectedEntities) {
+        PotionSplashEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PotionSplashEvent(potion, hitEntity, hitBlock, hitFace, affectedEntities);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_PotionSplashEvent(potion, hitEntity, hitBlock, hitFace, affectedEntities);
+        }
+        return floriumEvent;
     }
 }

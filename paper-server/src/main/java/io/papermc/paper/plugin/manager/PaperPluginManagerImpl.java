@@ -1,6 +1,7 @@
 package io.papermc.paper.plugin.manager;
 
 import com.google.common.graph.MutableGraph;
+import dev.florium.events.FloriumEventManager;
 import io.papermc.paper.plugin.PermissionManager;
 import io.papermc.paper.plugin.configuration.PluginMeta;
 import io.papermc.paper.plugin.provider.entrypoint.DependencyContext;
@@ -31,12 +32,17 @@ import java.util.Set;
 public class PaperPluginManagerImpl implements PluginManager, DependencyContext {
 
     final PaperPluginInstanceManager instanceManager;
-    final PaperEventManager paperEventManager;
+
+    public FloriumEventManager getFloriumEventMgr() {
+        return floriumEventMgr;
+    }
+
+    final FloriumEventManager floriumEventMgr;
     PermissionManager permissionManager;
 
     public PaperPluginManagerImpl(Server server, CommandMap commandMap, @Nullable SimplePluginManager permissionManager) {
         this.instanceManager = new PaperPluginInstanceManager(this, commandMap, server);
-        this.paperEventManager = new PaperEventManager(server);
+        this.floriumEventMgr = new FloriumEventManager(server);
 
         if (permissionManager == null) {
             this.permissionManager = new NormalPaperPermissionManager();
@@ -101,7 +107,7 @@ public class PaperPluginManagerImpl implements PluginManager, DependencyContext 
     public synchronized void clearPlugins() {
         this.instanceManager.clearPlugins();
         this.permissionManager.clearPermissions();
-        this.paperEventManager.clearEvents();
+        this.floriumEventMgr.clearEvents();
     }
 
     @Override
@@ -128,22 +134,22 @@ public class PaperPluginManagerImpl implements PluginManager, DependencyContext 
 
     @Override
     public void callEvent(@NotNull Event event) throws IllegalStateException {
-        this.paperEventManager.callEvent(event);
+        this.floriumEventMgr.callEvent(event);
     }
 
     @Override
     public void registerEvents(@NotNull Listener listener, @NotNull Plugin plugin) {
-        this.paperEventManager.registerEvents(listener, plugin);
+        this.floriumEventMgr.registerEvents(listener, plugin);
     }
 
     @Override
     public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, @NotNull EventExecutor executor, @NotNull Plugin plugin) {
-        this.paperEventManager.registerEvent(event, listener, priority, executor, plugin);
+        this.floriumEventMgr.registerEvent(event, listener, priority, executor, plugin);
     }
 
     @Override
     public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, @NotNull EventExecutor executor, @NotNull Plugin plugin, boolean ignoreCancelled) {
-        this.paperEventManager.registerEvent(event, listener, priority, executor, plugin, ignoreCancelled);
+        this.floriumEventMgr.registerEvent(event, listener, priority, executor, plugin, ignoreCancelled);
     }
 
     // Permission manipulation

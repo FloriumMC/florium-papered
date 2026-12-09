@@ -1,7 +1,6 @@
 package com.destroystokyo.paper.event.block;
 
 import org.bukkit.Material;
-import org.bukkit.Warning;
 import org.bukkit.block.Block;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Entity;
@@ -21,16 +20,14 @@ import org.jetbrains.annotations.Nullable;
  * the TNT block as-is
  *
  * @author Mark Vainomaa
- * @deprecated use {@link org.bukkit.event.block.TNTPrimeEvent}
+ * @apiNote use {@link org.bukkit.event.block.TNTPrimeEvent}
  */
-@Deprecated(forRemoval = true, since = "1.19.4")
-@Warning(propagate = false)
 public class TNTPrimeEvent extends BlockEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    @NotNull private final PrimeReason reason;
-    @Nullable private final Entity primerEntity;
+    @NotNull private PrimeReason reason;
+    @Nullable private Entity primerEntity;
 
     private boolean cancelled;
 
@@ -123,5 +120,34 @@ public class TNTPrimeEvent extends BlockEvent implements Cancellable {
          * When redstone power triggered the TNT prime
          */
         REDSTONE
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<TNTPrimeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_block_TNTPrimeEvent(@NotNull Block block, @NotNull PrimeReason reason, @Nullable Entity primerEntity) {
+        this.reason = null;
+        this.primerEntity = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(block);
+        this.reason = reason;
+        this.primerEntity = primerEntity;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static TNTPrimeEvent build(@NotNull Block block, @NotNull PrimeReason reason, @Nullable Entity primerEntity) {
+        TNTPrimeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new TNTPrimeEvent(block, reason, primerEntity);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_block_TNTPrimeEvent(block, reason, primerEntity);
+        }
+        return floriumEvent;
     }
 }

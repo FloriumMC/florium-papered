@@ -15,7 +15,7 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public class PlayerItemCooldownEvent extends PlayerItemGroupCooldownEvent {
 
-    private final Material type;
+    private Material type;
 
     @ApiStatus.Internal
     public PlayerItemCooldownEvent(final Player player, final Material type, final NamespacedKey cooldownGroup, final int cooldown) {
@@ -30,5 +30,31 @@ public class PlayerItemCooldownEvent extends PlayerItemGroupCooldownEvent {
      */
     public Material getType() {
         return this.type;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerItemCooldownEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerItemCooldownEvent(final Player player, final Material type, final NamespacedKey cooldownGroup, final int cooldown) {
+        this.type = null;
+        super.floriumInit_io_papermc_paper_event_player_PlayerItemGroupCooldownEvent(player, cooldownGroup, cooldown);
+        this.type = type;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerItemCooldownEvent build(final Player player, final Material type, final NamespacedKey cooldownGroup, final int cooldown) {
+        PlayerItemCooldownEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerItemCooldownEvent(player, type, cooldownGroup, cooldown);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PlayerItemCooldownEvent(player, type, cooldownGroup, cooldown);
+        }
+        return floriumEvent;
     }
 }

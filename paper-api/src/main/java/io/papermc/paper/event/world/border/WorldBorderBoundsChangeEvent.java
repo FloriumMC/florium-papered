@@ -21,7 +21,7 @@ public class WorldBorderBoundsChangeEvent extends WorldBorderEvent implements Ca
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
     private Type type;
-    private final double oldSize;
+    private double oldSize;
     private double newSize;
     private long duration;
     private boolean cancelled;
@@ -98,9 +98,8 @@ public class WorldBorderBoundsChangeEvent extends WorldBorderEvent implements Ca
      * Gets the time in milliseconds for the change. Will be 0 if instant.
      *
      * @return the time in milliseconds for the change
-     * @deprecated in favor of {@link #getDurationTicks()}
+     * @apiNote in favor of {@link #getDurationTicks()}
      */
-    @Deprecated(forRemoval = true, since = "1.21.11")
     public @NonNegative long getDuration() {
         return Tick.of(this.getDurationTicks()).toMillis();
     }
@@ -110,9 +109,8 @@ public class WorldBorderBoundsChangeEvent extends WorldBorderEvent implements Ca
      * {@link Type#STARTED_MOVE}.
      *
      * @param duration the time in milliseconds for the change
-     * @deprecated in favor of {@link #setDurationTicks(long)}
+     * @apiNote in favor of {@link #setDurationTicks(long)}
      */
-    @Deprecated(forRemoval = true, since = "1.21.11")
     public void setDuration(final @NonNegative long duration) {
         this.setDurationTicks(Tick.tick().fromDuration(Duration.ofMillis(duration)));
     }
@@ -139,5 +137,38 @@ public class WorldBorderBoundsChangeEvent extends WorldBorderEvent implements Ca
     public enum Type {
         STARTED_MOVE,
         INSTANT_MOVE
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<WorldBorderBoundsChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_world_border_WorldBorderBoundsChangeEvent(final World world, final WorldBorder worldBorder, final Type type, final double oldSize, final double newSize, final long duration) {
+        this.type = null;
+        this.oldSize = 0;
+        this.newSize = 0;
+        this.duration = 0;
+        this.cancelled = false;
+        super.floriumInit_io_papermc_paper_event_world_border_WorldBorderEvent(world, worldBorder);
+        this.type = type;
+        this.oldSize = oldSize;
+        this.newSize = newSize;
+        this.duration = duration;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static WorldBorderBoundsChangeEvent build(final World world, final WorldBorder worldBorder, final Type type, final double oldSize, final double newSize, final long duration) {
+        WorldBorderBoundsChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new WorldBorderBoundsChangeEvent(world, worldBorder, type, oldSize, newSize, duration);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_world_border_WorldBorderBoundsChangeEvent(world, worldBorder, type, oldSize, newSize, duration);
+        }
+        return floriumEvent;
     }
 }

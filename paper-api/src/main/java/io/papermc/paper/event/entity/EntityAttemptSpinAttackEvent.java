@@ -16,7 +16,7 @@ public class EntityAttemptSpinAttackEvent extends EntityEvent implements Cancell
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final LivingEntity target;
+    private LivingEntity target;
 
     private boolean cancelled;
 
@@ -66,5 +66,32 @@ public class EntityAttemptSpinAttackEvent extends EntityEvent implements Cancell
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityAttemptSpinAttackEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_entity_EntityAttemptSpinAttackEvent(final LivingEntity entity, final LivingEntity target) {
+        this.target = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        this.target = target;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityAttemptSpinAttackEvent build(final LivingEntity entity, final LivingEntity target) {
+        EntityAttemptSpinAttackEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityAttemptSpinAttackEvent(entity, target);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_entity_EntityAttemptSpinAttackEvent(entity, target);
+        }
+        return floriumEvent;
     }
 }

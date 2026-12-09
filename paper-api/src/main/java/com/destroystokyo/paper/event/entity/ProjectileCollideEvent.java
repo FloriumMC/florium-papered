@@ -1,6 +1,5 @@
 package com.destroystokyo.paper.event.entity;
 
-import org.bukkit.Warning;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.Cancellable;
@@ -15,15 +14,13 @@ import org.jetbrains.annotations.NotNull;
  * <p>
  * This event is called <b>before</b> {@link EntityDamageByEntityEvent}, and cancelling it will allow the projectile to continue flying
  *
- * @deprecated Deprecated, use {@link org.bukkit.event.entity.ProjectileHitEvent} and check if there is a hit entity
+ * @apiNote Use {@link org.bukkit.event.entity.ProjectileHitEvent} and check if there is a hit entity
  */
-@Deprecated(since = "1.19.3")
-@Warning(propagate = false)
 public class ProjectileCollideEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    @NotNull private final Entity collidedWith;
+    @NotNull private Entity collidedWith;
 
     private boolean cancelled;
 
@@ -72,5 +69,32 @@ public class ProjectileCollideEvent extends EntityEvent implements Cancellable {
     @Override
     public HandlerList getHandlers() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<ProjectileCollideEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_entity_ProjectileCollideEvent(@NotNull Projectile projectile, @NotNull Entity collidedWith) {
+        this.collidedWith = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(projectile);
+        this.collidedWith = collidedWith;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ProjectileCollideEvent build(@NotNull Projectile projectile, @NotNull Entity collidedWith) {
+        ProjectileCollideEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ProjectileCollideEvent(projectile, collidedWith);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_entity_ProjectileCollideEvent(projectile, collidedWith);
+        }
+        return floriumEvent;
     }
 }

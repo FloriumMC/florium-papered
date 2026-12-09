@@ -146,4 +146,31 @@ public class AnvilDamagedEvent extends InventoryEvent implements Cancellable {
             throw new IllegalArgumentException("Material is not an anvil state");
         }
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<AnvilDamagedEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_block_AnvilDamagedEvent(final InventoryView inventory, @Nullable final BlockData blockData) {
+        this.damageState = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_inventory_InventoryEvent(inventory);
+        this.damageState = DamageState.getState(blockData);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AnvilDamagedEvent build(final InventoryView inventory, @Nullable final BlockData blockData) {
+        AnvilDamagedEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AnvilDamagedEvent(inventory, blockData);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_block_AnvilDamagedEvent(inventory, blockData);
+        }
+        return floriumEvent;
+    }
 }

@@ -13,7 +13,7 @@ public class PlayerToggleSneakEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final boolean isSneaking;
+    private boolean isSneaking;
     private boolean cancelled;
 
     @ApiStatus.Internal
@@ -50,5 +50,32 @@ public class PlayerToggleSneakEvent extends PlayerEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerToggleSneakEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerToggleSneakEvent(@NotNull final Player player, final boolean isSneaking) {
+        this.isSneaking = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.isSneaking = isSneaking;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerToggleSneakEvent build(@NotNull final Player player, final boolean isSneaking) {
+        PlayerToggleSneakEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerToggleSneakEvent(player, isSneaking);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerToggleSneakEvent(player, isSneaking);
+        }
+        return floriumEvent;
     }
 }

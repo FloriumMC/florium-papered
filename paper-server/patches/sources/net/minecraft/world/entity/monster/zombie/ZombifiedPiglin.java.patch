@@ -46,7 +46,7 @@
 -        this.setTimeToRemainAngry(PERSISTENT_ANGER_TIME.sample(this.random));
 +        // CraftBukkit start
 +        net.minecraft.world.entity.Entity entity = EntityReference.getLivingEntity(this.getPersistentAngerTarget(), this.level());
-+        org.bukkit.event.entity.PigZombieAngerEvent event = new org.bukkit.event.entity.PigZombieAngerEvent((org.bukkit.entity.PigZombie) this.getBukkitEntity(), (entity == null) ? null : entity.getBukkitEntity(), PERSISTENT_ANGER_TIME.sample(this.random));
++        org.bukkit.event.entity.PigZombieAngerEvent event = org.bukkit.event.entity.PigZombieAngerEvent.build((org.bukkit.entity.PigZombie) this.getBukkitEntity(), (entity == null) ? null : entity.getBukkitEntity(), PERSISTENT_ANGER_TIME.sample(this.random)); // Florium - reuse event instances
 +        if (!event.callEvent()) {
 +            this.setPersistentAngerTarget(null);
 +            this.hurtByTargetGoal.stop();

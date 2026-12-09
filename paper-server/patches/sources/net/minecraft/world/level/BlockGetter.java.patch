@@ -61,3 +61,18 @@
          }, context -> {
              Vec3 delta = context.getFrom().subtract(context.getTo());
              return BlockHitResult.miss(context.getTo(), Direction.getApproximateNearest(delta.x, delta.y, delta.z), BlockPos.containing(context.getTo()));
+@@ -175,6 +_,14 @@
+     static boolean forEachBlockIntersectedBetween(final Vec3 from, final Vec3 to, final AABB aabbAtTarget, final BlockGetter.BlockStepVisitor visitor) {
+         Vec3 travel = to.subtract(from);
+         if (travel.lengthSqr() < Mth.square(1.0E-5F)) {
++            // Florium start - Avoid the block iterator for a stationary box in one block
++            int x = Mth.floor(aabbAtTarget.minX);
++            int y = Mth.floor(aabbAtTarget.minY);
++            int z = Mth.floor(aabbAtTarget.minZ);
++            if (x == Mth.floor(aabbAtTarget.maxX) && y == Mth.floor(aabbAtTarget.maxY) && z == Mth.floor(aabbAtTarget.maxZ)) {
++                return visitor.visit(new BlockPos.MutableBlockPos(x, y, z), 0);
++            }
++            // Florium end - Avoid the block iterator for a stationary box in one block
+             for (BlockPos blockPos : BlockPos.betweenClosed(aabbAtTarget)) {
+                 if (!visitor.visit(blockPos, 0)) {
+                     return false;

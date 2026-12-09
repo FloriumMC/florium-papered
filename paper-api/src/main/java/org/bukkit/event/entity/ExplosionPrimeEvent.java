@@ -87,4 +87,57 @@ public class ExplosionPrimeEvent extends EntityEvent implements Cancellable {
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<ExplosionPrimeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_ExplosionPrimeEvent(@NotNull final Entity entity, final float radius, final boolean fire) {
+        this.radius = 0;
+        this.fire = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        this.radius = radius;
+        this.fire = fire;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ExplosionPrimeEvent build(@NotNull final Entity entity, final float radius, final boolean fire) {
+        ExplosionPrimeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ExplosionPrimeEvent(entity, radius, fire);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_ExplosionPrimeEvent(entity, radius, fire);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_ExplosionPrimeEvent(@NotNull final Explosive explosive) {
+        this.radius = 0;
+        this.fire = false;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_ExplosionPrimeEvent(explosive, explosive.getYield(), explosive.isIncendiary());
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ExplosionPrimeEvent build(@NotNull final Explosive explosive) {
+        ExplosionPrimeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ExplosionPrimeEvent(explosive);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_ExplosionPrimeEvent(explosive);
+        }
+        return floriumEvent;
+    }
 }

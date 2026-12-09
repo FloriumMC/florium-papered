@@ -13,7 +13,7 @@ public class RaidStopEvent extends RaidEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Reason reason;
+    private Reason reason;
 
     @ApiStatus.Internal
     public RaidStopEvent(@NotNull Raid raid, @NotNull World world, @NotNull Reason reason) {
@@ -64,5 +64,31 @@ public class RaidStopEvent extends RaidEvent {
          * The place where the raid occurs no longer be a village.
          */
         NOT_IN_VILLAGE
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<RaidStopEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_raid_RaidStopEvent(@NotNull Raid raid, @NotNull World world, @NotNull Reason reason) {
+        this.reason = null;
+        super.floriumInit_org_bukkit_event_raid_RaidEvent(raid, world);
+        this.reason = reason;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static RaidStopEvent build(@NotNull Raid raid, @NotNull World world, @NotNull Reason reason) {
+        RaidStopEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new RaidStopEvent(raid, world, reason);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_raid_RaidStopEvent(raid, world, reason);
+        }
+        return floriumEvent;
     }
 }

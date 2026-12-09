@@ -36,7 +36,7 @@
              if (level.getGameRules().get(GameRules.TNT_EXPLODES)) {
                  double speed = Math.min(Math.sqrt(speedSqr), 5.0);
 +                // CraftBukkit start
-+                org.bukkit.event.entity.ExplosionPrimeEvent event = new org.bukkit.event.entity.ExplosionPrimeEvent(
++                org.bukkit.event.entity.ExplosionPrimeEvent event = org.bukkit.event.entity.ExplosionPrimeEvent.build( // Florium - reuse event instances
 +                    this.getBukkitEntity(),
 +                    (float) (this.explosionPowerBase + this.explosionSpeedFactor * this.random.nextDouble() * 1.5 * speed),
 +                    this.isIncendiary

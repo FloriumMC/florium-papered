@@ -24,18 +24,16 @@ public class BlockCanBuildEvent extends BlockEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Player player;
-    private final org.bukkit.inventory.EquipmentSlot hand;
+    private Player player;
+    private org.bukkit.inventory.EquipmentSlot hand;
     protected BlockData blockData;
     protected boolean buildable;
 
-    @Deprecated(since = "1.13.2", forRemoval = true)
     @ApiStatus.Internal
     public BlockCanBuildEvent(@NotNull final Block block, @NotNull final BlockData type, final boolean canBuild) {
         this(block, null, type, canBuild, org.bukkit.inventory.EquipmentSlot.HAND); // Paper - expose hand
     }
 
-    @Deprecated(forRemoval = true)
     @ApiStatus.Internal
     public BlockCanBuildEvent(@NotNull final Block block, @Nullable final Player player, @NotNull final BlockData type, final boolean canBuild) {
         this(block, player, type, canBuild, org.bukkit.inventory.EquipmentSlot.HAND); // Paper start - expose hand
@@ -123,5 +121,88 @@ public class BlockCanBuildEvent extends BlockEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BlockCanBuildEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockCanBuildEvent(@NotNull final Block block, @NotNull final BlockData type, final boolean canBuild) {
+        this.player = null;
+        this.hand = null;
+        this.blockData = null;
+        this.buildable = false;
+        this.floriumInit_org_bukkit_event_block_BlockCanBuildEvent(block, null, type, canBuild, org.bukkit.inventory.EquipmentSlot.HAND); // Paper - expose hand
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockCanBuildEvent build(@NotNull final Block block, @NotNull final BlockData type, final boolean canBuild) {
+        BlockCanBuildEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockCanBuildEvent(block, type, canBuild);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockCanBuildEvent(block, type, canBuild);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockCanBuildEvent(@NotNull final Block block, @Nullable final Player player, @NotNull final BlockData type, final boolean canBuild) {
+        this.player = null;
+        this.hand = null;
+        this.blockData = null;
+        this.buildable = false;
+        this.floriumInit_org_bukkit_event_block_BlockCanBuildEvent(block, player, type, canBuild, org.bukkit.inventory.EquipmentSlot.HAND); // Paper start - expose hand
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockCanBuildEvent build(@NotNull final Block block, @Nullable final Player player, @NotNull final BlockData type, final boolean canBuild) {
+        BlockCanBuildEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockCanBuildEvent(block, player, type, canBuild);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockCanBuildEvent(block, player, type, canBuild);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockCanBuildEvent(@NotNull final Block block, @Nullable final Player player, @NotNull final BlockData type, final boolean canBuild, @NotNull final org.bukkit.inventory.EquipmentSlot hand) {
+        this.player = null;
+        this.hand = null;
+        this.blockData = null;
+        this.buildable = false;
+        // Paper end - expose hand
+        super.floriumInit_org_bukkit_event_block_BlockEvent(block);
+        this.player = player;
+        this.buildable = canBuild;
+        this.blockData = type;
+        this.hand = hand;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockCanBuildEvent build(@NotNull final Block block, @Nullable final Player player, @NotNull final BlockData type, final boolean canBuild, @NotNull final org.bukkit.inventory.EquipmentSlot hand) {
+        BlockCanBuildEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockCanBuildEvent(block, player, type, canBuild, hand);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockCanBuildEvent(block, player, type, canBuild, hand);
+        }
+        return floriumEvent;
     }
 }

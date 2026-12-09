@@ -123,7 +123,7 @@
 +    // Paper start
 +    private static void tryAcquireTrade(final AbstractVillager villager, final MerchantOffers merchantOffers, MerchantOffer offer) {
 +        // CraftBukkit start
-+        org.bukkit.event.entity.VillagerAcquireTradeEvent event = new org.bukkit.event.entity.VillagerAcquireTradeEvent((org.bukkit.entity.AbstractVillager) villager.getBukkitEntity(), offer.asBukkit());
++        org.bukkit.event.entity.VillagerAcquireTradeEvent event = org.bukkit.event.entity.VillagerAcquireTradeEvent.build((org.bukkit.entity.AbstractVillager) villager.getBukkitEntity(), offer.asBukkit()); // Florium - reuse event instances
 +        // Suppress during worldgen
 +        if (villager.valid) {
 +            event.callEvent();

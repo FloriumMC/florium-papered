@@ -39,7 +39,7 @@ public class PlayerServerFullCheckEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final PlayerProfile profile;
+    private PlayerProfile profile;
     private Component kickMessage;
     private boolean allow;
 
@@ -99,5 +99,35 @@ public class PlayerServerFullCheckEvent extends Event {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerServerFullCheckEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerServerFullCheckEvent(final PlayerProfile profile, final Component kickMessage, final boolean shouldKick) {
+        this.profile = null;
+        this.kickMessage = null;
+        this.allow = false;
+        super.floriumInit();
+        this.profile = profile;
+        this.kickMessage = kickMessage;
+        this.allow = !shouldKick;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerServerFullCheckEvent build(final PlayerProfile profile, final Component kickMessage, final boolean shouldKick) {
+        PlayerServerFullCheckEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerServerFullCheckEvent(profile, kickMessage, shouldKick);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PlayerServerFullCheckEvent(profile, kickMessage, shouldKick);
+        }
+        return floriumEvent;
     }
 }

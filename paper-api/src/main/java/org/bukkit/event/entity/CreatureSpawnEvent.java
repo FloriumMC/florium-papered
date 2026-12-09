@@ -13,7 +13,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public class CreatureSpawnEvent extends EntitySpawnEvent {
 
-    private final SpawnReason spawnReason;
+    private SpawnReason spawnReason;
 
     @ApiStatus.Internal
     public CreatureSpawnEvent(@NotNull final LivingEntity spawnee, @NotNull final SpawnReason spawnReason) {
@@ -55,12 +55,11 @@ public class CreatureSpawnEvent extends EntitySpawnEvent {
         /**
          * When a creature spawns due to chunk generation
          *
-         * @deprecated no longer called, chunks are generated with entities
+         * @apiNote no longer called, chunks are generated with entities
          * already existing. Consider using {@link ChunkLoadEvent},
          * {@link ChunkLoadEvent#isNewChunk()} and {@link Chunk#getEntities()}
          * for similar effect.
          */
-        @Deprecated(since = "1.14", forRemoval = true)
         CHUNK_GEN,
         /**
          * When a creature spawns from a spawner
@@ -244,5 +243,31 @@ public class CreatureSpawnEvent extends EntitySpawnEvent {
          * When an entity is missing a SpawnReason
          */
         DEFAULT
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<CreatureSpawnEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_CreatureSpawnEvent(@NotNull final LivingEntity spawnee, @NotNull final SpawnReason spawnReason) {
+        this.spawnReason = null;
+        super.floriumInit_org_bukkit_event_entity_EntitySpawnEvent(spawnee);
+        this.spawnReason = spawnReason;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static CreatureSpawnEvent build(@NotNull final LivingEntity spawnee, @NotNull final SpawnReason spawnReason) {
+        CreatureSpawnEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new CreatureSpawnEvent(spawnee, spawnReason);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_CreatureSpawnEvent(spawnee, spawnReason);
+        }
+        return floriumEvent;
     }
 }

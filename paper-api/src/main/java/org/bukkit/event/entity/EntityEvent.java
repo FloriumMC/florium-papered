@@ -35,4 +35,13 @@ public abstract class EntityEvent extends Event {
     public EntityType getEntityType() {
         return this.entity.getType();
     }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityEvent(@NotNull final Entity entity) {
+        this.entity = null;
+        super.floriumInit();
+        this.entity = entity;
+    }
 }

@@ -93,7 +93,7 @@
 +
 +        org.bukkit.inventory.EquipmentSlot slot1 = org.bukkit.craftbukkit.CraftEquipmentSlot.getSlot(slot);
 +        org.bukkit.inventory.EquipmentSlot hand1 = org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand);
-+        org.bukkit.event.player.PlayerArmorStandManipulateEvent armorStandManipulateEvent = new org.bukkit.event.player.PlayerArmorStandManipulateEvent(player1, self, playerHeldItem, armorStandItem, slot1, hand1);
++        org.bukkit.event.player.PlayerArmorStandManipulateEvent armorStandManipulateEvent = org.bukkit.event.player.PlayerArmorStandManipulateEvent.build(player1, self, playerHeldItem, armorStandItem, slot1, hand1); // Florium - reuse event instances
 +        this.level().getCraftServer().getPluginManager().callEvent(armorStandManipulateEvent);
 +
 +        if (armorStandManipulateEvent.isCancelled()) {

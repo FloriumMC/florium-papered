@@ -346,7 +346,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             this.world.serverLevelData.setSpawn(LevelData.RespawnData.of(this.world.dimension(), new BlockPos(x, y, z), yaw, pitch));
 
             this.server.getServer().updateEffectiveRespawnData();
-            new SpawnChangeEvent(this, previousLocation).callEvent();
+            SpawnChangeEvent.build(this, previousLocation).callEvent();
             return true;
         } catch (Exception e) {
             return false;
@@ -828,7 +828,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         }
 
         final long currentClockTime = this.world.getDefaultClockTime();
-        final ClockTimeSkipEvent event = new TimeSkipEvent(this, ClockTimeSkipEvent.SkipReason.CUSTOM, time - currentClockTime);
+        final ClockTimeSkipEvent event = TimeSkipEvent.build(this, ClockTimeSkipEvent.SkipReason.CUSTOM, time - currentClockTime);
         this.server.getPluginManager().callEvent(event);
         if (event.isCancelled()) {
             return;

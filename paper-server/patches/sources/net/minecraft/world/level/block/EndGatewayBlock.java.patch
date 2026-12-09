@@ -4,13 +4,13 @@
          final InsideBlockEffectApplier effectApplier,
          final boolean isPrecise
      ) {
-+        if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
++        if (!io.papermc.paper.event.entity.EntityInsideBlockEvent.build(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent // Florium - reuse event instances
          if (entity.canUsePortal(false)
              && !level.isClientSide()
              && level.getBlockEntity(pos) instanceof TheEndGatewayBlockEntity endGatewayBlockEntity
              && !endGatewayBlockEntity.isCoolingDown()) {
 +            // Paper start - call EntityPortalEnterEvent
-+            org.bukkit.event.entity.EntityPortalEnterEvent event = new org.bukkit.event.entity.EntityPortalEnterEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level), org.bukkit.PortalType.END_GATEWAY); // Paper - add portal type
++            org.bukkit.event.entity.EntityPortalEnterEvent event = org.bukkit.event.entity.EntityPortalEnterEvent.build(entity.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level), org.bukkit.PortalType.END_GATEWAY); // Paper - add portal type // Florium - reuse event instances
 +            if (!event.callEvent()) return;
 +            // Paper end - call EntityPortalEnterEvent
              entity.setAsInsidePortal(this, pos);

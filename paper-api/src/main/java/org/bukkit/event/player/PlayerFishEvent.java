@@ -20,10 +20,10 @@ public class PlayerFishEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Entity entity;
-    private final FishHook hookEntity;
-    private final EquipmentSlot hand;
-    private final State state;
+    private Entity entity;
+    private FishHook hookEntity;
+    private EquipmentSlot hand;
+    private State state;
     private int exp;
 
     private boolean cancelled;
@@ -179,5 +179,66 @@ public class PlayerFishEvent extends PlayerEvent implements Cancellable {
          * (when a "fish" starts to swim toward the bobber to bite it).
          */
         LURED,
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerFishEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerFishEvent(@NotNull final Player player, @Nullable final Entity entity, @NotNull final FishHook hookEntity, @Nullable EquipmentSlot hand, @NotNull final State state) {
+        this.entity = null;
+        this.hookEntity = null;
+        this.hand = null;
+        this.state = null;
+        this.exp = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.entity = entity;
+        this.hookEntity = hookEntity;
+        this.hand = hand;
+        this.state = state;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerFishEvent build(@NotNull final Player player, @Nullable final Entity entity, @NotNull final FishHook hookEntity, @Nullable EquipmentSlot hand, @NotNull final State state) {
+        PlayerFishEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerFishEvent(player, entity, hookEntity, hand, state);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerFishEvent(player, entity, hookEntity, hand, state);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerFishEvent(@NotNull final Player player, @Nullable final Entity entity, @NotNull final FishHook hookEntity, @NotNull final State state) {
+        this.entity = null;
+        this.hookEntity = null;
+        this.hand = null;
+        this.state = null;
+        this.exp = 0;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_player_PlayerFishEvent(player, entity, hookEntity, null, state);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerFishEvent build(@NotNull final Player player, @Nullable final Entity entity, @NotNull final FishHook hookEntity, @NotNull final State state) {
+        PlayerFishEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerFishEvent(player, entity, hookEntity, state);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerFishEvent(player, entity, hookEntity, state);
+        }
+        return floriumEvent;
     }
 }

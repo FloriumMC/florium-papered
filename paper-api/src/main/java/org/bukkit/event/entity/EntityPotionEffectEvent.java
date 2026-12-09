@@ -20,11 +20,11 @@ public class EntityPotionEffectEvent extends EntityEvent implements Cancellable 
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final @Nullable PotionEffect oldEffect;
-    private final @Nullable PotionEffect newEffect;
-    private final @Nullable Entity entitySource;
-    private final Cause cause;
-    private final Action action;
+    private @Nullable PotionEffect oldEffect;
+    private @Nullable PotionEffect newEffect;
+    private @Nullable Entity entitySource;
+    private Cause cause;
+    private Action action;
     private boolean override;
 
     private boolean cancelled;
@@ -237,9 +237,8 @@ public class EntityPotionEffectEvent extends EntityEvent implements Cancellable 
         /**
          * When a player gets bad omen after killing a patrol captain.
          *
-         * @deprecated no longer used, player now gets an ominous bottle instead
+         * @apiNote no longer used, player now gets an ominous bottle instead
          */
-        @Deprecated(since = "1.21", forRemoval = true)
         PATROL_CAPTAIN,
         /**
          * When a potion effect is modified through the plugin methods.
@@ -281,5 +280,42 @@ public class EntityPotionEffectEvent extends EntityEvent implements Cancellable 
          * When an entity comes in contact with a wither rose.
          */
         WITHER_ROSE
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityPotionEffectEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityPotionEffectEvent(final LivingEntity livingEntity, @Nullable final PotionEffect oldEffect, @Nullable final PotionEffect newEffect, @Nullable final Entity entitySource, final Cause cause, final Action action, final boolean override) {
+        this.oldEffect = null;
+        this.newEffect = null;
+        this.entitySource = null;
+        this.cause = null;
+        this.action = null;
+        this.override = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(livingEntity);
+        this.oldEffect = oldEffect;
+        this.newEffect = newEffect;
+        this.entitySource = entitySource;
+        this.cause = cause;
+        this.action = action;
+        this.override = override;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityPotionEffectEvent build(final LivingEntity livingEntity, @Nullable final PotionEffect oldEffect, @Nullable final PotionEffect newEffect, @Nullable final Entity entitySource, final Cause cause, final Action action, final boolean override) {
+        EntityPotionEffectEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityPotionEffectEvent(livingEntity, oldEffect, newEffect, entitySource, cause, action, override);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityPotionEffectEvent(livingEntity, oldEffect, newEffect, entitySource, cause, action, override);
+        }
+        return floriumEvent;
     }
 }

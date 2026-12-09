@@ -17,7 +17,7 @@
          golem.snapTo(spawnPos.getX() + 0.5, spawnPos.getY() + 0.05, spawnPos.getZ() + 0.5, 0.0F, 0.0F);
 -        level.addFreshEntity(golem);
 +        // Paper start
-+        if (!new io.papermc.paper.event.entity.EntityConstructEvent(golem.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.getMatchingBlocks(level, match)).callEvent()) {
++        if (!io.papermc.paper.event.entity.EntityConstructEvent.build(golem.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.getMatchingBlocks(level, match)).callEvent()) { // Florium - reuse event instances
 +            return;
 +        }
 +        org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason spawnReason;

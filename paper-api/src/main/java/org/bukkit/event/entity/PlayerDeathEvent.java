@@ -25,8 +25,7 @@ public class PlayerDeathEvent extends EntityDeathEvent {
     private boolean doExpDrop;
     private boolean keepLevel = false;
     private boolean keepInventory = false;
-    @Deprecated
-    private final List<ItemStack> itemsToKeep = new ArrayList<>();
+    private List<ItemStack> itemsToKeep = new ArrayList<>();
 
     @ApiStatus.Internal
     public PlayerDeathEvent(final @NotNull Player player, final @NotNull DamageSource damageSource, final @NotNull List<ItemStack> drops, final int droppedExp, final @Nullable Component deathMessage, final boolean showDeathMessages) {
@@ -55,25 +54,21 @@ public class PlayerDeathEvent extends EntityDeathEvent {
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public PlayerDeathEvent(@NotNull final Player player, @NotNull DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, @Nullable final String deathMessage) {
         this(player, damageSource, drops, droppedExp, 0, deathMessage);
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public PlayerDeathEvent(@NotNull final Player player, @NotNull DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, @Nullable final String deathMessage) {
         this(player, damageSource, drops, droppedExp, newExp, 0, 0, deathMessage);
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public PlayerDeathEvent(@NotNull final Player player, @NotNull DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, final int newTotalExp, final int newLevel, @Nullable final String deathMessage) {
         this(player, damageSource, drops, droppedExp, newExp, newTotalExp, newLevel, deathMessage, true);
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public PlayerDeathEvent(@NotNull final Player player, final @NotNull DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, final int newTotalExp, final int newLevel, @Nullable final String deathMessage, boolean doExpDrop) {
         super(player, damageSource, drops, droppedExp);
         this.newExp = newExp;
@@ -206,9 +201,8 @@ public class PlayerDeathEvent extends EntityDeathEvent {
      * Set the death message that will appear to everyone on the server.
      *
      * @param deathMessage message to appear to other players on the server.
-     * @deprecated in favour of {@link #deathMessage(Component)}
+     * @apiNote in favour of {@link #deathMessage(Component)}
      */
-    @Deprecated
     public void setDeathMessage(@Nullable String deathMessage) {
         this.deathMessage = LegacyComponentSerializer.legacySection().deserializeOrNull(deathMessage);
     }
@@ -217,10 +211,9 @@ public class PlayerDeathEvent extends EntityDeathEvent {
      * Get the death message that will appear to everyone on the server.
      *
      * @return Message to appear to other players on the server.
-     * @deprecated in favour of {@link #deathMessage()}
+     * @apiNote in favour of {@link #deathMessage()}
      */
     @Nullable
-    @Deprecated
     public String getDeathMessage() {
         return LegacyComponentSerializer.legacySection().serializeOrNull(this.deathMessage);
     }
@@ -340,5 +333,268 @@ public class PlayerDeathEvent extends EntityDeathEvent {
     @NotNull
     public List<ItemStack> getItemsToKeep() {
         return this.itemsToKeep;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerDeathEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_PlayerDeathEvent(@NotNull final Player player, @NotNull final DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, @Nullable final Component deathMessage, final boolean showDeathMessages) {
+        this.newExp = 0;
+        this.newLevel = 0;
+        this.newTotalExp = 0;
+        this.showDeathMessages = false;
+        this.deathMessage = null;
+        this.deathScreenMessageOverride = null;
+        this.doExpDrop = false;
+        this.keepLevel = false;
+        this.keepInventory = false;
+        this.itemsToKeep.clear();
+        this.floriumInit_org_bukkit_event_entity_PlayerDeathEvent(player, damageSource, drops, droppedExp, 0, deathMessage, showDeathMessages);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerDeathEvent build(@NotNull final Player player, @NotNull final DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, @Nullable final Component deathMessage, final boolean showDeathMessages) {
+        PlayerDeathEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerDeathEvent(player, damageSource, drops, droppedExp, deathMessage, showDeathMessages);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_PlayerDeathEvent(player, damageSource, drops, droppedExp, deathMessage, showDeathMessages);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_PlayerDeathEvent(@NotNull final Player player, @NotNull final DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, @Nullable final Component deathMessage, final boolean showDeathMessages) {
+        this.newExp = 0;
+        this.newLevel = 0;
+        this.newTotalExp = 0;
+        this.showDeathMessages = false;
+        this.deathMessage = null;
+        this.deathScreenMessageOverride = null;
+        this.doExpDrop = false;
+        this.keepLevel = false;
+        this.keepInventory = false;
+        this.itemsToKeep.clear();
+        this.floriumInit_org_bukkit_event_entity_PlayerDeathEvent(player, damageSource, drops, droppedExp, newExp, 0, 0, deathMessage, showDeathMessages);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerDeathEvent build(@NotNull final Player player, @NotNull final DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, @Nullable final Component deathMessage, final boolean showDeathMessages) {
+        PlayerDeathEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerDeathEvent(player, damageSource, drops, droppedExp, newExp, deathMessage, showDeathMessages);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_PlayerDeathEvent(player, damageSource, drops, droppedExp, newExp, deathMessage, showDeathMessages);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_PlayerDeathEvent(@NotNull final Player player, @NotNull final DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, final int newTotalExp, final int newLevel, @Nullable final Component deathMessage, final boolean showDeathMessages) {
+        this.newExp = 0;
+        this.newLevel = 0;
+        this.newTotalExp = 0;
+        this.showDeathMessages = false;
+        this.deathMessage = null;
+        this.deathScreenMessageOverride = null;
+        this.doExpDrop = false;
+        this.keepLevel = false;
+        this.keepInventory = false;
+        this.itemsToKeep.clear();
+        this.floriumInit_org_bukkit_event_entity_PlayerDeathEvent(player, damageSource, drops, droppedExp, newExp, newTotalExp, newLevel, deathMessage, showDeathMessages, true);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerDeathEvent build(@NotNull final Player player, @NotNull final DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, final int newTotalExp, final int newLevel, @Nullable final Component deathMessage, final boolean showDeathMessages) {
+        PlayerDeathEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerDeathEvent(player, damageSource, drops, droppedExp, newExp, newTotalExp, newLevel, deathMessage, showDeathMessages);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_PlayerDeathEvent(player, damageSource, drops, droppedExp, newExp, newTotalExp, newLevel, deathMessage, showDeathMessages);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_PlayerDeathEvent(@NotNull final Player player, @NotNull final DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, final int newTotalExp, final int newLevel, @Nullable final Component deathMessage, final boolean showDeathMessages, final boolean doExpDrop) {
+        this.newExp = 0;
+        this.newLevel = 0;
+        this.newTotalExp = 0;
+        this.showDeathMessages = false;
+        this.deathMessage = null;
+        this.deathScreenMessageOverride = null;
+        this.doExpDrop = false;
+        this.keepLevel = false;
+        this.keepInventory = false;
+        this.itemsToKeep.clear();
+        super.floriumInit_org_bukkit_event_entity_EntityDeathEvent(player, damageSource, drops, droppedExp);
+        this.newExp = newExp;
+        this.newTotalExp = newTotalExp;
+        this.newLevel = newLevel;
+        this.deathMessage = deathMessage;
+        this.showDeathMessages = showDeathMessages;
+        this.doExpDrop = doExpDrop;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerDeathEvent build(@NotNull final Player player, @NotNull final DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, final int newTotalExp, final int newLevel, @Nullable final Component deathMessage, final boolean showDeathMessages, final boolean doExpDrop) {
+        PlayerDeathEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerDeathEvent(player, damageSource, drops, droppedExp, newExp, newTotalExp, newLevel, deathMessage, showDeathMessages, doExpDrop);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_PlayerDeathEvent(player, damageSource, drops, droppedExp, newExp, newTotalExp, newLevel, deathMessage, showDeathMessages, doExpDrop);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_PlayerDeathEvent(@NotNull final Player player, @NotNull DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, @Nullable final String deathMessage) {
+        this.newExp = 0;
+        this.newLevel = 0;
+        this.newTotalExp = 0;
+        this.showDeathMessages = false;
+        this.deathMessage = null;
+        this.deathScreenMessageOverride = null;
+        this.doExpDrop = false;
+        this.keepLevel = false;
+        this.keepInventory = false;
+        this.itemsToKeep.clear();
+        this.floriumInit_org_bukkit_event_entity_PlayerDeathEvent(player, damageSource, drops, droppedExp, 0, deathMessage);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerDeathEvent build(@NotNull final Player player, @NotNull DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, @Nullable final String deathMessage) {
+        PlayerDeathEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerDeathEvent(player, damageSource, drops, droppedExp, deathMessage);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_PlayerDeathEvent(player, damageSource, drops, droppedExp, deathMessage);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_PlayerDeathEvent(@NotNull final Player player, @NotNull DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, @Nullable final String deathMessage) {
+        this.newExp = 0;
+        this.newLevel = 0;
+        this.newTotalExp = 0;
+        this.showDeathMessages = false;
+        this.deathMessage = null;
+        this.deathScreenMessageOverride = null;
+        this.doExpDrop = false;
+        this.keepLevel = false;
+        this.keepInventory = false;
+        this.itemsToKeep.clear();
+        this.floriumInit_org_bukkit_event_entity_PlayerDeathEvent(player, damageSource, drops, droppedExp, newExp, 0, 0, deathMessage);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerDeathEvent build(@NotNull final Player player, @NotNull DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, @Nullable final String deathMessage) {
+        PlayerDeathEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerDeathEvent(player, damageSource, drops, droppedExp, newExp, deathMessage);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_PlayerDeathEvent(player, damageSource, drops, droppedExp, newExp, deathMessage);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_PlayerDeathEvent(@NotNull final Player player, @NotNull DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, final int newTotalExp, final int newLevel, @Nullable final String deathMessage) {
+        this.newExp = 0;
+        this.newLevel = 0;
+        this.newTotalExp = 0;
+        this.showDeathMessages = false;
+        this.deathMessage = null;
+        this.deathScreenMessageOverride = null;
+        this.doExpDrop = false;
+        this.keepLevel = false;
+        this.keepInventory = false;
+        this.itemsToKeep.clear();
+        this.floriumInit_org_bukkit_event_entity_PlayerDeathEvent(player, damageSource, drops, droppedExp, newExp, newTotalExp, newLevel, deathMessage, true);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerDeathEvent build(@NotNull final Player player, @NotNull DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, final int newTotalExp, final int newLevel, @Nullable final String deathMessage) {
+        PlayerDeathEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerDeathEvent(player, damageSource, drops, droppedExp, newExp, newTotalExp, newLevel, deathMessage);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_PlayerDeathEvent(player, damageSource, drops, droppedExp, newExp, newTotalExp, newLevel, deathMessage);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_PlayerDeathEvent(@NotNull final Player player, @NotNull final DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, final int newTotalExp, final int newLevel, @Nullable final String deathMessage, boolean doExpDrop) {
+        this.newExp = 0;
+        this.newLevel = 0;
+        this.newTotalExp = 0;
+        this.showDeathMessages = false;
+        this.deathMessage = null;
+        this.deathScreenMessageOverride = null;
+        this.doExpDrop = false;
+        this.keepLevel = false;
+        this.keepInventory = false;
+        this.itemsToKeep.clear();
+        super.floriumInit_org_bukkit_event_entity_EntityDeathEvent(player, damageSource, drops, droppedExp);
+        this.newExp = newExp;
+        this.newTotalExp = newTotalExp;
+        this.newLevel = newLevel;
+        this.showDeathMessages = true;
+        this.deathMessage = LegacyComponentSerializer.legacySection().deserializeOrNull(deathMessage);
+        this.doExpDrop = doExpDrop;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerDeathEvent build(@NotNull final Player player, @NotNull final DamageSource damageSource, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, final int newTotalExp, final int newLevel, @Nullable final String deathMessage, boolean doExpDrop) {
+        PlayerDeathEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerDeathEvent(player, damageSource, drops, droppedExp, newExp, newTotalExp, newLevel, deathMessage, doExpDrop);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_PlayerDeathEvent(player, damageSource, drops, droppedExp, newExp, newTotalExp, newLevel, deathMessage, doExpDrop);
+        }
+        return floriumEvent;
     }
 }

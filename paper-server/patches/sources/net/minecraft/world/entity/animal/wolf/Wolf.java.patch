@@ -54,7 +54,7 @@
              if (color != null && color != this.getCollarColor()) {
 +                // Paper start - Add EntityDyeEvent and CollarColorable interface
 +                final DyeColor originalColor = color;
-+                final io.papermc.paper.event.entity.EntityDyeEvent event = new io.papermc.paper.event.entity.EntityDyeEvent(this.getBukkitEntity(), org.bukkit.DyeColor.getByWoolData((byte) color.getId()), (org.bukkit.entity.Player) player.getBukkitEntity());
++                final io.papermc.paper.event.entity.EntityDyeEvent event = io.papermc.paper.event.entity.EntityDyeEvent.build(this.getBukkitEntity(), org.bukkit.DyeColor.getByWoolData((byte) color.getId()), (org.bukkit.entity.Player) player.getBukkitEntity()); // Florium - reuse event instances
 +                if (!event.callEvent()) {
 +                    if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
 +                        this.resendPossiblyDesyncedDataValues(java.util.List.of(DATA_COLLAR_COLOR), serverPlayer);

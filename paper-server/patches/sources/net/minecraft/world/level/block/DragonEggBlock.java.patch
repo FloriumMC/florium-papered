@@ -7,7 +7,7 @@
 +                    // CraftBukkit start
 +                    org.bukkit.block.Block from = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
 +                    org.bukkit.block.Block to = org.bukkit.craftbukkit.block.CraftBlock.at(level, testPos);
-+                    org.bukkit.event.block.BlockFromToEvent event = new org.bukkit.event.block.BlockFromToEvent(from, to);
++                    org.bukkit.event.block.BlockFromToEvent event = org.bukkit.event.block.BlockFromToEvent.build(from, to); // Florium - reuse event instances
 +                    if (!event.callEvent()) {
 +                        return;
 +                    }

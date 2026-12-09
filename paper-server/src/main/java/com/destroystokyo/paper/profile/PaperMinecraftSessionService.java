@@ -19,14 +19,14 @@ public class PaperMinecraftSessionService extends MinecraftServicesSessionServic
 
     public @Nullable ProfileResult fetchProfile(GameProfile profile, final boolean requireSecure) {
         CraftPlayerProfile playerProfile = (CraftPlayerProfile) CraftPlayerProfile.asBukkitCopy(profile);
-        new PreFillProfileEvent(playerProfile).callEvent();
+        PreFillProfileEvent.build(playerProfile).callEvent();
         profile = playerProfile.getGameProfile();
         if (profile.properties().containsKey("textures")) {
             return new ProfileResult(profile, Collections.emptySet());
         }
         ProfileResult result = super.fetchProfile(profile.id(), requireSecure);
         if (result != null) {
-            final FillProfileEvent event = new FillProfileEvent(CraftPlayerProfile.asBukkitCopy(result.profile()));
+            final FillProfileEvent event = FillProfileEvent.build(CraftPlayerProfile.asBukkitCopy(result.profile()));
             event.callEvent();
             result = new ProfileResult(CraftPlayerProfile.asAuthlibCopy(event.getPlayerProfile()), result.actions());
         }

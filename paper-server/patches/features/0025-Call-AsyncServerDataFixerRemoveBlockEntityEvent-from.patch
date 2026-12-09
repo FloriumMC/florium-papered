@@ -40,7 +40,7 @@ index 6aef3311ca59220e8d7c97a4a5c1f14e96d08117..e70408061c8a495af319c810ee93d51a
 +                                if (blockEntity.getMap("PublicBukkitValues") instanceof final ca.spottedleaf.dataconverter.types.nbt.NBTMapType nbtMapType) {
 +                                    container.putAll(nbtMapType.getTag());
 +                                }
-+                                new io.papermc.paper.event.server.AsyncServerDataFixerRemoveBlockEntityEvent(
++                                io.papermc.paper.event.server.AsyncServerDataFixerRemoveBlockEntityEvent.build( // Florium - reuse event instances
 +                                    worldKey,
 +                                    net.kyori.adventure.key.Key.key(type),
 +                                    io.papermc.paper.math.Position.block(x.intValue(), y.intValue(), z.intValue()),

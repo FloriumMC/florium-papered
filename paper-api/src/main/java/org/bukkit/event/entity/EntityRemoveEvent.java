@@ -20,7 +20,7 @@ public class EntityRemoveEvent extends EntityEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Cause cause;
+    private Cause cause;
 
     @ApiStatus.Internal
     public EntityRemoveEvent(@NotNull Entity entity, @NotNull Cause cause) {
@@ -118,5 +118,31 @@ public class EntityRemoveEvent extends EntityEvent {
          */
         UNLOAD,
         DISCARD
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityRemoveEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityRemoveEvent(@NotNull Entity entity, @NotNull Cause cause) {
+        this.cause = null;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        this.cause = cause;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityRemoveEvent build(@NotNull Entity entity, @NotNull Cause cause) {
+        EntityRemoveEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityRemoveEvent(entity, cause);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityRemoveEvent(entity, cause);
+        }
+        return floriumEvent;
     }
 }

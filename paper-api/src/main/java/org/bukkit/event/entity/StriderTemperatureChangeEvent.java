@@ -14,7 +14,7 @@ public class StriderTemperatureChangeEvent extends EntityEvent implements Cancel
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final boolean shivering;
+    private boolean shivering;
     private boolean cancelled;
 
     @ApiStatus.Internal
@@ -57,5 +57,32 @@ public class StriderTemperatureChangeEvent extends EntityEvent implements Cancel
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<StriderTemperatureChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_StriderTemperatureChangeEvent(@NotNull Strider strider, boolean shivering) {
+        this.shivering = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(strider);
+        this.shivering = shivering;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static StriderTemperatureChangeEvent build(@NotNull Strider strider, boolean shivering) {
+        StriderTemperatureChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new StriderTemperatureChangeEvent(strider, shivering);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_StriderTemperatureChangeEvent(strider, shivering);
+        }
+        return floriumEvent;
     }
 }

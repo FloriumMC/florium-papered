@@ -9,7 +9,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
  */
 public class ServerSchedulerException extends ServerPluginException {
 
-    private final BukkitTask task;
+    private BukkitTask task;
 
     public ServerSchedulerException(String message, Throwable cause, BukkitTask task) {
         super(message, cause, task.getOwner());
@@ -33,5 +33,10 @@ public class ServerSchedulerException extends ServerPluginException {
      */
     public BukkitTask getTask() {
         return task;
+    }
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected void floriumReset(String message, Throwable cause, boolean causeMessage, BukkitTask task) {
+        super.floriumReset(message, cause, causeMessage, task.getOwner());
+        this.task = checkNotNull(task, "task");
     }
 }

@@ -17,8 +17,8 @@ public class PlayerResourcePackStatusEvent extends PlayerEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final UUID id;
-    private final Status status;
+    private UUID id;
+    private Status status;
 
     @ApiStatus.Internal
     public PlayerResourcePackStatusEvent(@NotNull final Player player, @NotNull UUID id, @NotNull Status resourcePackStatus) {
@@ -48,9 +48,8 @@ public class PlayerResourcePackStatusEvent extends PlayerEvent {
     }
 
     /**
-     * @deprecated This is no longer sent from the client and will always be null
+     * @apiNote This is no longer sent from the client and will always be null
      */
-    @Deprecated(forRemoval = true)
     @Contract("-> null")
     public String getHash() {
         return null;
@@ -105,5 +104,33 @@ public class PlayerResourcePackStatusEvent extends PlayerEvent {
          * The pack was discarded by the client.
          */
         DISCARDED
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerResourcePackStatusEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerResourcePackStatusEvent(@NotNull final Player player, @NotNull UUID id, @NotNull Status resourcePackStatus) {
+        this.id = null;
+        this.status = null;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.id = id;
+        this.status = resourcePackStatus;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerResourcePackStatusEvent build(@NotNull final Player player, @NotNull UUID id, @NotNull Status resourcePackStatus) {
+        PlayerResourcePackStatusEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerResourcePackStatusEvent(player, id, resourcePackStatus);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerResourcePackStatusEvent(player, id, resourcePackStatus);
+        }
+        return floriumEvent;
     }
 }

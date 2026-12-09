@@ -113,7 +113,7 @@ public class BukkitCommandNode extends LiteralCommandNode<CommandSourceStack> {
             }
 
             if (sender instanceof final Player player) {
-                TabCompleteEvent tabEvent = new org.bukkit.event.server.TabCompleteEvent(player, builder.getInput(), results != null ? results : new ArrayList<>(), true, pos); // Paper - AsyncTabCompleteEvent
+                TabCompleteEvent tabEvent = org.bukkit.event.server.TabCompleteEvent.build(player, builder.getInput(), results != null ? results : new ArrayList<>(), true, pos); // Paper - AsyncTabCompleteEvent
                 if (!tabEvent.callEvent()) {
                     results = null;
                 } else {

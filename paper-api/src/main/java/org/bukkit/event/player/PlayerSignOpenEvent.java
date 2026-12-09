@@ -1,6 +1,5 @@
 package org.bukkit.event.player;
 
-import org.bukkit.Warning;
 import org.bukkit.block.Sign;
 import org.bukkit.block.sign.Side;
 import org.bukkit.entity.Player;
@@ -12,17 +11,15 @@ import org.jetbrains.annotations.NotNull;
 /**
  * This event is fired when a sign is opened by the player.
  *
- * @deprecated use {@link io.papermc.paper.event.player.PlayerOpenSignEvent}
+ * @apiNote use {@link io.papermc.paper.event.player.PlayerOpenSignEvent}
  */
-@Deprecated(forRemoval = true)
-@Warning(propagate = false)
 public class PlayerSignOpenEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Sign sign;
-    private final Side side;
-    private final Cause cause;
+    private Sign sign;
+    private Side side;
+    private Cause cause;
 
     private boolean cancelled;
 
@@ -103,5 +100,36 @@ public class PlayerSignOpenEvent extends PlayerEvent implements Cancellable {
          * Indicate the sign was opened for an unknown reason.
          */
         UNKNOWN
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerSignOpenEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerSignOpenEvent(@NotNull final Player player, @NotNull final Sign sign, @NotNull final Side side, @NotNull final Cause cause) {
+        this.sign = null;
+        this.side = null;
+        this.cause = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.sign = sign;
+        this.side = side;
+        this.cause = cause;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerSignOpenEvent build(@NotNull final Player player, @NotNull final Sign sign, @NotNull final Side side, @NotNull final Cause cause) {
+        PlayerSignOpenEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerSignOpenEvent(player, sign, side, cause);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerSignOpenEvent(player, sign, side, cause);
+        }
+        return floriumEvent;
     }
 }

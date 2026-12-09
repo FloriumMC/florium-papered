@@ -93,7 +93,7 @@
 +    ) {
 +        // CraftBukkit end
 +        // Paper start - PreCreatureSpawnEvent
-+        com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent event = new com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent(
++        com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent event = com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent.build( // Florium - reuse event instances
 +            org.bukkit.craftbukkit.util.CraftLocation.toBukkit(spawnPos, level),
 +            org.bukkit.craftbukkit.entity.CraftEntityType.minecraftToBukkit(this),
 +            creatureSpawnReason

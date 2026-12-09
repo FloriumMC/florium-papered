@@ -22,7 +22,7 @@ public class EntityDyeEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final @Nullable Player player;
+    private @Nullable Player player;
     private DyeColor dyeColor;
 
     private boolean cancelled;
@@ -78,5 +78,34 @@ public class EntityDyeEvent extends EntityEvent implements Cancellable {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityDyeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_entity_EntityDyeEvent(final Entity entity, final DyeColor dyeColor, @Nullable final Player player) {
+        this.player = null;
+        this.dyeColor = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        this.dyeColor = dyeColor;
+        this.player = player;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityDyeEvent build(final Entity entity, final DyeColor dyeColor, @Nullable final Player player) {
+        EntityDyeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityDyeEvent(entity, dyeColor, player);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_entity_EntityDyeEvent(entity, dyeColor, player);
+        }
+        return floriumEvent;
     }
 }

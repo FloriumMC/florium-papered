@@ -6,7 +6,7 @@
          for (MerchantOffer offer : this.getOffers()) {
 -            offer.resetUses();
 +            // CraftBukkit start
-+            org.bukkit.event.entity.VillagerReplenishTradeEvent event = new org.bukkit.event.entity.VillagerReplenishTradeEvent((org.bukkit.entity.Villager) this.getBukkitEntity(), offer.asBukkit());
++            org.bukkit.event.entity.VillagerReplenishTradeEvent event = org.bukkit.event.entity.VillagerReplenishTradeEvent.build((org.bukkit.entity.Villager) this.getBukkitEntity(), offer.asBukkit()); // Florium - reuse event instances
 +            if (event.callEvent()) {
 +                offer.resetUses();
 +            }
@@ -20,7 +20,7 @@
              for (MerchantOffer offer : this.getOffers()) {
 -                offer.resetUses();
 +                // CraftBukkit start
-+                org.bukkit.event.entity.VillagerReplenishTradeEvent event = new org.bukkit.event.entity.VillagerReplenishTradeEvent((org.bukkit.entity.Villager) this.getBukkitEntity(), offer.asBukkit());
++                org.bukkit.event.entity.VillagerReplenishTradeEvent event = org.bukkit.event.entity.VillagerReplenishTradeEvent.build((org.bukkit.entity.Villager) this.getBukkitEntity(), offer.asBukkit()); // Florium - reuse event instances
 +                if (event.callEvent()) {
 +                    offer.resetUses();
 +                }

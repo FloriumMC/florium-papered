@@ -24,4 +24,13 @@ public abstract class BlockEvent extends Event {
     public final Block getBlock() {
         return this.block;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockEvent(@NotNull final Block block) {
+        this.block = null;
+        super.floriumInit();
+        this.block = block;
+    }
 }

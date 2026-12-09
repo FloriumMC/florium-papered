@@ -8,7 +8,7 @@
 +    @Override
 +    public void addCooldown(ItemStack item, int duration) {
 +        final Identifier cooldownGroup = this.getCooldownGroup(item);
-+        final io.papermc.paper.event.player.PlayerItemCooldownEvent event = new io.papermc.paper.event.player.PlayerItemCooldownEvent(
++        final io.papermc.paper.event.player.PlayerItemCooldownEvent event = io.papermc.paper.event.player.PlayerItemCooldownEvent.build( // Florium - reuse event instances
 +            this.player.getBukkitEntity(),
 +            org.bukkit.craftbukkit.inventory.CraftItemType.minecraftToBukkit(item.getItem()),
 +            org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(cooldownGroup),
@@ -24,7 +24,7 @@
 +    @Override
 +    public void addCooldown(Identifier cooldownGroup, int time, boolean callEvent) {
 +        if (callEvent) {
-+            final io.papermc.paper.event.player.PlayerItemGroupCooldownEvent event = new io.papermc.paper.event.player.PlayerItemGroupCooldownEvent(
++            final io.papermc.paper.event.player.PlayerItemGroupCooldownEvent event = io.papermc.paper.event.player.PlayerItemGroupCooldownEvent.build( // Florium - reuse event instances
 +                this.player.getBukkitEntity(),
 +                org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(cooldownGroup),
 +                time

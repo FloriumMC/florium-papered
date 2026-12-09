@@ -12,7 +12,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public class VehicleEntityCollisionEvent extends VehicleCollisionEvent implements Cancellable {
 
-    private final Entity entity;
+    private Entity entity;
     private boolean cancelledPickup;
     private boolean cancelledCollision;
 
@@ -29,22 +29,18 @@ public class VehicleEntityCollisionEvent extends VehicleCollisionEvent implement
         return this.entity;
     }
 
-    @Deprecated(forRemoval = true)
     public boolean isPickupCancelled() {
         return this.cancelledPickup;
     }
 
-    @Deprecated(forRemoval = true)
     public void setPickupCancelled(boolean cancel) {
         this.cancelledPickup = cancel;
     }
 
-    @Deprecated(forRemoval = true)
     public boolean isCollisionCancelled() {
         return this.cancelledCollision;
     }
 
-    @Deprecated(forRemoval = true)
     public void setCollisionCancelled(boolean cancel) {
         this.cancelledCollision = cancel;
     }
@@ -57,5 +53,34 @@ public class VehicleEntityCollisionEvent extends VehicleCollisionEvent implement
     @Override
     public void setCancelled(boolean cancel) {
         this.cancelled = cancel;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<VehicleEntityCollisionEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_vehicle_VehicleEntityCollisionEvent(@NotNull final Vehicle vehicle, @NotNull final Entity entity) {
+        this.entity = null;
+        this.cancelledPickup = false;
+        this.cancelledCollision = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_vehicle_VehicleCollisionEvent(vehicle);
+        this.entity = entity;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static VehicleEntityCollisionEvent build(@NotNull final Vehicle vehicle, @NotNull final Entity entity) {
+        VehicleEntityCollisionEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new VehicleEntityCollisionEvent(vehicle, entity);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_vehicle_VehicleEntityCollisionEvent(vehicle, entity);
+        }
+        return floriumEvent;
     }
 }

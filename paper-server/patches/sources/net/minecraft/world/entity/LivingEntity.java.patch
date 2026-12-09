@@ -157,7 +157,7 @@
 +            if (callEvent && this.getBukkitEntity() instanceof org.bukkit.entity.Player player) {
 +                org.bukkit.entity.Item drop = (org.bukkit.entity.Item) entity.getBukkitEntity();
 +
-+                org.bukkit.event.player.PlayerDropItemEvent event = new org.bukkit.event.player.PlayerDropItemEvent(player, drop);
++                org.bukkit.event.player.PlayerDropItemEvent event = org.bukkit.event.player.PlayerDropItemEvent.build(player, drop); // Florium - reuse event instances
 +                this.level().getCraftServer().getPluginManager().callEvent(event);
 +
 +                if (event.isCancelled()) {
@@ -441,7 +441,7 @@
          float health = this.getHealth();
          if (health > 0.0F) {
 -            this.setHealth(health + heal);
-+            EntityRegainHealthEvent event = new EntityRegainHealthEvent(this.getBukkitEntity(), heal, regainReason, isFastRegen); // Paper
++            EntityRegainHealthEvent event = EntityRegainHealthEvent.build(this.getBukkitEntity(), heal, regainReason, isFastRegen); // Paper // Florium - reuse event instances
 +            // Suppress during worldgen
 +            if (this.valid) {
 +                this.level().getCraftServer().getPluginManager().callEvent(event);
@@ -747,7 +747,7 @@
 +        }
 +
 +        final org.bukkit.inventory.EquipmentSlot handSlot = (usedHand != null) ? org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(usedHand) : null;
-+        final EntityResurrectEvent event = new EntityResurrectEvent(this.getBukkitEntity(), handSlot);
++        final EntityResurrectEvent event = EntityResurrectEvent.build(this.getBukkitEntity(), handSlot); // Florium - reuse event instances
 +        event.setCancelled(protectionItem == null);
 +        this.level().getCraftServer().getPluginManager().callEvent(event);
 +        if (event.isCancelled()) {
@@ -841,7 +841,7 @@
                  if (!var6) {
                      ItemEntity itemEntity = new ItemEntity(this.level(), this.getX(), this.getY(), this.getZ(), new ItemStack(Items.WITHER_ROSE));
 +                    // CraftBukkit start
-+                    org.bukkit.event.entity.EntityDropItemEvent event = new org.bukkit.event.entity.EntityDropItemEvent(this.getBukkitEntity(), (org.bukkit.entity.Item) itemEntity.getBukkitEntity());
++                    org.bukkit.event.entity.EntityDropItemEvent event = org.bukkit.event.entity.EntityDropItemEvent.build(this.getBukkitEntity(), (org.bukkit.entity.Item) itemEntity.getBukkitEntity()); // Florium - reuse event instances
 +                    if (!event.callEvent()) {
 +                        return;
 +                    }
@@ -1365,7 +1365,7 @@
 +                final org.bukkit.inventory.ItemStack oldItem = CraftItemStack.asBukkitCopy(previous);
 +                final org.bukkit.inventory.ItemStack newItem = CraftItemStack.asBukkitCopy(current);
 +                if (this instanceof ServerPlayer && slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
-+                    new com.destroystokyo.paper.event.player.PlayerArmorChangeEvent((org.bukkit.entity.Player)this.getBukkitEntity(), com.destroystokyo.paper.event.player.PlayerArmorChangeEvent.SlotType.valueOf(slot.name()), oldItem, newItem).callEvent();
++                    com.destroystokyo.paper.event.player.PlayerArmorChangeEvent.build((org.bukkit.entity.Player)this.getBukkitEntity(), com.destroystokyo.paper.event.player.PlayerArmorChangeEvent.SlotType.valueOf(slot.name()), oldItem, newItem).callEvent(); // Florium - reuse event instances
 +                }
 +                // Paper end - EntityEquipmentChangedEvent, PlayerArmorChangeEvent
                  if (changedItems == null) {
@@ -1383,7 +1383,7 @@
                  }
              }
 +
-+            new io.papermc.paper.event.entity.EntityEquipmentChangedEvent(this.getBukkitEntity(), equipmentChanges).callEvent(); // Paper - EntityEquipmentChangedEvent
++            io.papermc.paper.event.entity.EntityEquipmentChangedEvent.build(this.getBukkitEntity(), equipmentChanges).callEvent(); // Paper - EntityEquipmentChangedEvent // Florium - reuse event instances
          }
  
          return changedItems;
@@ -1400,7 +1400,7 @@
              if (!inWaterAndHasFluidHeight || this.onGround() && !(fluidHeight > fluidJumpThreshold)) {
                  if (!this.isInLava() || this.onGround() && this.isInShallowFluid(FluidTags.LAVA)) {
                      if ((this.onGround() || inWaterAndHasFluidHeight && fluidHeight <= fluidJumpThreshold) && this.noJumpDelay == 0) {
-+                        if (new com.destroystokyo.paper.event.entity.EntityJumpEvent(this.getBukkitEntity()).callEvent()) { // Paper - Entity Jump API
++                        if (com.destroystokyo.paper.event.entity.EntityJumpEvent.build(this.getBukkitEntity()).callEvent()) { // Paper - Entity Jump API // Florium - reuse event instances
                          this.jumpFromGround();
                          this.noJumpDelay = 10;
 +                        } else { this.setJumping(false); } // Paper - Entity Jump API; setJumping(false) stops a potential loop
@@ -1425,7 +1425,7 @@
 +            if (this.xo != this.getX() || this.yo != this.getY() || this.zo != this.getZ() || this.yRotO != this.getYRot() || this.xRotO != this.getXRot()) {
 +                Location from = new Location(this.level().getWorld(), this.xo, this.yo, this.zo, this.yRotO, this.xRotO);
 +                Location to = new Location(this.level().getWorld(), this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
-+                io.papermc.paper.event.entity.EntityMoveEvent event = new io.papermc.paper.event.entity.EntityMoveEvent(this.getBukkitEntity(), from, to.clone());
++                io.papermc.paper.event.entity.EntityMoveEvent event = io.papermc.paper.event.entity.EntityMoveEvent.build(this.getBukkitEntity(), from, to.clone()); // Florium - reuse event instances
 +                if (!event.callEvent()) {
 +                    this.absSnapTo(from.getX(), from.getY(), from.getZ(), from.getYaw(), from.getPitch());
 +                } else if (!to.equals(event.getTo())) {
@@ -1504,7 +1504,7 @@
 +                // Paper end - entity attempt spin attack event / hidden entities - skip hidden entities
                  if (entity instanceof LivingEntity livingEntity) {
 +                    // Paper start - entity attempt spin attack event / hidden entities - skip hidden entities
-+                    if (!new io.papermc.paper.event.entity.EntityAttemptSpinAttackEvent(
++                    if (!io.papermc.paper.event.entity.EntityAttemptSpinAttackEvent.build( // Florium - reuse event instances
 +                        this.getBukkitEntity(),
 +                        livingEntity.getBukkitEntity()
 +                    ).callEvent()) {
@@ -1685,7 +1685,7 @@
 +                    if (this instanceof ServerPlayer serverPlayer) {
 +                        org.bukkit.inventory.ItemStack craftItem = CraftItemStack.asBukkitCopy(this.useItem);
 +                        org.bukkit.inventory.EquipmentSlot handSlot = org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand);
-+                        event = new org.bukkit.event.player.PlayerItemConsumeEvent((org.bukkit.entity.Player)this.getBukkitEntity(), craftItem, handSlot); // Paper
++                        event = org.bukkit.event.player.PlayerItemConsumeEvent.build((org.bukkit.entity.Player)this.getBukkitEntity(), craftItem, handSlot); // Paper // Florium - reuse event instances
 +                        this.level().getCraftServer().getPluginManager().callEvent(event);
 +
 +                        if (event.isCancelled()) {
@@ -1720,7 +1720,7 @@
          ItemStack itemInUsedHand = this.getItemInHand(this.getUsedItemHand());
          if (!this.useItem.isEmpty() && ItemStack.isSameItem(itemInUsedHand, this.useItem)) {
              this.useItem = itemInUsedHand;
-+            if (this instanceof ServerPlayer) new io.papermc.paper.event.player.PlayerStopUsingItemEvent((org.bukkit.entity.Player) getBukkitEntity(), CraftItemStack.asBukkitMirror(this.useItem), getTicksUsingItem()).callEvent(); // Paper - Add PlayerStopUsingItemEvent
++            if (this instanceof ServerPlayer) io.papermc.paper.event.player.PlayerStopUsingItemEvent.build((org.bukkit.entity.Player) getBukkitEntity(), CraftItemStack.asBukkitMirror(this.useItem), getTicksUsingItem()).callEvent(); // Paper - Add PlayerStopUsingItemEvent // Florium - reuse event instances
              this.useItem.releaseUsing(this.level(), this, this.getUseItemRemainingTicks());
              if (this.useItem.useOnRelease()) {
                  this.updatingUsingItem();
@@ -1877,7 +1877,7 @@
 +                        return net.minecraft.world.entity.LivingEntity.RandomTeleportResult.EVENT_CANCELLED;
 +                    }
 +                } else {
-+                    org.bukkit.event.entity.EntityTeleportEvent teleport = new org.bukkit.event.entity.EntityTeleportEvent(this.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(this.oldPosition(), this.level()), new org.bukkit.Location(this.level().getWorld(), xx, y, zz));
++                    org.bukkit.event.entity.EntityTeleportEvent teleport = org.bukkit.event.entity.EntityTeleportEvent.build(this.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(this.oldPosition(), this.level()), new org.bukkit.Location(this.level().getWorld(), xx, y, zz)); // Florium - reuse event instances
 +                    this.level().getCraftServer().getPluginManager().callEvent(teleport);
 +                    if (!teleport.isCancelled() && teleport.getTo() != null) { // Paper
 +                        org.bukkit.Location to = teleport.getTo();

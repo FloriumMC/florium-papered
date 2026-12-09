@@ -1,12 +1,8 @@
 package io.papermc.paper.command.subcommands;
 
-import com.destroystokyo.paper.util.SneakyThrow;
 import io.papermc.paper.command.PaperSubcommand;
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -40,18 +36,6 @@ import static net.kyori.adventure.text.format.NamedTextColor.WHITE;
 public final class DumpListenersCommand implements PaperSubcommand {
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss");
     private static final String COMMAND_ARGUMENT_TO_FILE = "tofile";
-    private static final MethodHandle EVENT_TYPES_HANDLE;
-
-    static {
-        try {
-            final Field eventTypesField = HandlerList.class.getDeclaredField("EVENT_TYPES");
-            eventTypesField.setAccessible(true);
-            EVENT_TYPES_HANDLE = MethodHandles.lookup().unreflectGetter(eventTypesField);
-        } catch (final ReflectiveOperationException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
     @Override
     public boolean execute(final CommandSender sender, final String subCommand, final String[] args) {
         if (args.length >= 1 && args[0].equals(COMMAND_ARGUMENT_TO_FILE)) {
@@ -171,14 +155,8 @@ public final class DumpListenersCommand implements PaperSubcommand {
         return ret;
     }
 
-    @SuppressWarnings("unchecked")
     private static Set<String> eventClassNames() {
-        try {
-            return (Set<String>) EVENT_TYPES_HANDLE.invokeExact();
-        } catch (final Throwable e) {
-            SneakyThrow.sneaky(e);
-            return Collections.emptySet(); // Unreachable
-        }
+        return dev.florium.events.EventHandlers.eventTypes();
     }
 
     private static Class<?> findClass(final String className) throws ClassNotFoundException {

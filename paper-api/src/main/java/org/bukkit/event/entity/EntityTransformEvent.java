@@ -16,9 +16,9 @@ public class EntityTransformEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final List<Entity> transformedEntities;
-    private final Entity converted;
-    private final TransformReason transformReason;
+    private List<Entity> transformedEntities;
+    private Entity converted;
+    private TransformReason transformReason;
 
     private boolean cancelled;
 
@@ -120,5 +120,36 @@ public class EntityTransformEvent extends EntityEvent implements Cancellable {
          * When reason is unknown.
          */
         UNKNOWN
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityTransformEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityTransformEvent(Entity original, List<Entity> transformedEntities, TransformReason transformReason) {
+        this.transformedEntities = null;
+        this.converted = null;
+        this.transformReason = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(original);
+        this.transformedEntities = Collections.unmodifiableList(transformedEntities);
+        this.converted = transformedEntities.getFirst();
+        this.transformReason = transformReason;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityTransformEvent build(Entity original, List<Entity> transformedEntities, TransformReason transformReason) {
+        EntityTransformEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityTransformEvent(original, transformedEntities, transformReason);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityTransformEvent(original, transformedEntities, transformReason);
+        }
+        return floriumEvent;
     }
 }

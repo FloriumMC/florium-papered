@@ -17,7 +17,7 @@ public class EntityZapEvent extends EntityTransformEvent implements Cancellable 
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final LightningStrike bolt;
+    private LightningStrike bolt;
     private boolean cancelled;
 
     @ApiStatus.Internal
@@ -61,5 +61,32 @@ public class EntityZapEvent extends EntityTransformEvent implements Cancellable 
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityZapEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_entity_EntityZapEvent(final Entity entity, final LightningStrike bolt, final Entity replacementEntity) {
+        this.bolt = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityTransformEvent(entity, Collections.singletonList(replacementEntity), TransformReason.LIGHTNING);
+        this.bolt = bolt;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityZapEvent build(final Entity entity, final LightningStrike bolt, final Entity replacementEntity) {
+        EntityZapEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityZapEvent(entity, bolt, replacementEntity);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_entity_EntityZapEvent(entity, bolt, replacementEntity);
+        }
+        return floriumEvent;
     }
 }

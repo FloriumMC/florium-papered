@@ -17,7 +17,7 @@
 +        this.setSitting(value, true);
 +    }
 +    public void setSitting(final boolean value, final boolean fireEvent) {
-+        if (fireEvent && !new io.papermc.paper.event.entity.EntityToggleSitEvent(this.getBukkitEntity(), value).callEvent()) return;
++        if (fireEvent && !io.papermc.paper.event.entity.EntityToggleSitEvent.build(this.getBukkitEntity(), value).callEvent()) return; // Florium - reuse event instances
 +        // Paper end - Add EntityToggleSitEvent
          this.setFlag(FLAG_SITTING, value);
      }

@@ -18,7 +18,7 @@ public class PlayerChangeBeaconEffectEvent extends PlayerEvent implements Cancel
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Block beacon;
+    private Block beacon;
     private @Nullable PotionEffectType primary;
     private @Nullable PotionEffectType secondary;
     private boolean consumeItem = true;
@@ -132,5 +132,37 @@ public class PlayerChangeBeaconEffectEvent extends PlayerEvent implements Cancel
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerChangeBeaconEffectEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerChangeBeaconEffectEvent(final Player player, @Nullable final PotionEffectType primary, @Nullable final PotionEffectType secondary, final Block beacon) {
+        this.beacon = null;
+        this.primary = null;
+        this.secondary = null;
+        this.consumeItem = true;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.primary = primary;
+        this.secondary = secondary;
+        this.beacon = beacon;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerChangeBeaconEffectEvent build(final Player player, @Nullable final PotionEffectType primary, @Nullable final PotionEffectType secondary, final Block beacon) {
+        PlayerChangeBeaconEffectEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerChangeBeaconEffectEvent(player, primary, secondary, beacon);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PlayerChangeBeaconEffectEvent(player, primary, secondary, beacon);
+        }
+        return floriumEvent;
     }
 }

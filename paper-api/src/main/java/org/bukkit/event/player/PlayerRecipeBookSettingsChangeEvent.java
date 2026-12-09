@@ -12,9 +12,9 @@ public class PlayerRecipeBookSettingsChangeEvent extends PlayerEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final RecipeBookType recipeBookType;
-    private final boolean open;
-    private final boolean filtering;
+    private RecipeBookType recipeBookType;
+    private boolean open;
+    private boolean filtering;
 
     @ApiStatus.Internal
     public PlayerRecipeBookSettingsChangeEvent(@NotNull final Player player, @NotNull final RecipeBookType recipeBookType, final boolean open, final boolean filtering) {
@@ -86,5 +86,35 @@ public class PlayerRecipeBookSettingsChangeEvent extends PlayerEvent {
          * Recipe book seen in smoker.
          */
         SMOKER;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerRecipeBookSettingsChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerRecipeBookSettingsChangeEvent(@NotNull final Player player, @NotNull final RecipeBookType recipeBookType, final boolean open, final boolean filtering) {
+        this.recipeBookType = null;
+        this.open = false;
+        this.filtering = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.recipeBookType = recipeBookType;
+        this.open = open;
+        this.filtering = filtering;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerRecipeBookSettingsChangeEvent build(@NotNull final Player player, @NotNull final RecipeBookType recipeBookType, final boolean open, final boolean filtering) {
+        PlayerRecipeBookSettingsChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerRecipeBookSettingsChangeEvent(player, recipeBookType, open, filtering);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerRecipeBookSettingsChangeEvent(player, recipeBookType, open, filtering);
+        }
+        return floriumEvent;
     }
 }

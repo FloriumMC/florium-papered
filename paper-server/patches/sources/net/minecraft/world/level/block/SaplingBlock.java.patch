@@ -44,7 +44,7 @@
 +                    org.bukkit.Location location = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level);
 +                    org.bukkit.event.world.StructureGrowEvent event = null;
 +                    if (treeType != null) {
-+                        event = new org.bukkit.event.world.StructureGrowEvent(location, treeType, false, null, (java.util.List<org.bukkit.block.BlockState>) (java.util.List<? extends org.bukkit.block.BlockState>) capturedBlockStates);
++                        event = org.bukkit.event.world.StructureGrowEvent.build(location, treeType, false, null, (java.util.List<org.bukkit.block.BlockState>) (java.util.List<? extends org.bukkit.block.BlockState>) capturedBlockStates); // Florium - reuse event instances
 +                        org.bukkit.Bukkit.getPluginManager().callEvent(event);
 +                    }
 +                    if (event == null || !event.isCancelled()) {

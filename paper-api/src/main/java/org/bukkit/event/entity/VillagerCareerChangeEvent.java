@@ -12,7 +12,7 @@ public class VillagerCareerChangeEvent extends EntityEvent implements Cancellabl
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
     private Profession profession;
-    private final ChangeReason reason;
+    private ChangeReason reason;
 
     private boolean cancelled;
 
@@ -92,5 +92,34 @@ public class VillagerCareerChangeEvent extends EntityEvent implements Cancellabl
          * Villager gained employment.
          */
         EMPLOYED;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<VillagerCareerChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_VillagerCareerChangeEvent(@NotNull Villager villager, @NotNull Profession profession, @NotNull ChangeReason reason) {
+        this.profession = null;
+        this.reason = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(villager);
+        this.profession = profession;
+        this.reason = reason;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static VillagerCareerChangeEvent build(@NotNull Villager villager, @NotNull Profession profession, @NotNull ChangeReason reason) {
+        VillagerCareerChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new VillagerCareerChangeEvent(villager, profession, reason);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_VillagerCareerChangeEvent(villager, profession, reason);
+        }
+        return floriumEvent;
     }
 }

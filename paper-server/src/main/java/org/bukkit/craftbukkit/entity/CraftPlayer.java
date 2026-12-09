@@ -1883,7 +1883,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
         Entity other = ((CraftEntity) entity).getHandle();
         unregisterEntity(other);
 
-        server.getPluginManager().callEvent(new PlayerHideEntityEvent(this, entity));
+        server.getPluginManager().callEvent(PlayerHideEntityEvent.build(this, entity));
     }
     private void unregisterEntity(Entity other) {
         // Paper end
@@ -1982,7 +1982,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
             entry.updatePlayer(this.getHandle());
         }
 
-        this.server.getPluginManager().callEvent(new PlayerShowEntityEvent(this, entity));
+        this.server.getPluginManager().callEvent(PlayerShowEntityEvent.build(this, entity));
     }
     // Paper start
     @Override

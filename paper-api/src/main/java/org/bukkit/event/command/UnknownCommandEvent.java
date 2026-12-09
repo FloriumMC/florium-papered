@@ -19,8 +19,8 @@ public class UnknownCommandEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final CommandSourceStack commandSource;
-    private final String commandLine;
+    private CommandSourceStack commandSource;
+    private String commandLine;
     private @Nullable Component message;
 
     @ApiStatus.Internal
@@ -62,9 +62,8 @@ public class UnknownCommandEvent extends Event {
      * Gets the message that will be returned
      *
      * @return unknown command message
-     * @deprecated use {@link #message()}
+     * @apiNote use {@link #message()}
      */
-    @Deprecated
     public @Nullable String getMessage() {
         return this.message == null ? null : LegacyComponentSerializer.legacySection().serialize(this.message);
     }
@@ -75,9 +74,8 @@ public class UnknownCommandEvent extends Event {
      * Set to {@code null} to avoid any message being sent
      *
      * @param message the message to be returned, or {@code null}
-     * @deprecated use {@link #message(Component)}
+     * @apiNote use {@link #message(Component)}
      */
-    @Deprecated
     public void setMessage(@Nullable String message) {
         this.message(message == null ? null : LegacyComponentSerializer.legacySection().deserialize(message));
     }
@@ -110,6 +108,36 @@ public class UnknownCommandEvent extends Event {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<UnknownCommandEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_command_UnknownCommandEvent(final CommandSourceStack commandSource, final String commandLine, @Nullable final Component message) {
+        this.commandSource = null;
+        this.commandLine = null;
+        this.message = null;
+        super.floriumInit(false);
+        this.commandSource = commandSource;
+        this.commandLine = commandLine;
+        this.message = message;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static UnknownCommandEvent build(final CommandSourceStack commandSource, final String commandLine, @Nullable final Component message) {
+        UnknownCommandEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new UnknownCommandEvent(commandSource, commandLine, message);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_command_UnknownCommandEvent(commandSource, commandLine, message);
+        }
+        return floriumEvent;
     }
 }
 

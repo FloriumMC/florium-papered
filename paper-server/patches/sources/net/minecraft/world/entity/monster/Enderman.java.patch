@@ -6,7 +6,7 @@
  
 +    // Paper start - EndermanEscapeEvent
 +    private boolean tryEscape(com.destroystokyo.paper.event.entity.EndermanEscapeEvent.Reason reason) {
-+        return new com.destroystokyo.paper.event.entity.EndermanEscapeEvent((org.bukkit.craftbukkit.entity.CraftEnderman) this.getBukkitEntity(), reason).callEvent();
++        return com.destroystokyo.paper.event.entity.EndermanEscapeEvent.build((org.bukkit.craftbukkit.entity.CraftEnderman) this.getBukkitEntity(), reason).callEvent(); // Florium - reuse event instances
 +    }
 +    // Paper end - EndermanEscapeEvent
 +
@@ -37,7 +37,7 @@
      private boolean isBeingStaredBy(final Player player) {
 +        // Paper start - EndermanAttackPlayerEvent
 +        final boolean shouldAttack = this.isBeingStaredBy0(player);
-+        final com.destroystokyo.paper.event.entity.EndermanAttackPlayerEvent event = new com.destroystokyo.paper.event.entity.EndermanAttackPlayerEvent((org.bukkit.entity.Enderman) getBukkitEntity(), (org.bukkit.entity.Player) player.getBukkitEntity());
++        final com.destroystokyo.paper.event.entity.EndermanAttackPlayerEvent event = com.destroystokyo.paper.event.entity.EndermanAttackPlayerEvent.build((org.bukkit.entity.Enderman) getBukkitEntity(), (org.bukkit.entity.Player) player.getBukkitEntity()); // Florium - reuse event instances
 +        event.setCancelled(!shouldAttack);
 +        return event.callEvent();
 +    }

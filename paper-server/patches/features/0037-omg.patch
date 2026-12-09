@@ -4,46 +4,6 @@ Date: Sun, 1 Nov 2026 22:42:33 +0300
 Subject: [PATCH] omg
 
 
-diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkHolderManager.java b/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkHolderManager.java
-index e984597384eba6b8ac877f2803bdbed754ac7ba8..19072fa419decb26c8a3590f58d02d14c0aefc1d 100644
---- a/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkHolderManager.java
-+++ b/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkHolderManager.java
-@@ -80,7 +80,7 @@ public final class ChunkHolderManager {
-     private final ConcurrentChainedLong2ReferenceHashTable<Long2IntOpenHashMap> sectionToChunkToExpireCount = new ConcurrentChainedLong2ReferenceHashTable<>();
-     final ChunkUnloadQueue unloadQueue;
- 
--    private final ConcurrentChainedLong2ReferenceHashTable<NewChunkHolder> chunkHolders = ConcurrentChainedLong2ReferenceHashTable.createWithCapacity(ConcurrentChainedLong2ReferenceHashTable.defaultCapacity(), 0.25f);
-+    private final java.util.HashMap<Long, ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder> chunkHolders = new java.util.HashMap<>();
-     private final ServerLevel world;
-     private final ChunkTaskScheduler taskScheduler;
-     private long currentTick;
-@@ -154,7 +154,7 @@ public final class ChunkHolderManager {
- 
-     public List<ChunkHolder> getOldChunkHolders() {
-         final List<ChunkHolder> ret = new ArrayList<>(this.chunkHolders.size() + 1);
--        for (final Iterator<NewChunkHolder> iterator = this.chunkHolders.valueIterator(); iterator.hasNext();) {
-+        for (final Iterator<NewChunkHolder> iterator = this.chunkHolders.values().iterator(); iterator.hasNext();) {
-             ret.add(iterator.next().vanillaChunkHolder);
-         }
-         return ret;
-@@ -162,7 +162,7 @@ public final class ChunkHolderManager {
- 
-     public List<NewChunkHolder> getChunkHolders() {
-         final List<NewChunkHolder> ret = new ArrayList<>(this.chunkHolders.size() + 1);
--        for (final Iterator<NewChunkHolder> iterator = this.chunkHolders.valueIterator(); iterator.hasNext();) {
-+        for (final Iterator<NewChunkHolder> iterator = this.chunkHolders.values().iterator(); iterator.hasNext();) {
-             ret.add(iterator.next());
-         }
-         return ret;
-@@ -176,7 +176,7 @@ public final class ChunkHolderManager {
-         return new Iterable<>() {
-             @Override
-             public Iterator<ChunkHolder> iterator() {
--                final Iterator<NewChunkHolder> iterator = ChunkHolderManager.this.chunkHolders.valueIterator();
-+                final Iterator<NewChunkHolder> iterator = ChunkHolderManager.this.chunkHolders.values().iterator();
-                 return new Iterator<>() {
-                     @Override
-                     public boolean hasNext() {
 diff --git a/ca/spottedleaf/moonrise/patches/fast_palette/FastHashMapPalette.java b/ca/spottedleaf/moonrise/patches/fast_palette/FastHashMapPalette.java
 index 91f790178c51b2caab353877d5531b0f913854d6..c21b9a6863ee6c5e1ae8bae6a63fd7bf629d8bc3 100644
 --- a/ca/spottedleaf/moonrise/patches/fast_palette/FastHashMapPalette.java
@@ -97,7 +57,7 @@ index fd0b9f20fbdd523d51550fd6009b5011e6e7e6e6..5a6f3aa7aeb911c755f767061850c610
 -            for (ServerPlayerConnection connection : this.seenBy) {
 -                connection.send(packet);
 -            }
-+            ru.florium.FloriumScheduler.async(() -> {
++            dev.florium.FloriumScheduler.async(() -> {
 +                for (ServerPlayerConnection connection : this.seenBy) {
 +                    connection.send(packet);
 +                }

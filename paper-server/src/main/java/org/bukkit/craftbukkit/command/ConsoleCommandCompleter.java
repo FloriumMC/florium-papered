@@ -30,7 +30,7 @@ public class ConsoleCommandCompleter implements Completer {
         final String buffer = "/" + line.line();
         // Async Tab Complete
         final com.destroystokyo.paper.event.server.AsyncTabCompleteEvent event =
-            new com.destroystokyo.paper.event.server.AsyncTabCompleteEvent(server.getConsoleSender(), buffer, true, null);
+            com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.build(server.getConsoleSender(), buffer, true, null);
         event.callEvent();
         final List<com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion> completions = event.isCancelled() ? com.google.common.collect.ImmutableList.of() : event.completions();
 
@@ -41,7 +41,7 @@ public class ConsoleCommandCompleter implements Completer {
                 Waitable<List<String>> syncCompletions = new Waitable<>() {
                     @Override
                     protected List<String> evaluate() {
-                        org.bukkit.event.server.TabCompleteEvent syncEvent = new org.bukkit.event.server.TabCompleteEvent(server.getConsoleSender(), buffer,
+                        org.bukkit.event.server.TabCompleteEvent syncEvent = org.bukkit.event.server.TabCompleteEvent.build(server.getConsoleSender(), buffer,
                             finalCompletions.stream()
                                 .map(com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion::suggestion)
                                 .collect(java.util.stream.Collectors.toList()));
@@ -74,7 +74,7 @@ public class ConsoleCommandCompleter implements Completer {
             protected List<String> evaluate() {
                 List<String> offers = server.getCommandMap().tabComplete(server.getConsoleSender(), buffer); // Paper - Remove "this."
 
-                TabCompleteEvent tabEvent = new TabCompleteEvent(server.getConsoleSender(), buffer, (offers == null) ? Collections.emptyList() : offers); // Paper - Remove "this."
+                TabCompleteEvent tabEvent = TabCompleteEvent.build(server.getConsoleSender(), buffer, (offers == null) ? Collections.emptyList() : offers); // Paper - Remove "this."
                 server.getPluginManager().callEvent(tabEvent); // Paper - Remove "this."
 
                 return tabEvent.isCancelled() ? Collections.emptyList() : tabEvent.getCompletions();

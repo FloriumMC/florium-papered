@@ -53,12 +53,12 @@ public class AsyncTabCompleteEvent extends Event implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final CommandSender sender;
-    private final String buffer;
-    private final boolean isCommand;
-    private final @Nullable Location location;
-    private final List<Completion> completions = new ArrayList<>();
-    private final List<String> stringCompletions = new TransformingRandomAccessList<>(
+    private CommandSender sender;
+    private String buffer;
+    private boolean isCommand;
+    private @Nullable Location location;
+    private List<Completion> completions = new ArrayList<>();
+    private List<String> stringCompletions = new TransformingRandomAccessList<>(
         this.completions,
         Completion::suggestion,
         Completion::completion
@@ -75,7 +75,6 @@ public class AsyncTabCompleteEvent extends Event implements Cancellable {
         this.location = loc;
     }
 
-    @Deprecated
     @ApiStatus.Internal
     public AsyncTabCompleteEvent(final CommandSender sender, final List<String> completions, final String buffer, final boolean isCommand, final @Nullable Location loc) {
         super(true);
@@ -282,5 +281,73 @@ public class AsyncTabCompleteEvent extends Event implements Cancellable {
         CompletionImpl {
             Objects.requireNonNull(suggestion, "suggestion");
         }
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<AsyncTabCompleteEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_server_AsyncTabCompleteEvent(final CommandSender sender, final String buffer, final boolean isCommand, @Nullable final Location loc) {
+        this.sender = null;
+        this.buffer = null;
+        this.isCommand = false;
+        this.location = null;
+        this.completions.clear();
+        this.handled = false;
+        this.cancelled = false;
+        super.floriumInit(true);
+        this.sender = sender;
+        this.buffer = buffer;
+        this.isCommand = isCommand;
+        this.location = loc;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AsyncTabCompleteEvent build(final CommandSender sender, final String buffer, final boolean isCommand, @Nullable final Location loc) {
+        AsyncTabCompleteEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AsyncTabCompleteEvent(sender, buffer, isCommand, loc);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_server_AsyncTabCompleteEvent(sender, buffer, isCommand, loc);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_server_AsyncTabCompleteEvent(final CommandSender sender, final List<String> completions, final String buffer, final boolean isCommand, @Nullable final Location loc) {
+        this.sender = null;
+        this.buffer = null;
+        this.isCommand = false;
+        this.location = null;
+        this.completions.clear();
+        this.handled = false;
+        this.cancelled = false;
+        super.floriumInit(true);
+        this.sender = sender;
+        this.completions.addAll(fromStrings(completions));
+        this.buffer = buffer;
+        this.isCommand = isCommand;
+        this.location = loc;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AsyncTabCompleteEvent build(final CommandSender sender, final List<String> completions, final String buffer, final boolean isCommand, @Nullable final Location loc) {
+        AsyncTabCompleteEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AsyncTabCompleteEvent(sender, completions, buffer, isCommand, loc);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_server_AsyncTabCompleteEvent(sender, completions, buffer, isCommand, loc);
+        }
+        return floriumEvent;
     }
 }

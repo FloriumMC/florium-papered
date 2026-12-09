@@ -28,9 +28,9 @@ public class UncheckedSignChangeEvent extends PlayerEvent implements Cancellable
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final BlockPosition editedBlockPosition;
-    private final Side side;
-    private final List<Component> lines;
+    private BlockPosition editedBlockPosition;
+    private Side side;
+    private List<Component> lines;
 
     private boolean cancelled;
 
@@ -91,5 +91,36 @@ public class UncheckedSignChangeEvent extends PlayerEvent implements Cancellable
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<UncheckedSignChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_packet_UncheckedSignChangeEvent(final Player editor, final BlockPosition editedBlockPosition, final Side side, final List<Component> lines) {
+        this.editedBlockPosition = null;
+        this.side = null;
+        this.lines = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(editor);
+        this.editedBlockPosition = editedBlockPosition;
+        this.side = side;
+        this.lines = lines;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static UncheckedSignChangeEvent build(final Player editor, final BlockPosition editedBlockPosition, final Side side, final List<Component> lines) {
+        UncheckedSignChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new UncheckedSignChangeEvent(editor, editedBlockPosition, side, lines);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_packet_UncheckedSignChangeEvent(editor, editedBlockPosition, side, lines);
+        }
+        return floriumEvent;
     }
 }

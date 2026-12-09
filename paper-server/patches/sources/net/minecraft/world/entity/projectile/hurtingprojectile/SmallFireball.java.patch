@@ -18,7 +18,7 @@
              int remainingFireTicks = var7.getRemainingFireTicks();
 -            var7.igniteForSeconds(5.0F);
 +            // CraftBukkit start - Entity damage by entity event + combust event
-+            org.bukkit.event.entity.EntityCombustByEntityEvent event = new org.bukkit.event.entity.EntityCombustByEntityEvent(this.getBukkitEntity(), var7.getBukkitEntity(), 5.0F);
++            org.bukkit.event.entity.EntityCombustByEntityEvent event = org.bukkit.event.entity.EntityCombustByEntityEvent.build(this.getBukkitEntity(), var7.getBukkitEntity(), 5.0F); // Florium - reuse event instances
 +            var7.level().getCraftServer().getPluginManager().callEvent(event);
 +
 +            if (!event.isCancelled()) {

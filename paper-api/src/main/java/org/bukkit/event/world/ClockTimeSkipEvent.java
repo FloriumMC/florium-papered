@@ -18,7 +18,7 @@ public class ClockTimeSkipEvent extends Event implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final SkipReason skipReason;
+    private SkipReason skipReason;
     private long skipAmount;
 
     private boolean cancelled;
@@ -93,5 +93,34 @@ public class ClockTimeSkipEvent extends Event implements Cancellable {
          * night skips.
          */
         NIGHT_SKIP
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<ClockTimeSkipEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_world_ClockTimeSkipEvent(final SkipReason skipReason, final long skipAmount) {
+        this.skipReason = null;
+        this.skipAmount = 0;
+        this.cancelled = false;
+        super.floriumInit();
+        this.skipReason = skipReason;
+        this.skipAmount = skipAmount;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ClockTimeSkipEvent build(final SkipReason skipReason, final long skipAmount) {
+        ClockTimeSkipEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ClockTimeSkipEvent(skipReason, skipAmount);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_world_ClockTimeSkipEvent(skipReason, skipAmount);
+        }
+        return floriumEvent;
     }
 }

@@ -104,4 +104,35 @@ public class PlayerNameEntityEvent extends PlayerEvent implements Cancellable {
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerNameEntityEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerNameEntityEvent(final Player player, final LivingEntity entity, final Component name, final boolean persistent) {
+        this.entity = null;
+        this.name = null;
+        this.persistent = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.entity = entity;
+        this.name = name;
+        this.persistent = persistent;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerNameEntityEvent build(final Player player, final LivingEntity entity, final Component name, final boolean persistent) {
+        PlayerNameEntityEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerNameEntityEvent(player, entity, name, persistent);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PlayerNameEntityEvent(player, entity, name, persistent);
+        }
+        return floriumEvent;
+    }
 }

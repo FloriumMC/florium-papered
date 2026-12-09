@@ -18,7 +18,7 @@
              if (!entity.canInteractWithLevel() || !leashData.leashHolder.canInteractWithLevel()) {
 -                if (level.getGameRules().get(GameRules.ENTITY_DROPS)) {
 +                // Paper start - Expand EntityUnleashEvent
-+                final org.bukkit.event.entity.EntityUnleashEvent event = new org.bukkit.event.entity.EntityUnleashEvent(
++                final org.bukkit.event.entity.EntityUnleashEvent event = org.bukkit.event.entity.EntityUnleashEvent.build( // Florium - reuse event instances
 +                    entity.getBukkitEntity(),
 +                    !entity.isAlive() ? org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.LEASHED_GONE : org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.HOLDER_GONE,
 +                    level.getGameRules().get(GameRules.ENTITY_DROPS) && !entity.pluginRemoved
@@ -64,7 +64,7 @@
 +            Entity leashHolder = this.getLeashHolder();
 +            Level level = leashHolder.level();
 +
-+            final org.bukkit.event.entity.EntityUnleashEvent event = new org.bukkit.event.entity.EntityUnleashEvent(entity.getBukkitEntity(), org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.DISTANCE, true);
++            final org.bukkit.event.entity.EntityUnleashEvent event = org.bukkit.event.entity.EntityUnleashEvent.build(entity.getBukkitEntity(), org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.DISTANCE, true); // Florium - reuse event instances
 +            if (!event.callEvent()) return;
 +
 +            dropLeash = event.isDropLeash();

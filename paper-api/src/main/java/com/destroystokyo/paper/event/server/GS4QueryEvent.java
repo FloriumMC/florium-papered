@@ -26,8 +26,8 @@ public final class GS4QueryEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final QueryType queryType;
-    private final InetAddress querierAddress;
+    private QueryType queryType;
+    private InetAddress querierAddress;
     private QueryResponse response;
 
     @ApiStatus.Internal
@@ -391,5 +391,35 @@ public final class GS4QueryEvent extends Event {
                 return new PluginInformation(name, version);
             }
         }
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<GS4QueryEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_server_GS4QueryEvent(final QueryType queryType, final InetAddress querierAddress, final QueryResponse response) {
+        this.queryType = null;
+        this.querierAddress = null;
+        this.response = null;
+        super.floriumInit(true); // should always be called async
+        this.queryType = queryType;
+        this.querierAddress = querierAddress;
+        this.response = response;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static GS4QueryEvent build(final QueryType queryType, final InetAddress querierAddress, final QueryResponse response) {
+        GS4QueryEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new GS4QueryEvent(queryType, querierAddress, response);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_server_GS4QueryEvent(queryType, querierAddress, response);
+        }
+        return floriumEvent;
     }
 }

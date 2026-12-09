@@ -29,7 +29,7 @@
 +            return null; // Paper - Expand PlayerGameModeChangeEvent
 +        }
 +        // CraftBukkit start
-+        org.bukkit.event.player.PlayerGameModeChangeEvent event = new org.bukkit.event.player.PlayerGameModeChangeEvent(
++        org.bukkit.event.player.PlayerGameModeChangeEvent event = org.bukkit.event.player.PlayerGameModeChangeEvent.build( // Florium - reuse event instances
 +            this.player.getBukkitEntity(),
 +            org.bukkit.GameMode.getByValue(gameModeForPlayer.getId()),
 +            playerGameModeChangeCause,
@@ -211,7 +211,7 @@
 +            // Paper end - Ensure BlockBreakEvent only fires for valid adventure breaks
 +            // Sword + Creative mode pre-cancel
 +            boolean canAttackBlock = !this.player.getMainHandItem().canDestroyBlock(state, this.level, pos, this.player);
-+            event = new org.bukkit.event.block.BlockBreakEvent(bblock, this.player.getBukkitEntity());
++            event = org.bukkit.event.block.BlockBreakEvent.build(bblock, this.player.getBukkitEntity()); // Florium - reuse event instances
 +
 +            // Sword + Creative mode pre-cancel
 +            event.setCancelled(canAttackBlock);

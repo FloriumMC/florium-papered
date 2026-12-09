@@ -6,7 +6,7 @@
                      && canHoldSpecificFluid(level, belowPos, belowState, newBelowFluidType)) {
 +                    // CraftBukkit start
 +                    org.bukkit.block.Block source = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
-+                    org.bukkit.event.block.BlockFromToEvent event = new org.bukkit.event.block.BlockFromToEvent(source, org.bukkit.block.BlockFace.DOWN);
++                    org.bukkit.event.block.BlockFromToEvent event = org.bukkit.event.block.BlockFromToEvent.build(source, org.bukkit.block.BlockFace.DOWN); // Florium - reuse event instances
 +                    level.getCraftServer().getPluginManager().callEvent(event);
 +
 +                    if (event.isCancelled()) {
@@ -25,7 +25,7 @@
 +                if (neighborState == null) continue; // Paper - Prevent chunk loading from fluid flowing
 +                // CraftBukkit start
 +                org.bukkit.block.Block source = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
-+                org.bukkit.event.block.BlockFromToEvent event = new org.bukkit.event.block.BlockFromToEvent(source, org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(spread));
++                org.bukkit.event.block.BlockFromToEvent event = org.bukkit.event.block.BlockFromToEvent.build(source, org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(spread)); // Florium - reuse event instances
 +                level.getCraftServer().getPluginManager().callEvent(event);
 +
 +                if (event.isCancelled()) {

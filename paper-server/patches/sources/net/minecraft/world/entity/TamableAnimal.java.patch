@@ -27,7 +27,7 @@
 +    }
 +
 +    public void setInSittingPose(boolean value, boolean callEvent) {
-+        if (callEvent && !new io.papermc.paper.event.entity.EntityToggleSitEvent(this.getBukkitEntity(), value).callEvent()) return;
++        if (callEvent && !io.papermc.paper.event.entity.EntityToggleSitEvent.build(this.getBukkitEntity(), value).callEvent()) return; // Florium - reuse event instances
 +        // Paper end - Add EntityToggleSitEvent
          byte current = this.entityData.get(DATA_FLAGS_ID);
          if (value) {
@@ -38,7 +38,7 @@
              && this.getOwner() instanceof ServerPlayer serverPlayer) {
 -            serverPlayer.sendSystemMessage(this.getCombatTracker().getDeathMessage());
 +            // Paper start - Add TameableDeathMessageEvent
-+            io.papermc.paper.event.entity.TameableDeathMessageEvent event = new io.papermc.paper.event.entity.TameableDeathMessageEvent((org.bukkit.entity.Tameable) getBukkitEntity(), io.papermc.paper.adventure.PaperAdventure.asAdventure(this.getCombatTracker().getDeathMessage()));
++            io.papermc.paper.event.entity.TameableDeathMessageEvent event = io.papermc.paper.event.entity.TameableDeathMessageEvent.build((org.bukkit.entity.Tameable) getBukkitEntity(), io.papermc.paper.adventure.PaperAdventure.asAdventure(this.getCombatTracker().getDeathMessage())); // Florium - reuse event instances
 +            if (event.callEvent()) {
 +                serverPlayer.sendSystemMessage(io.papermc.paper.adventure.PaperAdventure.asVanilla(event.deathMessage()));
 +            }

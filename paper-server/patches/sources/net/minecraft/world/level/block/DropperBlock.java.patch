@@ -28,7 +28,7 @@
 +                            destinationInventory = into.getOwner().getInventory();
 +                        }
 +
-+                        org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(blockEntity.getOwner().getInventory(), oitemstack, destinationInventory, true);
++                        org.bukkit.event.inventory.InventoryMoveItemEvent event = org.bukkit.event.inventory.InventoryMoveItemEvent.build(blockEntity.getOwner().getInventory(), oitemstack, destinationInventory, true); // Florium - reuse event instances
 +                        if (!event.callEvent()) {
 +                            return;
 +                        }

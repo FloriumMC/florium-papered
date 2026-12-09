@@ -17,8 +17,8 @@ public class HopperInventorySearchEvent extends BlockEvent {
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
     private Inventory inventory;
-    private final ContainerType containerType;
-    private final Block searchBlock;
+    private ContainerType containerType;
+    private Block searchBlock;
 
     public enum ContainerType {
 
@@ -94,5 +94,36 @@ public class HopperInventorySearchEvent extends BlockEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<HopperInventorySearchEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_HopperInventorySearchEvent(@Nullable Inventory inventory, @NotNull ContainerType containerType, @NotNull Block hopper, @NotNull Block searchBlock) {
+        this.inventory = null;
+        this.containerType = null;
+        this.searchBlock = null;
+        // Paper
+        super.floriumInit_org_bukkit_event_block_BlockEvent(hopper);
+        this.inventory = inventory;
+        this.containerType = containerType;
+        this.searchBlock = searchBlock;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static HopperInventorySearchEvent build(@Nullable Inventory inventory, @NotNull ContainerType containerType, @NotNull Block hopper, @NotNull Block searchBlock) {
+        HopperInventorySearchEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new HopperInventorySearchEvent(inventory, containerType, hopper, searchBlock);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_HopperInventorySearchEvent(inventory, containerType, hopper, searchBlock);
+        }
+        return floriumEvent;
     }
 }

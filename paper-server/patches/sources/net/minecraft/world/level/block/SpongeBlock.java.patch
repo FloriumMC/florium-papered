@@ -54,7 +54,7 @@
 +        if (!snapshots.isEmpty()) {
 +            final org.bukkit.block.Block sponge = org.bukkit.craftbukkit.block.CraftBlock.at(level, startPos);
 +
-+            org.bukkit.event.block.SpongeAbsorbEvent event = new org.bukkit.event.block.SpongeAbsorbEvent(sponge, (java.util.List<org.bukkit.block.BlockState>) (java.util.List) snapshots);
++            org.bukkit.event.block.SpongeAbsorbEvent event = org.bukkit.event.block.SpongeAbsorbEvent.build(sponge, (java.util.List<org.bukkit.block.BlockState>) (java.util.List) snapshots); // Florium - reuse event instances
 +            if (!event.callEvent()) {
 +                return false;
 +            }

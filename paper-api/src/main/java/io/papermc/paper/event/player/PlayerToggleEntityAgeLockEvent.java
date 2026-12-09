@@ -17,10 +17,10 @@ import org.jspecify.annotations.NullMarked;
 public class PlayerToggleEntityAgeLockEvent extends PlayerEvent implements Cancellable {
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final LivingEntity entity;
-    private final ItemStack item;
-    private final EquipmentSlot hand;
-    private final boolean ageLocked;
+    private LivingEntity entity;
+    private ItemStack item;
+    private EquipmentSlot hand;
+    private boolean ageLocked;
     private boolean cancelled;
 
     @ApiStatus.Internal
@@ -77,5 +77,38 @@ public class PlayerToggleEntityAgeLockEvent extends PlayerEvent implements Cance
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerToggleEntityAgeLockEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerToggleEntityAgeLockEvent(final Player player, final LivingEntity entity, final ItemStack item, final EquipmentSlot hand, final boolean ageLocked) {
+        this.entity = null;
+        this.item = null;
+        this.hand = null;
+        this.ageLocked = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.entity = entity;
+        this.item = item;
+        this.hand = hand;
+        this.ageLocked = ageLocked;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerToggleEntityAgeLockEvent build(final Player player, final LivingEntity entity, final ItemStack item, final EquipmentSlot hand, final boolean ageLocked) {
+        PlayerToggleEntityAgeLockEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerToggleEntityAgeLockEvent(player, entity, item, hand, ageLocked);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PlayerToggleEntityAgeLockEvent(player, entity, item, hand, ageLocked);
+        }
+        return floriumEvent;
     }
 }

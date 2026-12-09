@@ -16,7 +16,7 @@ public class TimeSkipEvent extends ClockTimeSkipEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final World world;
+    private World world;
 
     @ApiStatus.Internal
     public TimeSkipEvent(@NotNull World world, @NotNull SkipReason skipReason, long skipAmount) {
@@ -43,5 +43,31 @@ public class TimeSkipEvent extends ClockTimeSkipEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<TimeSkipEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_world_TimeSkipEvent(@NotNull World world, @NotNull SkipReason skipReason, long skipAmount) {
+        this.world = null;
+        super.floriumInit_org_bukkit_event_world_ClockTimeSkipEvent(skipReason, skipAmount);
+        this.world = world;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static TimeSkipEvent build(@NotNull World world, @NotNull SkipReason skipReason, long skipAmount) {
+        TimeSkipEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new TimeSkipEvent(world, skipReason, skipAmount);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_world_TimeSkipEvent(world, skipReason, skipAmount);
+        }
+        return floriumEvent;
     }
 }

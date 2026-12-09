@@ -35,8 +35,8 @@ public class AsyncPlayerSendCommandsEvent<S extends CommandSourceStack> extends 
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final RootCommandNode<S> node;
-    private final boolean hasFiredAsync;
+    private RootCommandNode<S> node;
+    private boolean hasFiredAsync;
 
     @ApiStatus.Internal
     public AsyncPlayerSendCommandsEvent(final Player player, final RootCommandNode<S> node, final boolean hasFiredAsync) {
@@ -70,5 +70,33 @@ public class AsyncPlayerSendCommandsEvent<S extends CommandSourceStack> extends 
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<AsyncPlayerSendCommandsEvent<?>> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_brigadier_AsyncPlayerSendCommandsEvent(final Player player, final RootCommandNode<S> node, final boolean hasFiredAsync) {
+        this.node = null;
+        this.hasFiredAsync = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player, !Bukkit.isPrimaryThread());
+        this.node = node;
+        this.hasFiredAsync = hasFiredAsync;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static <S extends CommandSourceStack> AsyncPlayerSendCommandsEvent<S> build(final Player player, final RootCommandNode<S> node, final boolean hasFiredAsync) {
+        AsyncPlayerSendCommandsEvent<S> floriumEvent = (AsyncPlayerSendCommandsEvent<S>) INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AsyncPlayerSendCommandsEvent(player, node, hasFiredAsync);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_brigadier_AsyncPlayerSendCommandsEvent(player, node, hasFiredAsync);
+        }
+        return floriumEvent;
     }
 }

@@ -19,9 +19,9 @@ public class PlayerShearEntityEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Entity entity;
-    private final ItemStack item;
-    private final EquipmentSlot hand;
+    private Entity entity;
+    private ItemStack item;
+    private EquipmentSlot hand;
     private List<ItemStack> drops;
 
     private boolean cancelled;
@@ -36,7 +36,6 @@ public class PlayerShearEntityEvent extends PlayerEvent implements Cancellable {
     }
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.15.2", forRemoval = true)
     public PlayerShearEntityEvent(@NotNull final Player player, @NotNull final Entity entity) {
         this(player, entity, new ItemStack(Material.SHEARS), EquipmentSlot.HAND, java.util.Collections.emptyList());
     }
@@ -109,5 +108,64 @@ public class PlayerShearEntityEvent extends PlayerEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerShearEntityEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerShearEntityEvent(@NotNull Player player, @NotNull Entity entity, @NotNull ItemStack item, @NotNull EquipmentSlot hand, @NotNull final List<ItemStack> drops) {
+        this.entity = null;
+        this.item = null;
+        this.hand = null;
+        this.drops = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.entity = entity;
+        this.item = item;
+        this.hand = hand;
+        this.drops = drops;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerShearEntityEvent build(@NotNull Player player, @NotNull Entity entity, @NotNull ItemStack item, @NotNull EquipmentSlot hand, @NotNull final List<ItemStack> drops) {
+        PlayerShearEntityEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerShearEntityEvent(player, entity, item, hand, drops);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerShearEntityEvent(player, entity, item, hand, drops);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerShearEntityEvent(@NotNull final Player player, @NotNull final Entity entity) {
+        this.entity = null;
+        this.item = null;
+        this.hand = null;
+        this.drops = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_player_PlayerShearEntityEvent(player, entity, new ItemStack(Material.SHEARS), EquipmentSlot.HAND, java.util.Collections.emptyList());
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerShearEntityEvent build(@NotNull final Player player, @NotNull final Entity entity) {
+        PlayerShearEntityEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerShearEntityEvent(player, entity);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerShearEntityEvent(player, entity);
+        }
+        return floriumEvent;
     }
 }

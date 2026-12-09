@@ -46,7 +46,7 @@
 -            if (tickPercent >= 1.0F && !isCharged(itemStack) && tryLoadProjectiles(entity, itemStack)) {
 +            if (tickPercent >= 1.0F && !isCharged(itemStack)) {
 +                // Paper start - Add EntityLoadCrossbowEvent
-+                final io.papermc.paper.event.entity.EntityLoadCrossbowEvent event = new io.papermc.paper.event.entity.EntityLoadCrossbowEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemStack), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(entity.getUsedItemHand()));
++                final io.papermc.paper.event.entity.EntityLoadCrossbowEvent event = io.papermc.paper.event.entity.EntityLoadCrossbowEvent.build(entity.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemStack), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(entity.getUsedItemHand())); // Florium - reuse event instances
 +                if (!event.callEvent() || !tryLoadProjectiles(entity, itemStack, event.shouldConsumeItem()) || !event.shouldConsumeItem()) {
 +                    return;
 +                }

@@ -16,9 +16,9 @@ public class PlayerArmorStandManipulateEvent extends PlayerInteractEntityEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final ItemStack playerItem;
-    private final ItemStack armorStandItem;
-    private final EquipmentSlot slot;
+    private ItemStack playerItem;
+    private ItemStack armorStandItem;
+    private EquipmentSlot slot;
 
     @ApiStatus.Internal
     public PlayerArmorStandManipulateEvent(@NotNull final Player player, @NotNull final ArmorStand clickedEntity, @NotNull final ItemStack playerItem, @NotNull final ItemStack armorStandItem, @NotNull final EquipmentSlot slot, @NotNull EquipmentSlot hand) {
@@ -28,7 +28,6 @@ public class PlayerArmorStandManipulateEvent extends PlayerInteractEntityEvent {
         this.slot = slot;
     }
 
-    @Deprecated(since = "1.19.2", forRemoval = true)
     public PlayerArmorStandManipulateEvent(@NotNull final Player player, @NotNull final ArmorStand clickedEntity, @NotNull final ItemStack playerItem, @NotNull final ItemStack armorStandItem, @NotNull final EquipmentSlot slot) {
         this(player, clickedEntity, playerItem, armorStandItem, slot, EquipmentSlot.HAND);
     }
@@ -104,5 +103,59 @@ public class PlayerArmorStandManipulateEvent extends PlayerInteractEntityEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerArmorStandManipulateEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerArmorStandManipulateEvent(@NotNull final Player player, @NotNull final ArmorStand clickedEntity, @NotNull final ItemStack playerItem, @NotNull final ItemStack armorStandItem, @NotNull final EquipmentSlot slot, @NotNull EquipmentSlot hand) {
+        this.playerItem = null;
+        this.armorStandItem = null;
+        this.slot = null;
+        super.floriumInit_org_bukkit_event_player_PlayerInteractEntityEvent(player, clickedEntity, hand);
+        this.playerItem = playerItem;
+        this.armorStandItem = armorStandItem;
+        this.slot = slot;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerArmorStandManipulateEvent build(@NotNull final Player player, @NotNull final ArmorStand clickedEntity, @NotNull final ItemStack playerItem, @NotNull final ItemStack armorStandItem, @NotNull final EquipmentSlot slot, @NotNull EquipmentSlot hand) {
+        PlayerArmorStandManipulateEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerArmorStandManipulateEvent(player, clickedEntity, playerItem, armorStandItem, slot, hand);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerArmorStandManipulateEvent(player, clickedEntity, playerItem, armorStandItem, slot, hand);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerArmorStandManipulateEvent(@NotNull final Player player, @NotNull final ArmorStand clickedEntity, @NotNull final ItemStack playerItem, @NotNull final ItemStack armorStandItem, @NotNull final EquipmentSlot slot) {
+        this.playerItem = null;
+        this.armorStandItem = null;
+        this.slot = null;
+        this.floriumInit_org_bukkit_event_player_PlayerArmorStandManipulateEvent(player, clickedEntity, playerItem, armorStandItem, slot, EquipmentSlot.HAND);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerArmorStandManipulateEvent build(@NotNull final Player player, @NotNull final ArmorStand clickedEntity, @NotNull final ItemStack playerItem, @NotNull final ItemStack armorStandItem, @NotNull final EquipmentSlot slot) {
+        PlayerArmorStandManipulateEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerArmorStandManipulateEvent(player, clickedEntity, playerItem, armorStandItem, slot);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerArmorStandManipulateEvent(player, clickedEntity, playerItem, armorStandItem, slot);
+        }
+        return floriumEvent;
     }
 }

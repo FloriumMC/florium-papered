@@ -12,8 +12,8 @@ public class PrepareItemCraftEvent extends InventoryEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final boolean repair;
-    private final CraftingInventory matrix;
+    private boolean repair;
+    private CraftingInventory matrix;
 
     @ApiStatus.Internal
     public PrepareItemCraftEvent(@NotNull CraftingInventory matrix, @NotNull InventoryView view, boolean isRepair) {
@@ -62,5 +62,33 @@ public class PrepareItemCraftEvent extends InventoryEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PrepareItemCraftEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_PrepareItemCraftEvent(@NotNull CraftingInventory matrix, @NotNull InventoryView view, boolean isRepair) {
+        this.repair = false;
+        this.matrix = null;
+        super.floriumInit_org_bukkit_event_inventory_InventoryEvent(view);
+        this.matrix = matrix;
+        this.repair = isRepair;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PrepareItemCraftEvent build(@NotNull CraftingInventory matrix, @NotNull InventoryView view, boolean isRepair) {
+        PrepareItemCraftEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PrepareItemCraftEvent(matrix, view, isRepair);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_PrepareItemCraftEvent(matrix, view, isRepair);
+        }
+        return floriumEvent;
     }
 }

@@ -57,4 +57,30 @@ public class TargetHitEvent extends ProjectileHitEvent {
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<TargetHitEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_block_TargetHitEvent(final Projectile projectile, final Block block, final BlockFace blockFace, final int signalStrength) {
+        this.signalStrength = 0;
+        super.floriumInit_org_bukkit_event_entity_ProjectileHitEvent(projectile, null, block, blockFace);
+        this.signalStrength = signalStrength;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static TargetHitEvent build(final Projectile projectile, final Block block, final BlockFace blockFace, final int signalStrength) {
+        TargetHitEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new TargetHitEvent(projectile, block, blockFace, signalStrength);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_block_TargetHitEvent(projectile, block, blockFace, signalStrength);
+        }
+        return floriumEvent;
+    }
 }

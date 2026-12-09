@@ -1,6 +1,5 @@
 package org.bukkit.event;
 
-import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
 import org.jetbrains.annotations.NotNull;
@@ -15,7 +14,9 @@ import org.jetbrains.annotations.NotNull;
  */
 public abstract class Event {
 
-    private final boolean isAsync;
+    private boolean isAsync;
+    private Event floriumNextInstance;
+    private int floriumDispatchDepth;
 
     /**
      * The default constructor is defined for cleaner code. This constructor
@@ -36,18 +37,48 @@ public abstract class Event {
         this.isAsync = isAsync;
     }
 
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected void floriumInit() {
+        this.isAsync = false;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected void floriumInit(boolean async) {
+        this.isAsync = async;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public final Event floriumNextInstance() {
+        return this.floriumNextInstance;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public final void floriumNextInstance(Event next) {
+        this.floriumNextInstance = next;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public final boolean floriumIsDispatching() {
+        return this.floriumDispatchDepth != 0;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public final void floriumEnterDispatch() {
+        this.floriumDispatchDepth++;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public final void floriumExitDispatch() {
+        this.floriumDispatchDepth--;
+    }
+
     /**
      * Calls the event and tests if cancelled.
      *
      * @return {@code false} if event was cancelled, if cancellable. otherwise {@code true}.
      */
     public boolean callEvent() {
-        Bukkit.getPluginManager().callEvent(this);
-        if (this instanceof Cancellable) {
-            return !((Cancellable) this).isCancelled();
-        } else {
-            return true;
-        }
+        return dev.florium.events.EventHooks.callEvent(this);
     }
 
     /**
@@ -63,6 +94,7 @@ public abstract class Event {
     }
 
     @NotNull
+    @Deprecated
     public abstract HandlerList getHandlers();
 
     /**

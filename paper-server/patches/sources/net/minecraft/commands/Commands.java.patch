@@ -131,7 +131,7 @@
 +                    .append(net.kyori.adventure.text.Component.newline())
 +                    .append(io.papermc.paper.adventure.PaperAdventure.asAdventure(context));
 +            }
-+            org.bukkit.event.command.UnknownCommandEvent event = new org.bukkit.event.command.UnknownCommandEvent(sender, commandString, org.spigotmc.SpigotConfig.unknownCommandMessage.isEmpty() ? null : builder.build());
++            org.bukkit.event.command.UnknownCommandEvent event = org.bukkit.event.command.UnknownCommandEvent.build(sender, commandString, org.spigotmc.SpigotConfig.unknownCommandMessage.isEmpty() ? null : builder.build()); // Florium - reuse event instances
 +            org.bukkit.Bukkit.getServer().getPluginManager().callEvent(event);
 +            if (event.message() != null) {
 +                sender.sendFailure(io.papermc.paper.adventure.PaperAdventure.asVanilla(event.message()), false);
@@ -185,7 +185,7 @@
 +            bukkit.add(node.getName());
 +        }
 +        // Paper start - Perf: Async command map building
-+        new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent<>(player.getBukkitEntity(), root, false).callEvent(); // Paper - Brigadier API
++        com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent.build(player.getBukkitEntity(), root, false).callEvent(); // Paper - Brigadier API // Florium - reuse event instances
 +        net.minecraft.server.MinecraftServer.getServer().execute(() -> {
 +            runSync(player, bukkit, root);
 +        });
@@ -193,8 +193,8 @@
 +
 +    private void runSync(ServerPlayer player, java.util.Collection<String> bukkit, RootCommandNode<CommandSourceStack> root) {
 +        // Paper end - Perf: Async command map building
-+        new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent<>(player.getBukkitEntity(), root, true).callEvent(); // Paper - Brigadier API
-+        org.bukkit.event.player.PlayerCommandSendEvent event = new org.bukkit.event.player.PlayerCommandSendEvent(player.getBukkitEntity(), new java.util.LinkedHashSet<>(bukkit));
++        com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent.build(player.getBukkitEntity(), root, true).callEvent(); // Paper - Brigadier API // Florium - reuse event instances
++        org.bukkit.event.player.PlayerCommandSendEvent event = org.bukkit.event.player.PlayerCommandSendEvent.build(player.getBukkitEntity(), new java.util.LinkedHashSet<>(bukkit)); // Florium - reuse event instances
 +        event.getPlayer().getServer().getPluginManager().callEvent(event);
 +
 +        // Remove labels that were removed during the event

@@ -88,4 +88,33 @@ public class EntityTeleportEvent extends EntityEvent implements Cancellable {
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityTeleportEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityTeleportEvent(@NotNull Entity entity, @NotNull Location from, @Nullable Location to) {
+        this.from = null;
+        this.to = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        this.from = from;
+        this.to = to;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityTeleportEvent build(@NotNull Entity entity, @NotNull Location from, @Nullable Location to) {
+        EntityTeleportEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityTeleportEvent(entity, from, to);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityTeleportEvent(entity, from, to);
+        }
+        return floriumEvent;
+    }
 }

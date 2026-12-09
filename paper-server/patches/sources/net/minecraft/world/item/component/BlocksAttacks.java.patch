@@ -11,7 +11,7 @@
              if (user instanceof Player player) {
 -                player.getCooldowns().addCooldown(blockingWith, cooldownTicks);
 +                // Paper start
-+                final io.papermc.paper.event.player.PlayerShieldDisableEvent shieldDisableEvent = new io.papermc.paper.event.player.PlayerShieldDisableEvent((org.bukkit.entity.Player) player.getBukkitEntity(), attacker.getBukkitEntity(), cooldownTicks);
++                final io.papermc.paper.event.player.PlayerShieldDisableEvent shieldDisableEvent = io.papermc.paper.event.player.PlayerShieldDisableEvent.build((org.bukkit.entity.Player) player.getBukkitEntity(), attacker.getBukkitEntity(), cooldownTicks); // Florium - reuse event instances
 +                if (!shieldDisableEvent.callEvent()) return;
 +                player.getCooldowns().addCooldown(blockingWith, shieldDisableEvent.getCooldown());
 +                // Paper end

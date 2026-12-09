@@ -350,7 +350,7 @@
                  if (visibleToPlayer) {
                      if (this.seenBy.add(player.connection)) {
 +                        // Paper start - entity tracking events
-+                        if (io.papermc.paper.event.player.PlayerTrackEntityEvent.getHandlerList().getRegisteredListeners().length == 0 || new io.papermc.paper.event.player.PlayerTrackEntityEvent(player.getBukkitEntity(), this.entity.getBukkitEntity()).callEvent()) {
++                        if (io.papermc.paper.event.player.PlayerTrackEntityEvent.getHandlerList().getRegisteredListeners().length == 0 || io.papermc.paper.event.player.PlayerTrackEntityEvent.build(player.getBukkitEntity(), this.entity.getBukkitEntity()).callEvent()) { // Florium - reuse event instances
                          this.serverEntity.addPairing(player);
                          if (this.seenBy.size() == 1) {
                              ChunkMap.this.level.debugSynchronizers().registerEntity(this.entity);

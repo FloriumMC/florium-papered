@@ -20,9 +20,9 @@ public class PrepareHopperTransferEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Inventory source;
-    private final Inventory destination;
-    private final boolean didSourceInitiate;
+    private Inventory source;
+    private Inventory destination;
+    private boolean didSourceInitiate;
     protected long disallowedSlots;
 
     @ApiStatus.Internal
@@ -93,5 +93,36 @@ public class PrepareHopperTransferEvent extends Event {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PrepareHopperTransferEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_inventory_PrepareHopperTransferEvent(final Inventory source, final Inventory destination, final boolean didSourceInitiate) {
+        this.source = null;
+        this.destination = null;
+        this.didSourceInitiate = false;
+        this.disallowedSlots = 0;
+        super.floriumInit();
+        this.source = source;
+        this.destination = destination;
+        this.didSourceInitiate = didSourceInitiate;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PrepareHopperTransferEvent build(final Inventory source, final Inventory destination, final boolean didSourceInitiate) {
+        PrepareHopperTransferEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PrepareHopperTransferEvent(source, destination, didSourceInitiate);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_inventory_PrepareHopperTransferEvent(source, destination, didSourceInitiate);
+        }
+        return floriumEvent;
     }
 }

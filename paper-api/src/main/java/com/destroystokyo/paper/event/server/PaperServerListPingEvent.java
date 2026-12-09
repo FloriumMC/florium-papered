@@ -34,12 +34,12 @@ import org.jetbrains.annotations.Nullable;
  */
 public class PaperServerListPingEvent extends ServerListPingEvent implements Cancellable {
 
-    @NotNull private final StatusClient client;
+    @NotNull private StatusClient client;
 
     private int numPlayers;
     private boolean hidePlayers;
-    @NotNull private final List<ListedPlayerInfo> listedPlayers = new ArrayList<>();
-    @NotNull private final TransformingRandomAccessList<ListedPlayerInfo, PlayerProfile> playerSample = new TransformingRandomAccessList<>(
+    @NotNull private List<ListedPlayerInfo> listedPlayers = new ArrayList<>();
+    @NotNull private TransformingRandomAccessList<ListedPlayerInfo, PlayerProfile> playerSample = new TransformingRandomAccessList<>(
         listedPlayers,
         info -> new UncheckedPlayerProfile(info.name(), info.id()),
         profile -> new ListedPlayerInfo(profile.getName(), profile.getId())
@@ -171,10 +171,9 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
      * player count with the mouse.
      *
      * @return The mutable player sample list
-     * @deprecated Use {@link #getListedPlayers()}, as this does not contain real player profiles
+     * @apiNote Use {@link #getListedPlayers()}, as this does not contain real player profiles
      */
     @NotNull
-    @Deprecated(forRemoval = true, since = "1.20.6")
     public List<PlayerProfile> getPlayerSample() {
         return this.playerSample;
     }
@@ -279,11 +278,10 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
      *     <li>Remove all entries from {@link #getPlayerSample()} that refer to
      *     the removed player (based on their {@link UUID}).</li>
      * </ul>
-     * @deprecated the Iterable interface will be removed at some point
+     * @apiNote the Iterable interface will be removed at some point
      */
     @NotNull
     @Override
-    @Deprecated(forRemoval = true, since = "1.20.6")
     public Iterator<Player> iterator() {
         if (this.players == null) {
             this.players = getOnlinePlayers();
@@ -485,5 +483,44 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
         public @NotNull Map<String, Object> serialize() {
             throw new UnsupportedOperationException();
         }
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PaperServerListPingEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_server_PaperServerListPingEvent(@NotNull StatusClient client, @NotNull net.kyori.adventure.text.Component motd, int numPlayers, int maxPlayers, @NotNull String version, int protocolVersion, @Nullable CachedServerIcon favicon) {
+        this.client = null;
+        this.numPlayers = 0;
+        this.hidePlayers = false;
+        this.listedPlayers.clear();
+        this.version = null;
+        this.protocolVersion = 0;
+        this.favicon = null;
+        this.cancelled = false;
+        this.originalPlayerCount = true;
+        this.players = null;
+        super.floriumInit_org_bukkit_event_server_ServerListPingEvent("", client.getSocketAddress(), motd, numPlayers, maxPlayers);
+        this.client = client;
+        this.numPlayers = numPlayers;
+        this.version = version;
+        this.protocolVersion = protocolVersion;
+        setServerIcon(favicon);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PaperServerListPingEvent build(@NotNull StatusClient client, @NotNull net.kyori.adventure.text.Component motd, int numPlayers, int maxPlayers, @NotNull String version, int protocolVersion, @Nullable CachedServerIcon favicon) {
+        PaperServerListPingEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PaperServerListPingEvent(client, motd, numPlayers, maxPlayers, version, protocolVersion, favicon);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_server_PaperServerListPingEvent(client, motd, numPlayers, maxPlayers, version, protocolVersion, favicon);
+        }
+        return floriumEvent;
     }
 }

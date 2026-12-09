@@ -19,16 +19,15 @@ public class HangingPlaceEvent extends HangingEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Player player;
-    private final Block block;
-    private final BlockFace blockFace;
-    private final EquipmentSlot hand;
-    private final ItemStack itemStack;
+    private Player player;
+    private Block block;
+    private BlockFace blockFace;
+    private EquipmentSlot hand;
+    private ItemStack itemStack;
 
     private boolean cancelled;
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.17.1")
     public HangingPlaceEvent(@NotNull final Hanging hanging, @Nullable final Player player, @NotNull final Block block, @NotNull final BlockFace blockFace, @Nullable final EquipmentSlot hand) {
         this(hanging, player, block, blockFace, hand, null);
     }
@@ -113,5 +112,67 @@ public class HangingPlaceEvent extends HangingEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<HangingPlaceEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_hanging_HangingPlaceEvent(@NotNull final Hanging hanging, @Nullable final Player player, @NotNull final Block block, @NotNull final BlockFace blockFace, @Nullable final EquipmentSlot hand) {
+        this.player = null;
+        this.block = null;
+        this.blockFace = null;
+        this.hand = null;
+        this.itemStack = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_hanging_HangingPlaceEvent(hanging, player, block, blockFace, hand, null);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static HangingPlaceEvent build(@NotNull final Hanging hanging, @Nullable final Player player, @NotNull final Block block, @NotNull final BlockFace blockFace, @Nullable final EquipmentSlot hand) {
+        HangingPlaceEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new HangingPlaceEvent(hanging, player, block, blockFace, hand);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_hanging_HangingPlaceEvent(hanging, player, block, blockFace, hand);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_hanging_HangingPlaceEvent(@NotNull final Hanging hanging, @Nullable final Player player, @NotNull final Block block, @NotNull final BlockFace blockFace, @Nullable final EquipmentSlot hand, @Nullable ItemStack itemStack) {
+        this.player = null;
+        this.block = null;
+        this.blockFace = null;
+        this.hand = null;
+        this.itemStack = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_hanging_HangingEvent(hanging);
+        this.player = player;
+        this.block = block;
+        this.blockFace = blockFace;
+        this.hand = hand;
+        this.itemStack = itemStack;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static HangingPlaceEvent build(@NotNull final Hanging hanging, @Nullable final Player player, @NotNull final Block block, @NotNull final BlockFace blockFace, @Nullable final EquipmentSlot hand, @Nullable ItemStack itemStack) {
+        HangingPlaceEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new HangingPlaceEvent(hanging, player, block, blockFace, hand, itemStack);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_hanging_HangingPlaceEvent(hanging, player, block, blockFace, hand, itemStack);
+        }
+        return floriumEvent;
     }
 }

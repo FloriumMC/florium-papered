@@ -32,23 +32,21 @@ public class AsyncPlayerPreLoginEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final InetAddress ipAddress;
-    private final SocketAddress rawAddress;
-    private final String hostname;
-    private final boolean transferred;
+    private InetAddress ipAddress;
+    private SocketAddress rawAddress;
+    private String hostname;
+    private boolean transferred;
     private Result result;
     private Component message;
     private PlayerProfile profile;
-    private final PlayerLoginConnection playerLoginConnection;
+    private PlayerLoginConnection playerLoginConnection;
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.7.5", forRemoval = true)
     public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress) {
         this(name, ipAddress, null);
     }
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.20.5", forRemoval = true)
     public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final UUID uniqueId) {
         this(name, ipAddress, uniqueId, false);
     }
@@ -59,13 +57,11 @@ public class AsyncPlayerPreLoginEvent extends Event {
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final UUID uniqueId, boolean transferred, @NotNull com.destroystokyo.paper.profile.PlayerProfile profile) {
         this(name, ipAddress, ipAddress, uniqueId, transferred, profile);
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final InetAddress rawAddress, @NotNull final UUID uniqueId, boolean transferred, @NotNull com.destroystokyo.paper.profile.PlayerProfile profile) {
         this(name, ipAddress, new InetSocketAddress(rawAddress, 0), uniqueId, transferred, profile, "", null);
     }
@@ -98,10 +94,9 @@ public class AsyncPlayerPreLoginEvent extends Event {
      *
      * @return Current Result of the login
      * @see #getLoginResult()
-     * @deprecated This method uses a deprecated enum from {@link
+     * @apiNote This method uses the legacy enum from {@link
      *     PlayerPreLoginEvent}
      */
-    @Deprecated(since = "1.3.2")
     @NotNull
     public PlayerPreLoginEvent.Result getResult() {
         return this.result == null ? null : this.result.old(); // todo a lot of nullability issues in this class + player profile
@@ -121,10 +116,9 @@ public class AsyncPlayerPreLoginEvent extends Event {
      *
      * @param result New result to set
      * @see #setLoginResult(Result)
-     * @deprecated This method uses a deprecated enum from {@link
+     * @apiNote This method uses the legacy enum from {@link
      *     PlayerPreLoginEvent}
      */
-    @Deprecated(since = "1.3.2")
     public void setResult(@NotNull final PlayerPreLoginEvent.Result result) {
         this.result = result == null ? null : Result.valueOf(result.name());
     }
@@ -164,11 +158,10 @@ public class AsyncPlayerPreLoginEvent extends Event {
      *
      * @param result New result for disallowing the player
      * @param message Kick message to display to the user
-     * @deprecated This method uses a deprecated enum from {@link
+     * @apiNote This method uses the legacy enum from {@link
      *     PlayerPreLoginEvent}
      * @see #disallow(Result, Component)
      */
-    @Deprecated
     public void disallow(@NotNull final PlayerPreLoginEvent.Result result, @NotNull final net.kyori.adventure.text.Component message) {
         this.result = result == null ? null : Result.valueOf(result.name());
         this.message = message;
@@ -178,10 +171,9 @@ public class AsyncPlayerPreLoginEvent extends Event {
      * Gets the current kick message that will be used when the outcome is not allowed
      *
      * @return Current kick message
-     * @deprecated in favour of {@link #kickMessage()}
+     * @apiNote in favour of {@link #kickMessage()}
      */
     @NotNull
-    @Deprecated
     public String getKickMessage() {
         return LegacyComponentSerializer.legacySection().serialize(this.message);
     }
@@ -190,9 +182,8 @@ public class AsyncPlayerPreLoginEvent extends Event {
      * Sets the kick message to display when the outcome is not allowed
      *
      * @param message New kick message
-     * @deprecated in favour of {@link #kickMessage(Component)}
+     * @apiNote in favour of {@link #kickMessage(Component)}
      */
-    @Deprecated
     public void setKickMessage(@NotNull final String message) {
         this.message = LegacyComponentSerializer.legacySection().deserialize(message);
     }
@@ -210,9 +201,8 @@ public class AsyncPlayerPreLoginEvent extends Event {
      *
      * @param result New result for disallowing the player
      * @param message Kick message to display to the user
-     * @deprecated in favour of {@link #disallow(org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result, Component)}
+     * @apiNote in favour of {@link #disallow(org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result, Component)}
      */
-    @Deprecated
     public void disallow(@NotNull final Result result, @NotNull final String message) {
         this.result = result;
         this.message = LegacyComponentSerializer.legacySection().deserialize(message);
@@ -224,10 +214,9 @@ public class AsyncPlayerPreLoginEvent extends Event {
      * @param result New result for disallowing the player
      * @param message Kick message to display to the user
      * @see #disallow(Result, Component)
-     * @deprecated This method uses a deprecated enum from {@link
+     * @apiNote This method uses the legacy enum from {@link
      *     PlayerPreLoginEvent}
      */
-    @Deprecated(since = "1.3.2")
     public void disallow(@NotNull final PlayerPreLoginEvent.Result result, @NotNull final String message) {
         this.result = result == null ? null : Result.valueOf(result.name());
         this.message = LegacyComponentSerializer.legacySection().deserialize(message);
@@ -367,10 +356,194 @@ public class AsyncPlayerPreLoginEvent extends Event {
          */
         KICK_OTHER;
 
-        @Deprecated(since = "1.3.2")
         @NotNull
         private PlayerPreLoginEvent.Result old() {
             return PlayerPreLoginEvent.Result.valueOf(name());
         }
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<AsyncPlayerPreLoginEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress) {
+        this.ipAddress = null;
+        this.rawAddress = null;
+        this.hostname = null;
+        this.transferred = false;
+        this.result = null;
+        this.message = null;
+        this.profile = null;
+        this.playerLoginConnection = null;
+        this.floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(name, ipAddress, null);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AsyncPlayerPreLoginEvent build(@NotNull final String name, @NotNull final InetAddress ipAddress) {
+        AsyncPlayerPreLoginEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AsyncPlayerPreLoginEvent(name, ipAddress);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(name, ipAddress);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final UUID uniqueId) {
+        this.ipAddress = null;
+        this.rawAddress = null;
+        this.hostname = null;
+        this.transferred = false;
+        this.result = null;
+        this.message = null;
+        this.profile = null;
+        this.playerLoginConnection = null;
+        this.floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(name, ipAddress, uniqueId, false);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AsyncPlayerPreLoginEvent build(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final UUID uniqueId) {
+        AsyncPlayerPreLoginEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AsyncPlayerPreLoginEvent(name, ipAddress, uniqueId);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(name, ipAddress, uniqueId);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final UUID uniqueId, boolean transferred) {
+        this.ipAddress = null;
+        this.rawAddress = null;
+        this.hostname = null;
+        this.transferred = false;
+        this.result = null;
+        this.message = null;
+        this.profile = null;
+        this.playerLoginConnection = null;
+        this.floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(name, ipAddress, uniqueId, transferred, org.bukkit.Bukkit.createProfile(uniqueId, name));
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AsyncPlayerPreLoginEvent build(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final UUID uniqueId, boolean transferred) {
+        AsyncPlayerPreLoginEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AsyncPlayerPreLoginEvent(name, ipAddress, uniqueId, transferred);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(name, ipAddress, uniqueId, transferred);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final UUID uniqueId, boolean transferred, @NotNull com.destroystokyo.paper.profile.PlayerProfile profile) {
+        this.ipAddress = null;
+        this.rawAddress = null;
+        this.hostname = null;
+        this.transferred = false;
+        this.result = null;
+        this.message = null;
+        this.profile = null;
+        this.playerLoginConnection = null;
+        this.floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(name, ipAddress, ipAddress, uniqueId, transferred, profile);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AsyncPlayerPreLoginEvent build(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final UUID uniqueId, boolean transferred, @NotNull com.destroystokyo.paper.profile.PlayerProfile profile) {
+        AsyncPlayerPreLoginEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AsyncPlayerPreLoginEvent(name, ipAddress, uniqueId, transferred, profile);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(name, ipAddress, uniqueId, transferred, profile);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final InetAddress rawAddress, @NotNull final UUID uniqueId, boolean transferred, @NotNull com.destroystokyo.paper.profile.PlayerProfile profile) {
+        this.ipAddress = null;
+        this.rawAddress = null;
+        this.hostname = null;
+        this.transferred = false;
+        this.result = null;
+        this.message = null;
+        this.profile = null;
+        this.playerLoginConnection = null;
+        this.floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(name, ipAddress, new InetSocketAddress(rawAddress, 0), uniqueId, transferred, profile, "", null);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AsyncPlayerPreLoginEvent build(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final InetAddress rawAddress, @NotNull final UUID uniqueId, boolean transferred, @NotNull com.destroystokyo.paper.profile.PlayerProfile profile) {
+        AsyncPlayerPreLoginEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AsyncPlayerPreLoginEvent(name, ipAddress, rawAddress, uniqueId, transferred, profile);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(name, ipAddress, rawAddress, uniqueId, transferred, profile);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final SocketAddress rawAddress, @NotNull final UUID uniqueId, boolean transferred, @NotNull com.destroystokyo.paper.profile.PlayerProfile profile, @NotNull String hostname, @org.jetbrains.annotations.Nullable final PlayerLoginConnection playerLoginConnection) {
+        this.ipAddress = null;
+        this.rawAddress = null;
+        this.hostname = null;
+        this.transferred = false;
+        this.result = null;
+        this.message = null;
+        this.profile = null;
+        this.playerLoginConnection = null;
+        super.floriumInit(true);
+        this.result = Result.ALLOWED;
+        this.message = Component.empty();
+        this.profile = profile;
+        this.ipAddress = ipAddress;
+        this.rawAddress = rawAddress;
+        this.hostname = hostname;
+        this.transferred = transferred;
+        this.playerLoginConnection = playerLoginConnection;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AsyncPlayerPreLoginEvent build(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final SocketAddress rawAddress, @NotNull final UUID uniqueId, boolean transferred, @NotNull com.destroystokyo.paper.profile.PlayerProfile profile, @NotNull String hostname, @org.jetbrains.annotations.Nullable final PlayerLoginConnection playerLoginConnection) {
+        AsyncPlayerPreLoginEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AsyncPlayerPreLoginEvent(name, ipAddress, rawAddress, uniqueId, transferred, profile, hostname, playerLoginConnection);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_AsyncPlayerPreLoginEvent(name, ipAddress, rawAddress, uniqueId, transferred, profile, hostname, playerLoginConnection);
+        }
+        return floriumEvent;
     }
 }

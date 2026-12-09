@@ -20,7 +20,6 @@ public class ExpBottleEvent extends ProjectileHitEvent {
     private boolean showEffect = true;
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.20.2", forRemoval = true)
     public ExpBottleEvent(@NotNull final ThrownExpBottle bottle, final int exp) {
         this(bottle, null, null, null, exp);
     }
@@ -89,5 +88,55 @@ public class ExpBottleEvent extends ProjectileHitEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<ExpBottleEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_ExpBottleEvent(@NotNull final ThrownExpBottle bottle, final int exp) {
+        this.exp = 0;
+        this.showEffect = true;
+        this.floriumInit_org_bukkit_event_entity_ExpBottleEvent(bottle, null, null, null, exp);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ExpBottleEvent build(@NotNull final ThrownExpBottle bottle, final int exp) {
+        ExpBottleEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ExpBottleEvent(bottle, exp);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_ExpBottleEvent(bottle, exp);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_ExpBottleEvent(@NotNull final ThrownExpBottle bottle, @Nullable Entity hitEntity, @Nullable Block hitBlock, @Nullable BlockFace hitFace, final int exp) {
+        this.exp = 0;
+        this.showEffect = true;
+        super.floriumInit_org_bukkit_event_entity_ProjectileHitEvent(bottle, hitEntity, hitBlock, hitFace);
+        this.exp = exp;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ExpBottleEvent build(@NotNull final ThrownExpBottle bottle, @Nullable Entity hitEntity, @Nullable Block hitBlock, @Nullable BlockFace hitFace, final int exp) {
+        ExpBottleEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ExpBottleEvent(bottle, hitEntity, hitBlock, hitFace, exp);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_ExpBottleEvent(bottle, hitEntity, hitBlock, hitFace, exp);
+        }
+        return floriumEvent;
     }
 }

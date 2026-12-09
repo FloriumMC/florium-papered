@@ -31,7 +31,7 @@ public class InventoryCloseEvent extends InventoryEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Reason reason;
+    private Reason reason;
 
     @ApiStatus.Internal
     public InventoryCloseEvent(@NotNull InventoryView transaction) {
@@ -78,9 +78,8 @@ public class InventoryCloseEvent extends InventoryEvent {
         /**
          * Player is teleporting
          *
-         * @deprecated As of 1.21.10, this is not called anymore as inventories are not closed on teleportation.
+         * @apiNote As of 1.21.10, this is not called anymore as inventories are not closed on teleportation.
          */
-        @Deprecated(since = "1.21.10")
         TELEPORT,
         /**
          * Player is no longer permitted to use this inventory
@@ -110,5 +109,53 @@ public class InventoryCloseEvent extends InventoryEvent {
          * Closed by Bukkit API
          */
         PLUGIN,
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<InventoryCloseEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_InventoryCloseEvent(@NotNull InventoryView transaction) {
+        this.reason = null;
+        this.floriumInit_org_bukkit_event_inventory_InventoryCloseEvent(transaction, Reason.UNKNOWN);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static InventoryCloseEvent build(@NotNull InventoryView transaction) {
+        InventoryCloseEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new InventoryCloseEvent(transaction);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_InventoryCloseEvent(transaction);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_InventoryCloseEvent(@NotNull InventoryView transaction, @NotNull Reason reason) {
+        this.reason = null;
+        super.floriumInit_org_bukkit_event_inventory_InventoryEvent(transaction);
+        this.reason = reason;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static InventoryCloseEvent build(@NotNull InventoryView transaction, @NotNull Reason reason) {
+        InventoryCloseEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new InventoryCloseEvent(transaction, reason);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_InventoryCloseEvent(transaction, reason);
+        }
+        return floriumEvent;
     }
 }

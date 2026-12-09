@@ -1,6 +1,5 @@
 package com.destroystokyo.paper.event.player;
 
-import org.bukkit.Warning;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -12,21 +11,19 @@ import org.jspecify.annotations.NullMarked;
 /**
  * Called when processing a player's attack on an entity when the player's attack strength cooldown is reset.
  *
- * @deprecated In modern Minecraft, this does not properly represent spear attacks and additionally does not
+ * @apiNote In modern Minecraft, this does not properly represent spear attacks and additionally does not
  * cover the wide range of ways that the cooldown may be reset.
  * <p>
  * Additionally, the cancellation of event is misleading as the client will reset the cooldown manually.
  * So there is no way for the server to control this.
  */
 @NullMarked
-@Deprecated(since = "26.1", forRemoval = true)
-@Warning(value = true, propagate = false)
 public class PlayerAttackEntityCooldownResetEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Entity attackedEntity;
-    private final float cooledAttackStrength;
+    private Entity attackedEntity;
+    private float cooledAttackStrength;
 
     private boolean cancelled;
 
@@ -82,5 +79,34 @@ public class PlayerAttackEntityCooldownResetEvent extends PlayerEvent implements
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerAttackEntityCooldownResetEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_player_PlayerAttackEntityCooldownResetEvent(final Player player, final Entity attackedEntity, final float cooledAttackStrength) {
+        this.attackedEntity = null;
+        this.cooledAttackStrength = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.attackedEntity = attackedEntity;
+        this.cooledAttackStrength = cooledAttackStrength;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerAttackEntityCooldownResetEvent build(final Player player, final Entity attackedEntity, final float cooledAttackStrength) {
+        PlayerAttackEntityCooldownResetEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerAttackEntityCooldownResetEvent(player, attackedEntity, cooledAttackStrength);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_player_PlayerAttackEntityCooldownResetEvent(player, attackedEntity, cooledAttackStrength);
+        }
+        return floriumEvent;
     }
 }

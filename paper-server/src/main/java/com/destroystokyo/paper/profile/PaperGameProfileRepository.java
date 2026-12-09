@@ -22,7 +22,7 @@ public class PaperGameProfileRepository extends MinecraftServicesProfileReposito
     public void findProfilesByNames(String[] names, ProfileLookupCallback callback) {
         Set<String> unfoundNames = Sets.newHashSet();
         for (String name : names) {
-            PreLookupProfileEvent event = new PreLookupProfileEvent(name);
+            PreLookupProfileEvent event = PreLookupProfileEvent.build(name);
             event.callEvent();
             if (event.getUUID() != null) {
                 // Plugin provided UUID, we can skip network call.
@@ -41,7 +41,7 @@ public class PaperGameProfileRepository extends MinecraftServicesProfileReposito
 
     @Override
     public Optional<NameAndId> findProfileByName(final String name) {
-        PreLookupProfileEvent event = new PreLookupProfileEvent(name);
+        PreLookupProfileEvent event = PreLookupProfileEvent.build(name);
         event.callEvent();
         if (event.getUUID() != null) {
             // Plugin provided UUID, we can skip network call.
@@ -54,7 +54,7 @@ public class PaperGameProfileRepository extends MinecraftServicesProfileReposito
         @Override
         public void onProfileLookupSucceeded(final String  profileName, final UUID profileId) {
             PlayerProfile from = new CraftPlayerProfile(profileId, profileName);
-            new LookupProfileEvent(from).callEvent();
+            LookupProfileEvent.build(from).callEvent();
             this.callback.onProfileLookupSucceeded(profileName, profileId);
         }
 

@@ -13,8 +13,8 @@ public class EntityDismountEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Entity dismounted;
-    private final boolean isCancellable;
+    private Entity dismounted;
+    private boolean isCancellable;
 
     private boolean cancelled;
 
@@ -66,5 +66,58 @@ public class EntityDismountEvent extends EntityEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityDismountEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityDismountEvent(@NotNull Entity entity, @NotNull Entity dismounted) {
+        this.dismounted = null;
+        this.isCancellable = false;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_EntityDismountEvent(entity, dismounted, true);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityDismountEvent build(@NotNull Entity entity, @NotNull Entity dismounted) {
+        EntityDismountEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityDismountEvent(entity, dismounted);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityDismountEvent(entity, dismounted);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityDismountEvent(@NotNull Entity entity, @NotNull Entity dismounted, boolean isCancellable) {
+        this.dismounted = null;
+        this.isCancellable = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        this.dismounted = dismounted;
+        this.isCancellable = isCancellable;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityDismountEvent build(@NotNull Entity entity, @NotNull Entity dismounted, boolean isCancellable) {
+        EntityDismountEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityDismountEvent(entity, dismounted, isCancellable);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityDismountEvent(entity, dismounted, isCancellable);
+        }
+        return floriumEvent;
     }
 }

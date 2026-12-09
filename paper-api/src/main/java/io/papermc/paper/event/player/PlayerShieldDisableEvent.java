@@ -23,7 +23,7 @@ public class PlayerShieldDisableEvent extends PlayerEvent implements Cancellable
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Entity damager;
+    private Entity damager;
     private int cooldown;
 
     private boolean cancelled;
@@ -86,5 +86,34 @@ public class PlayerShieldDisableEvent extends PlayerEvent implements Cancellable
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerShieldDisableEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerShieldDisableEvent(final Player player, final Entity damager, final int cooldown) {
+        this.damager = null;
+        this.cooldown = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.damager = damager;
+        this.cooldown = cooldown;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerShieldDisableEvent build(final Player player, final Entity damager, final int cooldown) {
+        PlayerShieldDisableEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerShieldDisableEvent(player, damager, cooldown);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PlayerShieldDisableEvent(player, damager, cooldown);
+        }
+        return floriumEvent;
     }
 }

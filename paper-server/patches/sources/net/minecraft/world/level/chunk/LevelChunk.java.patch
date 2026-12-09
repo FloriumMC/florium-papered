@@ -198,7 +198,7 @@
 +             * no way of creating a CraftWorld/CraftServer at that point.
 +             */
 +            org.bukkit.Chunk bukkitChunk = new org.bukkit.craftbukkit.CraftChunk(this);
-+            server.getPluginManager().callEvent(new org.bukkit.event.world.ChunkLoadEvent(bukkitChunk, this.needsDecoration));
++            server.getPluginManager().callEvent(org.bukkit.event.world.ChunkLoadEvent.build(bukkitChunk, this.needsDecoration)); // Florium - reuse event instances
 +
 +            if (this.needsDecoration) {
 +                this.needsDecoration = false;
@@ -219,7 +219,7 @@
 +                        this.level.populating = false;
 +                    }
 +                }
-+                server.getPluginManager().callEvent(new org.bukkit.event.world.ChunkPopulateEvent(bukkitChunk));
++                server.getPluginManager().callEvent(org.bukkit.event.world.ChunkPopulateEvent.build(bukkitChunk)); // Florium - reuse event instances
 +            }
 +        }
 +    }
@@ -227,7 +227,7 @@
 +    public void unloadCallback() {
 +        org.bukkit.Server server = this.level.getCraftServer();
 +        org.bukkit.Chunk bukkitChunk = new org.bukkit.craftbukkit.CraftChunk(this);
-+        org.bukkit.event.world.ChunkUnloadEvent unloadEvent = new org.bukkit.event.world.ChunkUnloadEvent(bukkitChunk, this.isUnsaved());
++        org.bukkit.event.world.ChunkUnloadEvent unloadEvent = org.bukkit.event.world.ChunkUnloadEvent.build(bukkitChunk, this.isUnsaved()); // Florium - reuse event instances
 +        server.getPluginManager().callEvent(unloadEvent);
 +        // note: saving can be prevented, but not forced if no saving is actually required
 +        this.mustNotSave = !unloadEvent.isSaveChunk();
@@ -283,7 +283,7 @@
 +                        // Paper start - Prevent block entity and entity crashes
 +                        final String msg = String.format("BlockEntity threw exception at %s:%s,%s,%s", io.papermc.paper.util.MCUtil.getLevelName(LevelChunk.this.getLevel()), this.getPos().getX(), this.getPos().getY(), this.getPos().getZ());
 +                        LevelChunk.LOGGER.error(msg, t);
-+                        LevelChunk.this.level.getCraftServer().getPluginManager().callEvent(new com.destroystokyo.paper.event.server.ServerExceptionEvent(new com.destroystokyo.paper.exception.ServerInternalException(msg, t))); // Paper - ServerExceptionEvent
++                        LevelChunk.this.level.getCraftServer().getPluginManager().callEvent(com.destroystokyo.paper.event.server.ServerExceptionEvent.buildInternalException(msg, t)); // Paper - ServerExceptionEvent // Florium - reuse event instances
 +                        LevelChunk.this.removeBlockEntity(this.getPos());
 +                        // Paper end - Prevent block entity and entity crashes
                      }

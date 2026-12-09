@@ -23,7 +23,7 @@
                          witherBoss.yBodyRot = match.getForwards().getAxis() == Direction.Axis.X ? 0.0F : 90.0F;
                          witherBoss.makeInvulnerable();
 +                        // Paper start
-+                        if (!new io.papermc.paper.event.entity.EntityConstructEvent(witherBoss.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.getMatchingBlocks(level, match)).callEvent()) {
++                        if (!io.papermc.paper.event.entity.EntityConstructEvent.build(witherBoss.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.getMatchingBlocks(level, match)).callEvent()) { // Florium - reuse event instances
 +                            return;
 +                        }
 +                        // Paper end

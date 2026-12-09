@@ -26,7 +26,7 @@ public class PreLookupProfileEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final String name;
+    private String name;
 
     private @Nullable UUID uuid;
     private Set<ProfileProperty> properties = new HashSet<>();
@@ -69,9 +69,8 @@ public class PreLookupProfileEvent extends Event {
     /**
      * @return The currently pending pre-populated properties.
      * Any property in this Set will be automatically prefilled on this Profile
-     * @deprecated This event is only called for UUID lookups, properties set here will be ignored. Use {@link PreFillProfileEvent} for setting properties.
+     * @apiNote This event is only called for UUID lookups, properties set here will be ignored. Use {@link PreFillProfileEvent} for setting properties.
      */
-    @Deprecated(forRemoval = true, since = "1.21.9")
     public Set<ProfileProperty> getProfileProperties() {
         return this.properties;
     }
@@ -81,9 +80,8 @@ public class PreLookupProfileEvent extends Event {
      * Any property in this Set will be automatically prefilled on this Profile
      *
      * @param properties The properties to add
-     * @deprecated This event is only called for UUID lookups, properties set here will be ignored. Use {@link PreFillProfileEvent} for setting properties.
+     * @apiNote This event is only called for UUID lookups, properties set here will be ignored. Use {@link PreFillProfileEvent} for setting properties.
      */
-    @Deprecated(forRemoval = true, since = "1.21.9")
     public void setProfileProperties(final Set<ProfileProperty> properties) {
         this.properties = new HashSet<>();
         this.properties.addAll(properties);
@@ -94,9 +92,8 @@ public class PreLookupProfileEvent extends Event {
      * Any property in this Set will be automatically prefilled on this Profile
      *
      * @param properties The properties to add
-     * @deprecated This event is only called for UUID lookups, properties set here will be ignored.
+     * @apiNote This event is only called for UUID lookups, properties set here will be ignored.
      */
-    @Deprecated(forRemoval = true, since = "1.21.9")
     public void addProfileProperties(final Set<ProfileProperty> properties) {
         this.properties.addAll(properties);
     }
@@ -110,4 +107,32 @@ public class PreLookupProfileEvent extends Event {
         return HANDLER_LIST;
     }
 
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PreLookupProfileEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_profile_PreLookupProfileEvent(final String name) {
+        this.name = null;
+        this.uuid = null;
+        this.properties.clear();
+        super.floriumInit(!Bukkit.isPrimaryThread());
+        this.name = name;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PreLookupProfileEvent build(final String name) {
+        PreLookupProfileEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PreLookupProfileEvent(name);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_profile_PreLookupProfileEvent(name);
+        }
+        return floriumEvent;
+    }
 }

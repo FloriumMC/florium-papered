@@ -920,11 +920,11 @@ public final class CraftServer implements Server {
             commands.performCommand(results, command, true);
             return true;
         } catch (CommandException ex) {
-            new com.destroystokyo.paper.event.server.ServerExceptionEvent(new com.destroystokyo.paper.exception.ServerCommandException(ex, target, sender, args)).callEvent(); // Paper
+            com.destroystokyo.paper.event.server.ServerExceptionEvent.buildCommandException(ex, target, sender, args).callEvent(); // Paper
             throw ex;
         } catch (Throwable ex) {
             String msg = "Unhandled exception executing '" + command + "' in " + target;
-            new com.destroystokyo.paper.event.server.ServerExceptionEvent(new com.destroystokyo.paper.exception.ServerCommandException(ex, target, sender, args)).callEvent(); // Paper
+            com.destroystokyo.paper.event.server.ServerExceptionEvent.buildCommandException(ex, target, sender, args).callEvent(); // Paper
             throw new CommandException(msg, ex);
         }
     }
@@ -1035,7 +1035,7 @@ public final class CraftServer implements Server {
         this.helpMap.initializeCommands();
         this.syncCommands(); // Refresh commands after event
         // Paper end - brigadier command API
-        new ServerLoadEvent(ServerLoadEvent.LoadType.RELOAD).callEvent();
+        ServerLoadEvent.build(ServerLoadEvent.LoadType.RELOAD).callEvent();
         org.spigotmc.WatchdogThread.hasStarted = true; // Paper - Disable watchdog early timeout on reload
     }
 
@@ -1323,7 +1323,7 @@ public final class CraftServer implements Server {
             return false;
         }
 
-        WorldUnloadEvent event = new WorldUnloadEvent(handle.getWorld());
+        WorldUnloadEvent event = WorldUnloadEvent.build(handle.getWorld());
         if (!event.callEvent()) {
             return false;
         }
@@ -1908,7 +1908,7 @@ public final class CraftServer implements Server {
             }
         }
 
-        BroadcastMessageEvent broadcastMessageEvent = new BroadcastMessageEvent(!Bukkit.isPrimaryThread(), message, recipients); // Paper - Adventure
+        BroadcastMessageEvent broadcastMessageEvent = BroadcastMessageEvent.build(!Bukkit.isPrimaryThread(), message, recipients); // Paper - Adventure
         if (!broadcastMessageEvent.callEvent()) {
             return 0;
         }

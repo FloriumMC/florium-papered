@@ -57,4 +57,30 @@ public class CreeperIgniteEvent extends EntityIgniteEvent {
     public void setCancelled(final boolean cancel) {
         super.setCancelled(cancel);
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<CreeperIgniteEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_entity_CreeperIgniteEvent(final Creeper creeper, final boolean ignited) {
+        this.ignited = false;
+        super.floriumInit_io_papermc_paper_event_entity_EntityIgniteEvent(creeper, creeper.getMaxFuseTicks());
+        this.ignited = ignited;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static CreeperIgniteEvent build(final Creeper creeper, final boolean ignited) {
+        CreeperIgniteEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new CreeperIgniteEvent(creeper, ignited);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_entity_CreeperIgniteEvent(creeper, ignited);
+        }
+        return floriumEvent;
+    }
 }

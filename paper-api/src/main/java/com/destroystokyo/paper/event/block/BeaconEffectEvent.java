@@ -17,8 +17,8 @@ public class BeaconEffectEvent extends BlockEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Player player;
-    private final boolean primary;
+    private Player player;
+    private boolean primary;
     private PotionEffect effect;
 
     private boolean cancelled;
@@ -84,5 +84,36 @@ public class BeaconEffectEvent extends BlockEvent implements Cancellable {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BeaconEffectEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_block_BeaconEffectEvent(final Block beacon, final PotionEffect effect, final Player player, final boolean primary) {
+        this.player = null;
+        this.primary = false;
+        this.effect = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(beacon);
+        this.effect = effect;
+        this.player = player;
+        this.primary = primary;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BeaconEffectEvent build(final Block beacon, final PotionEffect effect, final Player player, final boolean primary) {
+        BeaconEffectEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BeaconEffectEvent(beacon, effect, player, primary);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_block_BeaconEffectEvent(beacon, effect, player, primary);
+        }
+        return floriumEvent;
     }
 }

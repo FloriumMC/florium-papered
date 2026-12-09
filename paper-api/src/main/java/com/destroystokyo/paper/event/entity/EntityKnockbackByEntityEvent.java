@@ -15,7 +15,7 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public class EntityKnockbackByEntityEvent extends EntityPushedByEntityAttackEvent {
 
-    private final float knockbackStrength;
+    private float knockbackStrength;
 
     @ApiStatus.Internal
     public EntityKnockbackByEntityEvent(final LivingEntity entity, final Entity hitBy, final EntityKnockbackEvent.Cause cause, final float knockbackStrength, final Vector knockback) {
@@ -49,4 +49,30 @@ public class EntityKnockbackByEntityEvent extends EntityPushedByEntityAttackEven
         return super.getPushedBy();
     }
 
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityKnockbackByEntityEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_entity_EntityKnockbackByEntityEvent(final LivingEntity entity, final Entity hitBy, final EntityKnockbackEvent.Cause cause, final float knockbackStrength, final Vector knockback) {
+        this.knockbackStrength = 0;
+        super.floriumInit_io_papermc_paper_event_entity_EntityPushedByEntityAttackEvent(entity, cause, hitBy, knockback);
+        this.knockbackStrength = knockbackStrength;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityKnockbackByEntityEvent build(final LivingEntity entity, final Entity hitBy, final EntityKnockbackEvent.Cause cause, final float knockbackStrength, final Vector knockback) {
+        EntityKnockbackByEntityEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityKnockbackByEntityEvent(entity, hitBy, cause, knockbackStrength, knockback);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_entity_EntityKnockbackByEntityEvent(entity, hitBy, cause, knockbackStrength, knockback);
+        }
+        return floriumEvent;
+    }
 }

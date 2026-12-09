@@ -287,7 +287,7 @@ index 25b255d0590181f47500c8ee338f2925432b8add..803e36f33c706d8484739cb21af25b92
 -
 -                final org.bukkit.inventory.Inventory destinationInventory = getInventory(container); // Paper - Add PrepareHopperTransferEvent
 -
--                org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(
+-                org.bukkit.event.inventory.InventoryMoveItemEvent event = org.bukkit.event.inventory.InventoryMoveItemEvent.build( // Florium - reuse event instances
 -                    self.getOwner().getInventory(),
 -                    oitemstack,
 -                    destinationInventory,
@@ -452,7 +452,7 @@ index 25b255d0590181f47500c8ee338f2925432b8add..803e36f33c706d8484739cb21af25b92
 -
 -            final org.bukkit.inventory.Inventory sourceInventory = getInventory(container); // Paper - Add PrepareHopperTransferEvent
 -
--            org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(
+-            org.bukkit.event.inventory.InventoryMoveItemEvent event = org.bukkit.event.inventory.InventoryMoveItemEvent.build( // Florium - reuse event instances
 -                sourceInventory,
 -                oitemstack,
 -                hopper.getOwner().getInventory(),
@@ -492,7 +492,7 @@ index 25b255d0590181f47500c8ee338f2925432b8add..803e36f33c706d8484739cb21af25b92
          boolean changed = false;
          // CraftBukkit start
 +        if (org.bukkit.event.inventory.InventoryPickupItemEvent.getHandlerList().getRegisteredListeners().length > 0) { // Paper - optimize hoppers
-         org.bukkit.event.inventory.InventoryPickupItemEvent event = new org.bukkit.event.inventory.InventoryPickupItemEvent(
+         org.bukkit.event.inventory.InventoryPickupItemEvent event = org.bukkit.event.inventory.InventoryPickupItemEvent.build( // Florium - reuse event instances
 -            container.getOwner().getInventory(), (org.bukkit.entity.Item) entity.getBukkitEntity()
 +            getInventory(container), (org.bukkit.entity.Item) entity.getBukkitEntity() // Paper - Perf: Optimize Hoppers; use getInventory() to avoid snapshot creation
          );

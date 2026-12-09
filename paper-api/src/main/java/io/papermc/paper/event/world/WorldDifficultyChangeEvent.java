@@ -20,8 +20,8 @@ public class WorldDifficultyChangeEvent extends WorldEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final @Nullable CommandSourceStack commandSource;
-    private final Difficulty difficulty;
+    private @Nullable CommandSourceStack commandSource;
+    private Difficulty difficulty;
 
     @ApiStatus.Internal
     public WorldDifficultyChangeEvent(final World world, final @Nullable CommandSourceStack commandSource, final Difficulty difficulty) {
@@ -55,5 +55,33 @@ public class WorldDifficultyChangeEvent extends WorldEvent {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<WorldDifficultyChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_world_WorldDifficultyChangeEvent(final World world, @Nullable final CommandSourceStack commandSource, final Difficulty difficulty) {
+        this.commandSource = null;
+        this.difficulty = null;
+        super.floriumInit_org_bukkit_event_world_WorldEvent(world);
+        this.commandSource = commandSource;
+        this.difficulty = difficulty;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static WorldDifficultyChangeEvent build(final World world, @Nullable final CommandSourceStack commandSource, final Difficulty difficulty) {
+        WorldDifficultyChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new WorldDifficultyChangeEvent(world, commandSource, difficulty);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_world_WorldDifficultyChangeEvent(world, commandSource, difficulty);
+        }
+        return floriumEvent;
     }
 }

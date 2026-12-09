@@ -21,19 +21,17 @@ public class BroadcastMessageEvent extends ServerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Set<CommandSender> recipients;
+    private Set<CommandSender> recipients;
     private Component message;
 
     private boolean cancelled;
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.14", forRemoval = true)
     public BroadcastMessageEvent(@NotNull String message, @NotNull Set<CommandSender> recipients) {
         this(false, message, recipients);
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public BroadcastMessageEvent(boolean isAsync, @NotNull String message, @NotNull Set<CommandSender> recipients) {
         super(isAsync);
         this.message = LegacyComponentSerializer.legacySection().deserialize(message);
@@ -41,7 +39,6 @@ public class BroadcastMessageEvent extends ServerEvent implements Cancellable {
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public BroadcastMessageEvent(@NotNull Component message, @NotNull Set<CommandSender> recipients) {
         this(false, message, recipients);
     }
@@ -75,10 +72,9 @@ public class BroadcastMessageEvent extends ServerEvent implements Cancellable {
      * Get the message to broadcast.
      *
      * @return Message to broadcast
-     * @deprecated in favour of {@link #message()}
+     * @apiNote in favour of {@link #message()}
      */
     @NotNull
-    @Deprecated
     public String getMessage() {
         return LegacyComponentSerializer.legacySection().serialize(this.message);
     }
@@ -87,9 +83,8 @@ public class BroadcastMessageEvent extends ServerEvent implements Cancellable {
      * Set the message to broadcast.
      *
      * @param message New message to broadcast
-     * @deprecated in favour of {@link #message(Component)}
+     * @apiNote in favour of {@link #message(Component)}
      */
-    @Deprecated // Paper
     public void setMessage(@NotNull String message) {
         this.message = LegacyComponentSerializer.legacySection().deserialize(message);
     }
@@ -131,5 +126,108 @@ public class BroadcastMessageEvent extends ServerEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BroadcastMessageEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_server_BroadcastMessageEvent(@NotNull String message, @NotNull Set<CommandSender> recipients) {
+        this.recipients = null;
+        this.message = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_server_BroadcastMessageEvent(false, message, recipients);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BroadcastMessageEvent build(@NotNull String message, @NotNull Set<CommandSender> recipients) {
+        BroadcastMessageEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BroadcastMessageEvent(message, recipients);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_server_BroadcastMessageEvent(message, recipients);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_server_BroadcastMessageEvent(boolean isAsync, @NotNull String message, @NotNull Set<CommandSender> recipients) {
+        this.recipients = null;
+        this.message = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_server_ServerEvent(isAsync);
+        this.message = LegacyComponentSerializer.legacySection().deserialize(message);
+        this.recipients = recipients;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BroadcastMessageEvent build(boolean isAsync, @NotNull String message, @NotNull Set<CommandSender> recipients) {
+        BroadcastMessageEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BroadcastMessageEvent(isAsync, message, recipients);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_server_BroadcastMessageEvent(isAsync, message, recipients);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_server_BroadcastMessageEvent(@NotNull Component message, @NotNull Set<CommandSender> recipients) {
+        this.recipients = null;
+        this.message = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_server_BroadcastMessageEvent(false, message, recipients);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BroadcastMessageEvent build(@NotNull Component message, @NotNull Set<CommandSender> recipients) {
+        BroadcastMessageEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BroadcastMessageEvent(message, recipients);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_server_BroadcastMessageEvent(message, recipients);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_server_BroadcastMessageEvent(boolean isAsync, @NotNull Component message, @NotNull Set<CommandSender> recipients) {
+        this.recipients = null;
+        this.message = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_server_ServerEvent(isAsync);
+        this.message = message;
+        this.recipients = recipients;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BroadcastMessageEvent build(boolean isAsync, @NotNull Component message, @NotNull Set<CommandSender> recipients) {
+        BroadcastMessageEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BroadcastMessageEvent(isAsync, message, recipients);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_server_BroadcastMessageEvent(isAsync, message, recipients);
+        }
+        return floriumEvent;
     }
 }

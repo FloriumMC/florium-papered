@@ -20,7 +20,7 @@ public class PlayerTeleportEvent extends PlayerMoveEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Set<TeleportFlag.Relative> teleportFlags;
+    private Set<TeleportFlag.Relative> teleportFlags;
     private TeleportCause cause = TeleportCause.UNKNOWN;
 
     @ApiStatus.Internal
@@ -65,9 +65,8 @@ public class PlayerTeleportEvent extends PlayerMoveEvent {
      * Gets if the player will be dismounted in this teleportation.
      *
      * @return dismounted or not
-     * @deprecated dismounting on tp is no longer controlled by the server
+     * @apiNote dismounting on tp is no longer controlled by the server
      */
-    @Deprecated(forRemoval = true)
     @Contract("-> true")
     public boolean willDismountPlayer() {
         return true;
@@ -138,9 +137,84 @@ public class PlayerTeleportEvent extends PlayerMoveEvent {
         /**
          * Indicates the teleportation was caused by a player consuming chorus
          * fruit
-         * @deprecated in favor of {@link #CONSUMABLE_EFFECT}
+         * @apiNote in favor of {@link #CONSUMABLE_EFFECT}
          */
-        @Deprecated(since = "1.21.5", forRemoval = true)
         public static final TeleportCause CHORUS_FRUIT = CONSUMABLE_EFFECT;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerTeleportEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerTeleportEvent(final Player player, final Location from, final Location to) {
+        this.teleportFlags = null;
+        this.cause = TeleportCause.UNKNOWN;
+        super.floriumInit_org_bukkit_event_player_PlayerMoveEvent(player, from, to);
+        this.teleportFlags = Collections.emptySet();
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerTeleportEvent build(final Player player, final Location from, final Location to) {
+        PlayerTeleportEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerTeleportEvent(player, from, to);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerTeleportEvent(player, from, to);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerTeleportEvent(final Player player, final Location from, final Location to, final TeleportCause cause) {
+        this.teleportFlags = null;
+        this.cause = TeleportCause.UNKNOWN;
+        this.floriumInit_org_bukkit_event_player_PlayerTeleportEvent(player, from, to);
+        this.cause = cause;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerTeleportEvent build(final Player player, final Location from, final Location to, final TeleportCause cause) {
+        PlayerTeleportEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerTeleportEvent(player, from, to, cause);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerTeleportEvent(player, from, to, cause);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerTeleportEvent(final Player player, final Location from, final Location to, final TeleportCause cause, Set<TeleportFlag.Relative> teleportFlags) {
+        this.teleportFlags = null;
+        this.cause = TeleportCause.UNKNOWN;
+        super.floriumInit_org_bukkit_event_player_PlayerMoveEvent(player, from, to);
+        this.cause = cause;
+        this.teleportFlags = teleportFlags;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerTeleportEvent build(final Player player, final Location from, final Location to, final TeleportCause cause, Set<TeleportFlag.Relative> teleportFlags) {
+        PlayerTeleportEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerTeleportEvent(player, from, to, cause, teleportFlags);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerTeleportEvent(player, from, to, cause, teleportFlags);
+        }
+        return floriumEvent;
     }
 }

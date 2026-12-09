@@ -10,7 +10,7 @@ public class ItemMergeEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Item target;
+    private Item target;
 
     private boolean cancelled;
 
@@ -55,5 +55,32 @@ public class ItemMergeEvent extends EntityEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<ItemMergeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_ItemMergeEvent(@NotNull Item item, @NotNull Item target) {
+        this.target = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(item);
+        this.target = target;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ItemMergeEvent build(@NotNull Item item, @NotNull Item target) {
+        ItemMergeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ItemMergeEvent(item, target);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_ItemMergeEvent(item, target);
+        }
+        return floriumEvent;
     }
 }

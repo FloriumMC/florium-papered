@@ -20,16 +20,15 @@ public class PlayerItemMendEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final ItemStack item;
-    private final EquipmentSlot slot;
-    private final ExperienceOrb experienceOrb;
-    private final int consumedExperience;
+    private ItemStack item;
+    private EquipmentSlot slot;
+    private ExperienceOrb experienceOrb;
+    private int consumedExperience;
     private int repairAmount;
 
     private boolean cancelled;
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public PlayerItemMendEvent(@NotNull Player player, @NotNull ItemStack item, @NotNull EquipmentSlot slot, @NotNull ExperienceOrb experienceOrb, int repairAmount) {
         this(player, item, slot, experienceOrb, repairAmount, repairAmount / 2);
     }
@@ -44,7 +43,6 @@ public class PlayerItemMendEvent extends PlayerEvent implements Cancellable {
         this.consumedExperience = consumedExperience;
     }
 
-    @Deprecated(since = "1.19.2", forRemoval = true)
     public PlayerItemMendEvent(@NotNull Player player, @NotNull ItemStack item, @NotNull ExperienceOrb experienceOrb, int repairAmount) {
         this(player, item, null, experienceOrb, repairAmount);
     }
@@ -122,11 +120,10 @@ public class PlayerItemMendEvent extends PlayerEvent implements Cancellable {
      * an XP orb will be consumed by this mend operation.
      *
      * @return the durability-to-xp operation
-     * @deprecated the mending enchantment uses enchantment effects to compute how much durability is granted per xp.
+     * @apiNote the mending enchantment uses enchantment effects to compute how much durability is granted per xp.
      * The enchantment effects operation are too complex to reliably offer the inverse function.
      */
     @Contract("-> fail")
-    @Deprecated(forRemoval = true, since = "1.21")
     public @NotNull java.util.function.IntUnaryOperator getDurabilityToXpOperation() {
         throw new UnsupportedOperationException("Enchantments use effects to compute xp to durability since 1.21.");
     }
@@ -137,11 +134,10 @@ public class PlayerItemMendEvent extends PlayerEvent implements Cancellable {
      * an XP orb will be consumed by this mend operation.
      *
      * @param durabilityToXpOp the durability-to-xp operation
-     * @deprecated the mending enchantment uses enchantment effects to compute how much durability is granted per xp.
+     * @apiNote the mending enchantment uses enchantment effects to compute how much durability is granted per xp.
      * The enchantment effects operation are too complex to reliably offer the inverse function.
      */
     @Contract("_ -> fail")
-    @Deprecated(forRemoval = true, since = "1.21")
     public void setDurabilityToXpOperation(@NotNull java.util.function.IntUnaryOperator durabilityToXpOp) {
         throw new UnsupportedOperationException("Enchantments use effects to compute xp to durability since 1.21.");
     }
@@ -165,5 +161,94 @@ public class PlayerItemMendEvent extends PlayerEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerItemMendEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerItemMendEvent(@NotNull Player player, @NotNull ItemStack item, @NotNull EquipmentSlot slot, @NotNull ExperienceOrb experienceOrb, int repairAmount) {
+        this.item = null;
+        this.slot = null;
+        this.experienceOrb = null;
+        this.consumedExperience = 0;
+        this.repairAmount = 0;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_player_PlayerItemMendEvent(player, item, slot, experienceOrb, repairAmount, repairAmount / 2);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerItemMendEvent build(@NotNull Player player, @NotNull ItemStack item, @NotNull EquipmentSlot slot, @NotNull ExperienceOrb experienceOrb, int repairAmount) {
+        PlayerItemMendEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerItemMendEvent(player, item, slot, experienceOrb, repairAmount);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerItemMendEvent(player, item, slot, experienceOrb, repairAmount);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerItemMendEvent(@NotNull Player player, @NotNull ItemStack item, @NotNull EquipmentSlot slot, @NotNull ExperienceOrb experienceOrb, int repairAmount, int consumedExperience) {
+        this.item = null;
+        this.slot = null;
+        this.experienceOrb = null;
+        this.consumedExperience = 0;
+        this.repairAmount = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.item = item;
+        this.slot = slot;
+        this.experienceOrb = experienceOrb;
+        this.repairAmount = repairAmount;
+        this.consumedExperience = consumedExperience;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerItemMendEvent build(@NotNull Player player, @NotNull ItemStack item, @NotNull EquipmentSlot slot, @NotNull ExperienceOrb experienceOrb, int repairAmount, int consumedExperience) {
+        PlayerItemMendEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerItemMendEvent(player, item, slot, experienceOrb, repairAmount, consumedExperience);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerItemMendEvent(player, item, slot, experienceOrb, repairAmount, consumedExperience);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerItemMendEvent(@NotNull Player player, @NotNull ItemStack item, @NotNull ExperienceOrb experienceOrb, int repairAmount) {
+        this.item = null;
+        this.slot = null;
+        this.experienceOrb = null;
+        this.consumedExperience = 0;
+        this.repairAmount = 0;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_player_PlayerItemMendEvent(player, item, null, experienceOrb, repairAmount);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerItemMendEvent build(@NotNull Player player, @NotNull ItemStack item, @NotNull ExperienceOrb experienceOrb, int repairAmount) {
+        PlayerItemMendEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerItemMendEvent(player, item, experienceOrb, repairAmount);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerItemMendEvent(player, item, experienceOrb, repairAmount);
+        }
+        return floriumEvent;
     }
 }

@@ -143,9 +143,8 @@ public class PlayerPortalEvent extends PlayerTeleportEvent {
      * No effect
      *
      * @return no effect
-     * @deprecated No effect
+     * @apiNote No effect
      */
-    @Deprecated(forRemoval = true)
     @Override
     public boolean willDismountPlayer() {
         return super.willDismountPlayer();
@@ -155,9 +154,8 @@ public class PlayerPortalEvent extends PlayerTeleportEvent {
      * No effect
      *
      * @return no effect
-     * @deprecated No effect
+     * @apiNote No effect
      */
-    @Deprecated(forRemoval = true)
     @Override
     public Set<TeleportFlag.Relative> getRelativeTeleportationFlags() {
         return super.getRelativeTeleportationFlags();
@@ -170,5 +168,83 @@ public class PlayerPortalEvent extends PlayerTeleportEvent {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerPortalEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerPortalEvent(final Player player, final Location from, final Location to) {
+        this.searchRadius = 128;
+        this.canCreatePortal = true;
+        this.creationRadius = 16;
+        super.floriumInit_org_bukkit_event_player_PlayerTeleportEvent(player, from, to);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerPortalEvent build(final Player player, final Location from, final Location to) {
+        PlayerPortalEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerPortalEvent(player, from, to);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerPortalEvent(player, from, to);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerPortalEvent(Player player, Location from, Location to, TeleportCause cause) {
+        this.searchRadius = 128;
+        this.canCreatePortal = true;
+        this.creationRadius = 16;
+        super.floriumInit_org_bukkit_event_player_PlayerTeleportEvent(player, from, to, cause);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerPortalEvent build(Player player, Location from, Location to, TeleportCause cause) {
+        PlayerPortalEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerPortalEvent(player, from, to, cause);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerPortalEvent(player, from, to, cause);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerPortalEvent(Player player, Location from, Location to, TeleportCause cause, int searchRadius, boolean canCreatePortal, int creationRadius) {
+        this.searchRadius = 128;
+        this.canCreatePortal = true;
+        this.creationRadius = 16;
+        super.floriumInit_org_bukkit_event_player_PlayerTeleportEvent(player, from, to, cause);
+        this.searchRadius = searchRadius;
+        this.canCreatePortal = canCreatePortal;
+        this.creationRadius = creationRadius;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerPortalEvent build(Player player, Location from, Location to, TeleportCause cause, int searchRadius, boolean canCreatePortal, int creationRadius) {
+        PlayerPortalEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerPortalEvent(player, from, to, cause, searchRadius, canCreatePortal, creationRadius);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerPortalEvent(player, from, to, cause, searchRadius, canCreatePortal, creationRadius);
+        }
+        return floriumEvent;
     }
 }

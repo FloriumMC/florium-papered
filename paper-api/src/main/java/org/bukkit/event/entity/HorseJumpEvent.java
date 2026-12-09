@@ -61,9 +61,8 @@ public class HorseJumpEvent extends EntityEvent implements Cancellable {
      * event will result in no jump animation at all.
      *
      * @param power power of the jump
-     * @deprecated horse jumping was moved client side.
+     * @apiNote horse jumping was moved client side.
      */
-    @Deprecated(since = "1.9")
     public void setPower(float power) {
         this.power = power;
     }
@@ -74,10 +73,9 @@ public class HorseJumpEvent extends EntityEvent implements Cancellable {
     }
 
     /**
-     * @deprecated horse jumping was moved client side.
+     * @apiNote horse jumping was moved client side.
      */
     @Override
-    @Deprecated(since = "1.9")
     public void setCancelled(boolean cancel) {
         this.cancelled = cancel;
     }
@@ -91,5 +89,32 @@ public class HorseJumpEvent extends EntityEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<HorseJumpEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_HorseJumpEvent(@NotNull final AbstractHorse horse, final float power) {
+        this.power = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(horse);
+        this.power = power;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static HorseJumpEvent build(@NotNull final AbstractHorse horse, final float power) {
+        HorseJumpEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new HorseJumpEvent(horse, power);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_HorseJumpEvent(horse, power);
+        }
+        return floriumEvent;
     }
 }

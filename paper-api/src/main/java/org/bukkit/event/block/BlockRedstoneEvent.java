@@ -21,7 +21,7 @@ public class BlockRedstoneEvent extends BlockEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final int oldCurrent;
+    private int oldCurrent;
     private int newCurrent;
 
     @ApiStatus.Internal
@@ -66,5 +66,33 @@ public class BlockRedstoneEvent extends BlockEvent {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BlockRedstoneEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockRedstoneEvent(final Block block, final int oldCurrent, final int newCurrent) {
+        this.oldCurrent = 0;
+        this.newCurrent = 0;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(block);
+        this.oldCurrent = oldCurrent;
+        this.newCurrent = newCurrent;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockRedstoneEvent build(final Block block, final int oldCurrent, final int newCurrent) {
+        BlockRedstoneEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockRedstoneEvent(block, oldCurrent, newCurrent);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockRedstoneEvent(block, oldCurrent, newCurrent);
+        }
+        return floriumEvent;
     }
 }

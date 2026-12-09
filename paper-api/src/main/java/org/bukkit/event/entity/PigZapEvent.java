@@ -1,7 +1,6 @@
 package org.bukkit.event.entity;
 
 import com.destroystokyo.paper.event.entity.EntityZapEvent;
-import org.bukkit.Warning;
 import org.bukkit.entity.LightningStrike;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.PigZombie;
@@ -11,10 +10,8 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Stores data for pigs being zapped
  *
- * @deprecated use {@link EntityZapEvent}
+ * @apiNote use {@link EntityZapEvent}
  */
-@Deprecated(since = "26.2")
-@Warning(propagate = false)
 public class PigZapEvent extends EntityZapEvent {
 
     @ApiStatus.Internal
@@ -32,10 +29,9 @@ public class PigZapEvent extends EntityZapEvent {
      * Gets the bolt which is striking the pig.
      *
      * @return lightning entity
-     * @deprecated use {@link EntityZapEvent#getBolt()}
+     * @apiNote use {@link EntityZapEvent#getBolt()}
      */
     @NotNull
-    @Deprecated(since = "26.2")
     public LightningStrike getLightning() {
         return super.getBolt();
     }
@@ -45,10 +41,9 @@ public class PigZapEvent extends EntityZapEvent {
      * not cancelled first.
      *
      * @return resulting entity
-     * @deprecated use {@link EntityZapEvent#getReplacementEntity()}
+     * @apiNote use {@link EntityZapEvent#getReplacementEntity()}
      */
     @NotNull
-    @Deprecated(since = "1.13.2")
     public PigZombie getPigZombie() {
         return (PigZombie) super.getReplacementEntity();
     }
@@ -61,5 +56,29 @@ public class PigZapEvent extends EntityZapEvent {
     @Override
     public void setCancelled(boolean cancel) {
         super.setCancelled(cancel);
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PigZapEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_PigZapEvent(@NotNull final Pig pig, @NotNull final LightningStrike bolt, @NotNull final PigZombie zombifiedPiglin) {
+        super.floriumInit_com_destroystokyo_paper_event_entity_EntityZapEvent(pig, bolt, zombifiedPiglin);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PigZapEvent build(@NotNull final Pig pig, @NotNull final LightningStrike bolt, @NotNull final PigZombie zombifiedPiglin) {
+        PigZapEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PigZapEvent(pig, bolt, zombifiedPiglin);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_PigZapEvent(pig, bolt, zombifiedPiglin);
+        }
+        return floriumEvent;
     }
 }

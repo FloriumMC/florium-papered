@@ -98,7 +98,7 @@
 +                        offers[j] = (enchantment != null) ? new org.bukkit.enchantments.EnchantmentOffer(enchantment, this.levelClue[j], this.costs[j]) : null;
 +                    }
 +
-+                    org.bukkit.event.enchantment.PrepareItemEnchantEvent event = new org.bukkit.event.enchantment.PrepareItemEnchantEvent(this.player, this.getBukkitView(), this.access.getLocation().getBlock(), craftItemStack, offers, bookcases);
++                    org.bukkit.event.enchantment.PrepareItemEnchantEvent event = org.bukkit.event.enchantment.PrepareItemEnchantEvent.build(this.player, this.getBukkitView(), this.access.getLocation().getBlock(), craftItemStack, offers, bookcases); // Florium - reuse event instances
 +                    event.setCancelled(!itemStack.isEnchantable());
 +                    level.getCraftServer().getPluginManager().callEvent(event);
 +
@@ -187,7 +187,7 @@
 +                    if (holder == null) return;
 +                    org.bukkit.enchantments.Enchantment hintedEnchantment = org.bukkit.craftbukkit.enchantments.CraftEnchantment.minecraftHolderToBukkit(holder);
 +                    int hintedEnchantmentLevel = this.levelClue[buttonId];
-+                    org.bukkit.event.enchantment.EnchantItemEvent event = new org.bukkit.event.enchantment.EnchantItemEvent((org.bukkit.entity.Player) player.getBukkitEntity(), this.getBukkitView(), this.access.getLocation().getBlock(), craftItemStack, this.costs[buttonId], enchants, hintedEnchantment, hintedEnchantmentLevel, buttonId);
++                    org.bukkit.event.enchantment.EnchantItemEvent event = org.bukkit.event.enchantment.EnchantItemEvent.build((org.bukkit.entity.Player) player.getBukkitEntity(), this.getBukkitView(), this.access.getLocation().getBlock(), craftItemStack, this.costs[buttonId], enchants, hintedEnchantment, hintedEnchantmentLevel, buttonId); // Florium - reuse event instances
 +                    level.getCraftServer().getPluginManager().callEvent(event);
 +                    int itemLevel = event.getExpLevelCost();
 +                    if (event.isCancelled() || (itemLevel > player.experienceLevel && !player.getAbilities().instabuild) || event.getEnchantsToAdd().isEmpty()) {

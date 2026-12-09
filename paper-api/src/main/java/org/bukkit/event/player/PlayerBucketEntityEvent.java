@@ -17,10 +17,10 @@ public class PlayerBucketEntityEvent extends PlayerEvent implements Cancellable 
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    protected final Entity entity;
-    private final ItemStack originalBucket;
-    private final ItemStack entityBucket;
-    private final EquipmentSlot hand;
+    protected Entity entity;
+    private ItemStack originalBucket;
+    private ItemStack entityBucket;
+    private EquipmentSlot hand;
 
     private boolean cancelled;
 
@@ -97,5 +97,38 @@ public class PlayerBucketEntityEvent extends PlayerEvent implements Cancellable 
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerBucketEntityEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerBucketEntityEvent(@NotNull Player player, @NotNull Entity entity, @NotNull ItemStack originalBucket, @NotNull ItemStack entityBucket, @NotNull EquipmentSlot hand) {
+        this.entity = null;
+        this.originalBucket = null;
+        this.entityBucket = null;
+        this.hand = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.entity = entity;
+        this.originalBucket = originalBucket;
+        this.entityBucket = entityBucket;
+        this.hand = hand;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerBucketEntityEvent build(@NotNull Player player, @NotNull Entity entity, @NotNull ItemStack originalBucket, @NotNull ItemStack entityBucket, @NotNull EquipmentSlot hand) {
+        PlayerBucketEntityEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerBucketEntityEvent(player, entity, originalBucket, entityBucket, hand);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerBucketEntityEvent(player, entity, originalBucket, entityBucket, hand);
+        }
+        return floriumEvent;
     }
 }

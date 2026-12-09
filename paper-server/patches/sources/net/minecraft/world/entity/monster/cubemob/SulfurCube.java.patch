@@ -9,7 +9,7 @@
 +                // Paper start - Fire events for SulfurCube explosions
 +                Runnable afterEvent = () -> {
 +                    if (this.isLeashed()) {
-+                        final org.bukkit.event.entity.EntityUnleashEvent unleashEvent = new org.bukkit.event.entity.EntityUnleashEvent(this.getBukkitEntity(), org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.LEASHED_GONE, true);
++                        final org.bukkit.event.entity.EntityUnleashEvent unleashEvent = org.bukkit.event.entity.EntityUnleashEvent.build(this.getBukkitEntity(), org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.LEASHED_GONE, true); // Florium - reuse event instances
 +                        unleashEvent.callEvent();
 +                        if (unleashEvent.isDropLeash()) {
 +                            this.dropLeash();
@@ -107,7 +107,7 @@
 +                    // Paper start - SulfurCubeSwallowItemEvent
 +                    org.bukkit.inventory.ItemStack craftSwallowedItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(this.getItemBySlot(EquipmentSlot.BODY));
 +                    org.bukkit.inventory.ItemStack craftHeldItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(heldItem);
-+                    io.papermc.paper.event.entity.SulfurCubeSwallowItemEvent event = new io.papermc.paper.event.entity.SulfurCubeSwallowItemEvent(
++                    io.papermc.paper.event.entity.SulfurCubeSwallowItemEvent event = io.papermc.paper.event.entity.SulfurCubeSwallowItemEvent.build( // Florium - reuse event instances
 +                        (org.bukkit.entity.SulfurCube) this.getBukkitEntity(), (org.bukkit.entity.Player) player.getBukkitEntity(), craftSwallowedItem, craftHeldItem
 +                    );
 +                    if (!event.callEvent()) {
@@ -200,7 +200,7 @@
              if (cubeToPusher.horizontalDistance() < 1.3F && pusherFeetPosition <= sulfurCubeTopPosition && pusherTopPosition > sulfurCubeBottomPosition) {
 +                // Paper start - Add EntityCollideWithEntity Event
 +                if (io.papermc.paper.event.entity.EntityCollideWithEntityEvent.getHandlerList().getRegisteredListeners().length != 0 &&
-+                    !new io.papermc.paper.event.entity.EntityCollideWithEntityEvent(this.getBukkitEntity(), pusher.getBukkitEntity()).callEvent()) return;
++                    !io.papermc.paper.event.entity.EntityCollideWithEntityEvent.build(this.getBukkitEntity(), pusher.getBukkitEntity()).callEvent()) return; // Florium - reuse event instances
 +                // Paper end - Add EntityCollideWithEntity Event
                  double knockback = Math.max(0.0, 1.0 - this.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
                  Vec3 pushDirection = cubeToPusher.horizontal().normalize().scale(knockback);

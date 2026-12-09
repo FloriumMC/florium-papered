@@ -14,8 +14,8 @@ public class EntityRegainHealthEvent extends EntityEvent implements Cancellable 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
     private double amount;
-    private final RegainReason regainReason;
-    private final boolean isFastRegen;
+    private RegainReason regainReason;
+    private boolean isFastRegen;
 
     private boolean cancelled;
 
@@ -134,5 +134,61 @@ public class EntityRegainHealthEvent extends EntityEvent implements Cancellable 
          * Any other reason not covered by the reasons above
          */
         CUSTOM
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityRegainHealthEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityRegainHealthEvent(@NotNull final Entity entity, final double amount, @NotNull final RegainReason regainReason) {
+        this.amount = 0;
+        this.regainReason = null;
+        this.isFastRegen = false;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_EntityRegainHealthEvent(entity, amount, regainReason, false);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityRegainHealthEvent build(@NotNull final Entity entity, final double amount, @NotNull final RegainReason regainReason) {
+        EntityRegainHealthEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityRegainHealthEvent(entity, amount, regainReason);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityRegainHealthEvent(entity, amount, regainReason);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityRegainHealthEvent(@NotNull final Entity entity, final double amount, @NotNull final RegainReason regainReason, boolean isFastRegen) {
+        this.amount = 0;
+        this.regainReason = null;
+        this.isFastRegen = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        this.amount = amount;
+        this.regainReason = regainReason;
+        this.isFastRegen = isFastRegen;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityRegainHealthEvent build(@NotNull final Entity entity, final double amount, @NotNull final RegainReason regainReason, boolean isFastRegen) {
+        EntityRegainHealthEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityRegainHealthEvent(entity, amount, regainReason, isFastRegen);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityRegainHealthEvent(entity, amount, regainReason, isFastRegen);
+        }
+        return floriumEvent;
     }
 }

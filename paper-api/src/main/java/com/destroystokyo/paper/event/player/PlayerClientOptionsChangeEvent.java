@@ -20,15 +20,15 @@ public class PlayerClientOptionsChangeEvent extends PlayerEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final String locale;
-    private final int viewDistance;
-    private final ChatVisibility chatVisibility;
-    private final boolean chatColors;
-    private final SkinParts skinparts;
-    private final MainHand mainHand;
-    private final boolean allowsServerListings;
-    private final boolean textFilteringEnabled;
-    private final ParticleVisibility particleVisibility;
+    private String locale;
+    private int viewDistance;
+    private ChatVisibility chatVisibility;
+    private boolean chatColors;
+    private SkinParts skinparts;
+    private MainHand mainHand;
+    private boolean allowsServerListings;
+    private boolean textFilteringEnabled;
+    private ParticleVisibility particleVisibility;
 
     @ApiStatus.Internal
     public PlayerClientOptionsChangeEvent(final Player player, final Map<ClientOption<?>, ?> options) {
@@ -124,5 +124,48 @@ public class PlayerClientOptionsChangeEvent extends PlayerEvent {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerClientOptionsChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_player_PlayerClientOptionsChangeEvent(final Player player, final Map<ClientOption<?>, ?> options) {
+        this.locale = null;
+        this.viewDistance = 0;
+        this.chatVisibility = null;
+        this.chatColors = false;
+        this.skinparts = null;
+        this.mainHand = null;
+        this.allowsServerListings = false;
+        this.textFilteringEnabled = false;
+        this.particleVisibility = null;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+
+        this.locale = (String) options.get(ClientOption.LOCALE);
+        this.viewDistance = (int) options.get(ClientOption.VIEW_DISTANCE);
+        this.chatVisibility = (ChatVisibility) options.get(ClientOption.CHAT_VISIBILITY);
+        this.chatColors = (boolean) options.get(ClientOption.CHAT_COLORS_ENABLED);
+        this.skinparts = (SkinParts) options.get(ClientOption.SKIN_PARTS);
+        this.mainHand = (MainHand) options.get(ClientOption.MAIN_HAND);
+        this.allowsServerListings = (boolean) options.get(ClientOption.ALLOW_SERVER_LISTINGS);
+        this.textFilteringEnabled = (boolean) options.get(ClientOption.TEXT_FILTERING_ENABLED);
+        this.particleVisibility = (ParticleVisibility) options.get(ClientOption.PARTICLE_VISIBILITY);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerClientOptionsChangeEvent build(final Player player, final Map<ClientOption<?>, ?> options) {
+        PlayerClientOptionsChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerClientOptionsChangeEvent(player, options);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_player_PlayerClientOptionsChangeEvent(player, options);
+        }
+        return floriumEvent;
     }
 }

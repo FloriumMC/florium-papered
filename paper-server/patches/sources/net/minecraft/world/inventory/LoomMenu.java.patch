@@ -98,7 +98,7 @@
 -            this.setupResultSlot(this.selectablePatterns.get(buttonId));
 +            // Paper start - Add PlayerLoomPatternSelectEvent
 +            int selectablePatternIndex = buttonId;
-+            io.papermc.paper.event.player.PlayerLoomPatternSelectEvent event = new io.papermc.paper.event.player.PlayerLoomPatternSelectEvent((org.bukkit.entity.Player) player.getBukkitEntity(), this.getBukkitView().getTopInventory(), org.bukkit.craftbukkit.block.banner.CraftPatternType.minecraftHolderToBukkit(this.selectablePatterns.get(selectablePatternIndex)));
++            io.papermc.paper.event.player.PlayerLoomPatternSelectEvent event = io.papermc.paper.event.player.PlayerLoomPatternSelectEvent.build((org.bukkit.entity.Player) player.getBukkitEntity(), this.getBukkitView().getTopInventory(), org.bukkit.craftbukkit.block.banner.CraftPatternType.minecraftHolderToBukkit(this.selectablePatterns.get(selectablePatternIndex))); // Florium - reuse event instances
 +            if (!event.callEvent()) {
 +                player.containerMenu.sendAllDataToRemote();
 +                return false;

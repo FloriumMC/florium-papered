@@ -44,9 +44,9 @@ public class ProfileWhitelistVerifyEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final PlayerProfile profile;
-    private final boolean whitelistEnabled;
-    private final boolean isOp;
+    private PlayerProfile profile;
+    private boolean whitelistEnabled;
+    private boolean isOp;
     private boolean whitelisted;
     private @Nullable Component kickMessage;
 
@@ -61,18 +61,16 @@ public class ProfileWhitelistVerifyEvent extends Event {
 
     /**
      * @return the currently planned message to send to the user if they are not whitelisted
-     * @deprecated use {@link #kickMessage()}
+     * @apiNote use {@link #kickMessage()}
      */
-    @Deprecated
     public @Nullable String getKickMessage() {
         return this.kickMessage == null ? null : LegacyComponentSerializer.legacySection().serialize(this.kickMessage);
     }
 
     /**
      * @param kickMessage The message to send to the player on kick if not whitelisted. May set to {@code null} to use the server configured default
-     * @deprecated Use {@link #kickMessage(Component)}
+     * @apiNote Use {@link #kickMessage(Component)}
      */
-    @Deprecated
     public void setKickMessage(final @Nullable String kickMessage) {
         this.kickMessage(kickMessage == null ? null : LegacyComponentSerializer.legacySection().deserialize(kickMessage));
     }
@@ -136,5 +134,39 @@ public class ProfileWhitelistVerifyEvent extends Event {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<ProfileWhitelistVerifyEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_profile_ProfileWhitelistVerifyEvent(final PlayerProfile profile, final boolean whitelistEnabled, final boolean whitelisted, final boolean isOp, @Nullable final Component kickMessage) {
+        this.profile = null;
+        this.whitelistEnabled = false;
+        this.isOp = false;
+        this.whitelisted = false;
+        this.kickMessage = null;
+        super.floriumInit();
+        this.profile = profile;
+        this.whitelistEnabled = whitelistEnabled;
+        this.whitelisted = whitelisted;
+        this.isOp = isOp;
+        this.kickMessage = kickMessage;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ProfileWhitelistVerifyEvent build(final PlayerProfile profile, final boolean whitelistEnabled, final boolean whitelisted, final boolean isOp, @Nullable final Component kickMessage) {
+        ProfileWhitelistVerifyEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ProfileWhitelistVerifyEvent(profile, whitelistEnabled, whitelisted, isOp, kickMessage);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_profile_ProfileWhitelistVerifyEvent(profile, whitelistEnabled, whitelisted, isOp, kickMessage);
+        }
+        return floriumEvent;
     }
 }

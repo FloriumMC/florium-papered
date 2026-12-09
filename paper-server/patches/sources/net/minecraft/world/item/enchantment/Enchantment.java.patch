@@ -9,7 +9,7 @@
 +            e -> {
 +                int level = enchantmentLevel;
 +                if (user instanceof LivingEntity livingEntity) {
-+                    final io.papermc.paper.event.entity.EntityLungeEvent event = new io.papermc.paper.event.entity.EntityLungeEvent(livingEntity.getBukkitEntity(), level);
++                    final io.papermc.paper.event.entity.EntityLungeEvent event = io.papermc.paper.event.entity.EntityLungeEvent.build(livingEntity.getBukkitEntity(), level); // Florium - reuse event instances
 +                    if (!event.callEvent()) {
 +                        return;
 +                    }

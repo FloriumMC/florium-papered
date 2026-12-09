@@ -56,10 +56,10 @@ public class InventoryDragEvent extends InventoryInteractEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final DragType type;
-    private final Map<Integer, ItemStack> addedItems;
-    private final Set<Integer> containerSlots;
-    private final ItemStack oldCursor;
+    private DragType type;
+    private Map<Integer, ItemStack> addedItems;
+    private Set<Integer> containerSlots;
+    private ItemStack oldCursor;
     private ItemStack newCursor;
 
     @ApiStatus.Internal
@@ -166,5 +166,44 @@ public class InventoryDragEvent extends InventoryInteractEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<InventoryDragEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_InventoryDragEvent(@NotNull InventoryView view, @Nullable ItemStack newCursor, @NotNull ItemStack oldCursor, boolean right, @NotNull Map<Integer, ItemStack> slots) {
+        this.type = null;
+        this.addedItems = null;
+        this.containerSlots = null;
+        this.oldCursor = null;
+        this.newCursor = null;
+        super.floriumInit_org_bukkit_event_inventory_InventoryInteractEvent(view);
+
+        this.type = right ? DragType.SINGLE : DragType.EVEN;
+        this.newCursor = newCursor;
+        this.oldCursor = oldCursor;
+        this.addedItems = slots;
+        ImmutableSet.Builder<Integer> b = ImmutableSet.builder();
+        for (Integer slot : slots.keySet()) {
+            b.add(view.convertSlot(slot));
+        }
+        this.containerSlots = b.build();
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static InventoryDragEvent build(@NotNull InventoryView view, @Nullable ItemStack newCursor, @NotNull ItemStack oldCursor, boolean right, @NotNull Map<Integer, ItemStack> slots) {
+        InventoryDragEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new InventoryDragEvent(view, newCursor, oldCursor, right, slots);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_InventoryDragEvent(view, newCursor, oldCursor, right, slots);
+        }
+        return floriumEvent;
     }
 }

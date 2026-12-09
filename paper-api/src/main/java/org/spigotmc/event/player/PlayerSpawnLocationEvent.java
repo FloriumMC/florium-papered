@@ -3,7 +3,6 @@ package org.spigotmc.event.player;
 import com.google.common.base.Preconditions;
 import org.bukkit.Location;
 import org.bukkit.Server;
-import org.bukkit.Warning;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
@@ -14,13 +13,11 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Called when player is about to spawn in a world after joining the server.
  *
- * @deprecated The spawn location is selected during the configuration phase, before a player entity is normally
+ * @apiNote The spawn location is selected during the configuration phase, before a player entity is normally
  * created. Using the result of {@link #getPlayer()} for anything related to the player entity is unreliable and may
  * cause issues. Retrieving {@link Player#getUniqueId()} and {@link Player#getName()} is safe. Prefer using
  * {@link io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent}.
  */
-@Deprecated(since = "1.21.9", forRemoval = true)
-@Warning(reason = "Listening to this event causes the player to be created early. Using the player from this event will result in undefined behavior. Prefer AsyncPlayerSpawnLocationEvent.", value = true, propagate = false)
 public class PlayerSpawnLocationEvent extends PlayerEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
@@ -65,5 +62,31 @@ public class PlayerSpawnLocationEvent extends PlayerEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerSpawnLocationEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_spigotmc_event_player_PlayerSpawnLocationEvent(@NotNull final Player player, @NotNull Location spawnLocation) {
+        this.spawnLocation = null;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.spawnLocation = spawnLocation;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerSpawnLocationEvent build(@NotNull final Player player, @NotNull Location spawnLocation) {
+        PlayerSpawnLocationEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerSpawnLocationEvent(player, spawnLocation);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_spigotmc_event_player_PlayerSpawnLocationEvent(player, spawnLocation);
+        }
+        return floriumEvent;
     }
 }

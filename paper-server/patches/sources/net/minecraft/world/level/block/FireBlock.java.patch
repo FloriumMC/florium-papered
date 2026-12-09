@@ -15,7 +15,7 @@
 +            org.bukkit.craftbukkit.block.CraftBlockState snapshot = org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(world, pos);
 +            snapshot.setBlock(Blocks.AIR.defaultBlockState());
 +
-+            org.bukkit.event.block.BlockFadeEvent event = new org.bukkit.event.block.BlockFadeEvent(snapshot.getBlock(), snapshot);
++            org.bukkit.event.block.BlockFadeEvent event = org.bukkit.event.block.BlockFadeEvent.build(snapshot.getBlock(), snapshot); // Florium - reuse event instances
 +            world.getCraftServer().getPluginManager().callEvent(event);
 +
 +            if (!event.isCancelled()) {
@@ -116,7 +116,7 @@
 +            org.bukkit.block.Block burnBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
 +            org.bukkit.block.Block sourceBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, sourcePos);
 +
-+            org.bukkit.event.block.BlockBurnEvent event = new org.bukkit.event.block.BlockBurnEvent(burnBlock, sourceBlock);
++            org.bukkit.event.block.BlockBurnEvent event = org.bukkit.event.block.BlockBurnEvent.build(burnBlock, sourceBlock); // Florium - reuse event instances
 +            if (!event.callEvent()) {
 +                return;
 +            }
@@ -137,7 +137,7 @@
              if (block instanceof TntBlock) {
 +                // Paper start - TNTPrimeEvent
 +                org.bukkit.block.Block tntBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
-+                if (!new com.destroystokyo.paper.event.block.TNTPrimeEvent(tntBlock, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.FIRE, null).callEvent()) {
++                if (!com.destroystokyo.paper.event.block.TNTPrimeEvent.build(tntBlock, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.FIRE, null).callEvent()) { // Florium - reuse event instances
 +                    return;
 +                }
 +                level.removeBlock(pos, false);

@@ -1,6 +1,5 @@
 package org.bukkit.event.player;
 
-import org.bukkit.Warning;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -12,16 +11,14 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Thrown when a player picks an item up from the ground
  *
- * @deprecated use {@link EntityPickupItemEvent}
+ * @apiNote use {@link EntityPickupItemEvent}
  */
-@Deprecated(since = "1.12")
-@Warning(propagate = false)
 public class PlayerPickupItemEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Item item;
-    private final int remaining;
+    private Item item;
+    private int remaining;
     private boolean flyAtPlayer = true;
 
     private boolean cancelled;
@@ -92,5 +89,35 @@ public class PlayerPickupItemEvent extends PlayerEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerPickupItemEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerPickupItemEvent(@NotNull final Player player, @NotNull final Item item, final int remaining) {
+        this.item = null;
+        this.remaining = 0;
+        this.flyAtPlayer = true;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.item = item;
+        this.remaining = remaining;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerPickupItemEvent build(@NotNull final Player player, @NotNull final Item item, final int remaining) {
+        PlayerPickupItemEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerPickupItemEvent(player, item, remaining);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerPickupItemEvent(player, item, remaining);
+        }
+        return floriumEvent;
     }
 }

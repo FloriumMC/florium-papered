@@ -32,12 +32,12 @@ public class PlayerInteractEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Action action;
-    private final ItemStack item;
-    private final Block blockClicked;
-    private final BlockFace blockFace;
-    private final EquipmentSlot hand;
-    private final Vector clickedPosition;
+    private Action action;
+    private ItemStack item;
+    private Block blockClicked;
+    private BlockFace blockFace;
+    private EquipmentSlot hand;
+    private Vector clickedPosition;
     private Result useItemInHand;
     private Result useClickedBlock;
 
@@ -80,13 +80,12 @@ public class PlayerInteractEvent extends PlayerEvent implements Cancellable {
      * prevent buckets from placing water and so forth
      *
      * @return boolean cancellation state
-     * @deprecated This event has two possible cancellation states, one for
+     * @apiNote This event has two possible cancellation states, one for
      * {@link #useInteractedBlock()} and one for {@link #useItemInHand()}. It is
      * possible a call might have the former false, but the latter {@code true}, e.g. in
      * the case of using a firework whilst gliding. Callers should check the
      * relevant methods individually.
      */
-    @Deprecated(since = "1.14")
     @Override
     public boolean isCancelled() {
         return this.useInteractedBlock() == Result.DENY;
@@ -199,11 +198,10 @@ public class PlayerInteractEvent extends PlayerEvent implements Cancellable {
      * <p>
      * All vector components are between 0.0 and 1.0 inclusive.
      *
-     * @deprecated misleading, use {@link #getInteractionPoint()}
+     * @apiNote misleading, use {@link #getInteractionPoint()}
      * @return the clicked position. May be {@code null}.
      */
     @Nullable
-    @Deprecated
     public Vector getClickedPosition() {
         if (this.clickedPosition == null) {
             return null;
@@ -272,5 +270,104 @@ public class PlayerInteractEvent extends PlayerEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerInteractEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerInteractEvent(@NotNull final Player player, @NotNull final Action action, @Nullable final ItemStack item, @Nullable final Block clickedBlock, @NotNull final BlockFace clickedFace) {
+        this.action = null;
+        this.item = null;
+        this.blockClicked = null;
+        this.blockFace = null;
+        this.hand = null;
+        this.clickedPosition = null;
+        this.useItemInHand = null;
+        this.useClickedBlock = null;
+        this.floriumInit_org_bukkit_event_player_PlayerInteractEvent(player, action, item, clickedBlock, clickedFace, EquipmentSlot.HAND);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerInteractEvent build(@NotNull final Player player, @NotNull final Action action, @Nullable final ItemStack item, @Nullable final Block clickedBlock, @NotNull final BlockFace clickedFace) {
+        PlayerInteractEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerInteractEvent(player, action, item, clickedBlock, clickedFace);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerInteractEvent(player, action, item, clickedBlock, clickedFace);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerInteractEvent(@NotNull final Player player, @NotNull final Action action, @Nullable final ItemStack item, @Nullable final Block clickedBlock, @NotNull final BlockFace clickedFace, @Nullable final EquipmentSlot hand) {
+        this.action = null;
+        this.item = null;
+        this.blockClicked = null;
+        this.blockFace = null;
+        this.hand = null;
+        this.clickedPosition = null;
+        this.useItemInHand = null;
+        this.useClickedBlock = null;
+        this.floriumInit_org_bukkit_event_player_PlayerInteractEvent(player, action, item, clickedBlock, clickedFace, hand, null);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerInteractEvent build(@NotNull final Player player, @NotNull final Action action, @Nullable final ItemStack item, @Nullable final Block clickedBlock, @NotNull final BlockFace clickedFace, @Nullable final EquipmentSlot hand) {
+        PlayerInteractEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerInteractEvent(player, action, item, clickedBlock, clickedFace, hand);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerInteractEvent(player, action, item, clickedBlock, clickedFace, hand);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerInteractEvent(@NotNull final Player player, @NotNull final Action action, @Nullable final ItemStack item, @Nullable final Block clickedBlock, @NotNull final BlockFace clickedFace, @Nullable final EquipmentSlot hand, @Nullable final Vector clickedPosition) {
+        this.action = null;
+        this.item = null;
+        this.blockClicked = null;
+        this.blockFace = null;
+        this.hand = null;
+        this.clickedPosition = null;
+        this.useItemInHand = null;
+        this.useClickedBlock = null;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.action = action;
+        this.item = item;
+        this.blockClicked = clickedBlock;
+        this.blockFace = clickedFace;
+        this.hand = hand;
+        this.clickedPosition = clickedPosition;
+
+        this.useItemInHand = Result.DEFAULT;
+        this.useClickedBlock = clickedBlock == null ? Result.DENY : Result.ALLOW;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerInteractEvent build(@NotNull final Player player, @NotNull final Action action, @Nullable final ItemStack item, @Nullable final Block clickedBlock, @NotNull final BlockFace clickedFace, @Nullable final EquipmentSlot hand, @Nullable final Vector clickedPosition) {
+        PlayerInteractEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerInteractEvent(player, action, item, clickedBlock, clickedFace, hand, clickedPosition);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerInteractEvent(player, action, item, clickedBlock, clickedFace, hand, clickedPosition);
+        }
+        return floriumEvent;
     }
 }

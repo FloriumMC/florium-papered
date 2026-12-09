@@ -17,8 +17,8 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public class PlayerSignCommandPreprocessEvent extends PlayerCommandPreprocessEvent {
 
-    private final Sign sign;
-    private final Side side;
+    private Sign sign;
+    private Side side;
 
     @ApiStatus.Internal
     public PlayerSignCommandPreprocessEvent(final Player player, final String message, final Set<Player> recipients, final Sign sign, final Side side) {
@@ -43,5 +43,33 @@ public class PlayerSignCommandPreprocessEvent extends PlayerCommandPreprocessEve
      */
     public Side getSide() {
         return this.side;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerSignCommandPreprocessEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerSignCommandPreprocessEvent(final Player player, final String message, final Set<Player> recipients, final Sign sign, final Side side) {
+        this.sign = null;
+        this.side = null;
+        super.floriumInit_org_bukkit_event_player_PlayerCommandPreprocessEvent(player, message, recipients);
+        this.sign = sign;
+        this.side = side;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerSignCommandPreprocessEvent build(final Player player, final String message, final Set<Player> recipients, final Sign sign, final Side side) {
+        PlayerSignCommandPreprocessEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerSignCommandPreprocessEvent(player, message, recipients, sign, side);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PlayerSignCommandPreprocessEvent(player, message, recipients, sign, side);
+        }
+        return floriumEvent;
     }
 }

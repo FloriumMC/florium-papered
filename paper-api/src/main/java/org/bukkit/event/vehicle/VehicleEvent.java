@@ -24,4 +24,13 @@ public abstract class VehicleEvent extends Event {
     public final Vehicle getVehicle() {
         return this.vehicle;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_vehicle_VehicleEvent(@NotNull final Vehicle vehicle) {
+        this.vehicle = null;
+        super.floriumInit();
+        this.vehicle = vehicle;
+    }
 }

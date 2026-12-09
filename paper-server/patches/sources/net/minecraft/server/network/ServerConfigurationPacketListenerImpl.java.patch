@@ -44,14 +44,14 @@
      }
  
      public void startConfiguration() {
-+        new io.papermc.paper.event.connection.configuration.PlayerConnectionInitialConfigureEvent(this.paperConnection).callEvent(); // Paper
++        io.papermc.paper.event.connection.configuration.PlayerConnectionInitialConfigureEvent.build(this.paperConnection).callEvent(); // Paper // Florium - reuse event instances
          this.send(new ClientboundCustomPayloadPacket(new BrandPayload(this.server.getServerModName())));
          ServerLinks serverLinks = this.server.serverLinks();
 -        if (!serverLinks.isEmpty()) {
 -            this.send(new ClientboundServerLinksPacket(serverLinks.untrust()));
 +        // Paper start
 +        org.bukkit.craftbukkit.CraftServerLinks links = new org.bukkit.craftbukkit.CraftServerLinks(serverLinks);
-+        new org.bukkit.event.player.PlayerLinksSendEvent(this.paperConnection, links).callEvent();
++        org.bukkit.event.player.PlayerLinksSendEvent.build(this.paperConnection, links).callEvent(); // Florium - reuse event instances
 +        if (!links.getServerLinks().isEmpty()) {
 +            this.send(new ClientboundServerLinksPacket(links.getServerLinks().untrust()));
 +        // Paper end
@@ -90,7 +90,7 @@
                  }
  
 +                // Paper start - Code of Conduct event
-+                io.papermc.paper.event.connection.configuration.PlayerCodeOfConductSendEvent event = new io.papermc.paper.event.connection.configuration.PlayerCodeOfConductSendEvent(this.paperConnection, codeOfConduct);
++                io.papermc.paper.event.connection.configuration.PlayerCodeOfConductSendEvent event = io.papermc.paper.event.connection.configuration.PlayerCodeOfConductSendEvent.build(this.paperConnection, codeOfConduct); // Florium - reuse event instances
 +                event.callEvent();
 +                codeOfConduct = event.getCodeOfConduct();
 +                if (codeOfConduct == null) {

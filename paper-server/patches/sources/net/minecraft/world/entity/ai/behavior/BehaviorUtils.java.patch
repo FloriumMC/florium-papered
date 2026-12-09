@@ -13,7 +13,7 @@
          itemEntity.setDeltaMovement(throwVector);
          itemEntity.setDefaultPickUpDelay();
 +        // CraftBukkit start
-+        org.bukkit.event.entity.EntityDropItemEvent event = new org.bukkit.event.entity.EntityDropItemEvent(thrower.getBukkitEntity(), (org.bukkit.entity.Item) itemEntity.getBukkitEntity());
++        org.bukkit.event.entity.EntityDropItemEvent event = org.bukkit.event.entity.EntityDropItemEvent.build(thrower.getBukkitEntity(), (org.bukkit.entity.Item) itemEntity.getBukkitEntity()); // Florium - reuse event instances
 +        itemEntity.level().getCraftServer().getPluginManager().callEvent(event);
 +        if (event.isCancelled()) {
 +            return;

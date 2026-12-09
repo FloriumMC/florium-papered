@@ -20,9 +20,9 @@ public class PlayerOpenSignEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Sign sign;
-    private final Side side;
-    private final Cause cause;
+    private Sign sign;
+    private Side side;
+    private Cause cause;
 
     private boolean cancelled;
 
@@ -101,5 +101,36 @@ public class PlayerOpenSignEvent extends PlayerEvent implements Cancellable {
          * Fallback cause for any unknown cause.
          */
         UNKNOWN,
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerOpenSignEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerOpenSignEvent(final Player editor, final Sign sign, final Side side, final Cause cause) {
+        this.sign = null;
+        this.side = null;
+        this.cause = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(editor);
+        this.sign = sign;
+        this.side = side;
+        this.cause = cause;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerOpenSignEvent build(final Player editor, final Sign sign, final Side side, final Cause cause) {
+        PlayerOpenSignEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerOpenSignEvent(editor, sign, side, cause);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PlayerOpenSignEvent(editor, sign, side, cause);
+        }
+        return floriumEvent;
     }
 }

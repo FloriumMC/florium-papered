@@ -63,4 +63,31 @@ public class VaultDisplayItemEvent extends BlockEvent implements Cancellable {
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<VaultDisplayItemEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_VaultDisplayItemEvent(@NotNull Block vault, @Nullable ItemStack displayItem) {
+        this.displayItem = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(vault);
+        this.displayItem = displayItem;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static VaultDisplayItemEvent build(@NotNull Block vault, @Nullable ItemStack displayItem) {
+        VaultDisplayItemEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new VaultDisplayItemEvent(vault, displayItem);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_VaultDisplayItemEvent(vault, displayItem);
+        }
+        return floriumEvent;
+    }
 }

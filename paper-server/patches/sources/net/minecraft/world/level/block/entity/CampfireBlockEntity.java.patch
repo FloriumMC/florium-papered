@@ -28,7 +28,7 @@
 +                        org.bukkit.inventory.ItemStack source = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemStack);
 +                        org.bukkit.inventory.ItemStack apiResult = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(result);
 +
-+                        org.bukkit.event.block.BlockCookEvent blockCookEvent = new org.bukkit.event.block.BlockCookEvent(
++                        org.bukkit.event.block.BlockCookEvent blockCookEvent = org.bukkit.event.block.BlockCookEvent.build( // Florium - reuse event instances
 +                            org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
 +                            source,
 +                            apiResult,
@@ -90,7 +90,7 @@
  
 -                this.cookingTime[slot] = recipe.get().value().cookingTime();
 +                // CraftBukkit start
-+                org.bukkit.event.block.CampfireStartEvent event = new org.bukkit.event.block.CampfireStartEvent(
++                org.bukkit.event.block.CampfireStartEvent event = org.bukkit.event.block.CampfireStartEvent.build( // Florium - reuse event instances
 +                    org.bukkit.craftbukkit.block.CraftBlock.at(this.level, this.worldPosition),
 +                    org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(placeItem),
 +                    (org.bukkit.inventory.CampfireRecipe) recipe.get().toBukkitRecipe()

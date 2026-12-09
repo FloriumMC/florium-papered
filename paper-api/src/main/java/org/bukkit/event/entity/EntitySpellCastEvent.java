@@ -13,7 +13,7 @@ public class EntitySpellCastEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Spellcaster.Spell spell;
+    private Spellcaster.Spell spell;
 
     private boolean cancelled;
 
@@ -61,5 +61,32 @@ public class EntitySpellCastEvent extends EntityEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntitySpellCastEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntitySpellCastEvent(@NotNull Spellcaster spellcaster, @NotNull Spellcaster.Spell spell) {
+        this.spell = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(spellcaster);
+        this.spell = spell;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntitySpellCastEvent build(@NotNull Spellcaster spellcaster, @NotNull Spellcaster.Spell spell) {
+        EntitySpellCastEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntitySpellCastEvent(spellcaster, spell);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntitySpellCastEvent(spellcaster, spell);
+        }
+        return floriumEvent;
     }
 }

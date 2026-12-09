@@ -20,7 +20,6 @@ public class EntityCombustEvent extends EntityEvent implements Cancellable {
     private boolean cancelled;
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.21", forRemoval = true)
     public EntityCombustEvent(@NotNull final Entity combustee, final int duration) {
         this(combustee, (float) duration);
     }
@@ -59,9 +58,8 @@ public class EntityCombustEvent extends EntityEvent implements Cancellable {
      *
      * @param duration the time in seconds to be alight for.
      * @see #setDuration(float)
-     * @deprecated duration is now a float
+     * @apiNote duration is now a float
      */
-    @Deprecated(since = "1.21", forRemoval = true)
     public void setDuration(int duration) {
         this.duration = duration;
     }
@@ -85,5 +83,55 @@ public class EntityCombustEvent extends EntityEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityCombustEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityCombustEvent(@NotNull final Entity combustee, final int duration) {
+        this.duration = 0;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_EntityCombustEvent(combustee, (float) duration);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityCombustEvent build(@NotNull final Entity combustee, final int duration) {
+        EntityCombustEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityCombustEvent(combustee, duration);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityCombustEvent(combustee, duration);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityCombustEvent(@NotNull final Entity combustee, final float duration) {
+        this.duration = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(combustee);
+        this.duration = duration;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityCombustEvent build(@NotNull final Entity combustee, final float duration) {
+        EntityCombustEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityCombustEvent(combustee, duration);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityCombustEvent(combustee, duration);
+        }
+        return floriumEvent;
     }
 }

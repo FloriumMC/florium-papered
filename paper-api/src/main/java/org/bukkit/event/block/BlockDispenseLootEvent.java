@@ -25,9 +25,9 @@ public class BlockDispenseLootEvent extends BlockEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Player player;
+    private Player player;
     private List<ItemStack> dispensedLoot;
-    private final LootTable lootTable;
+    private LootTable lootTable;
 
     private boolean cancelled;
 
@@ -101,5 +101,36 @@ public class BlockDispenseLootEvent extends BlockEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BlockDispenseLootEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockDispenseLootEvent(@Nullable Player player, @NotNull Block block, @NotNull List<ItemStack> dispensedLoot, @NotNull LootTable lootTable) {
+        this.player = null;
+        this.dispensedLoot = null;
+        this.lootTable = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(block);
+        this.player = player;
+        this.dispensedLoot = dispensedLoot;
+        this.lootTable = lootTable;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockDispenseLootEvent build(@Nullable Player player, @NotNull Block block, @NotNull List<ItemStack> dispensedLoot, @NotNull LootTable lootTable) {
+        BlockDispenseLootEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockDispenseLootEvent(player, block, dispensedLoot, lootTable);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockDispenseLootEvent(player, block, dispensedLoot, lootTable);
+        }
+        return floriumEvent;
     }
 }

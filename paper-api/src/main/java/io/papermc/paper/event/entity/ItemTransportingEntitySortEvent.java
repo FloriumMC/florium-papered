@@ -26,8 +26,8 @@ import org.jspecify.annotations.NullMarked;
 public class ItemTransportingEntitySortEvent extends EntityEvent {
     protected static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final ItemStack itemStack;
-    private final Inventory containerInventory;
+    private ItemStack itemStack;
+    private Inventory containerInventory;
     private Result result;
 
     @ApiStatus.Internal
@@ -95,5 +95,35 @@ public class ItemTransportingEntitySortEvent extends EntityEvent {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<ItemTransportingEntitySortEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_entity_ItemTransportingEntitySortEvent(final Entity entity, final ItemStack itemStack, final Inventory containerInventory) {
+        this.itemStack = null;
+        this.containerInventory = null;
+        this.result = null;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        this.containerInventory = containerInventory;
+        this.itemStack = itemStack;
+        this.result = Result.DEFAULT;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ItemTransportingEntitySortEvent build(final Entity entity, final ItemStack itemStack, final Inventory containerInventory) {
+        ItemTransportingEntitySortEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ItemTransportingEntitySortEvent(entity, itemStack, containerInventory);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_entity_ItemTransportingEntitySortEvent(entity, itemStack, containerInventory);
+        }
+        return floriumEvent;
     }
 }

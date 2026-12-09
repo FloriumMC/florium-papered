@@ -25,4 +25,13 @@ public abstract class HangingEvent extends Event {
     public Hanging getEntity() {
         return this.hanging;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_hanging_HangingEvent(@NotNull final Hanging painting) {
+        this.hanging = null;
+        super.floriumInit();
+        this.hanging = painting;
+    }
 }

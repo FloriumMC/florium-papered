@@ -18,23 +18,21 @@ public class EntityShootBowEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final ItemStack bow;
-    private final ItemStack consumable;
+    private ItemStack bow;
+    private ItemStack consumable;
     private Entity projectile;
-    private final EquipmentSlot hand;
-    private final float force;
+    private EquipmentSlot hand;
+    private float force;
     private boolean consumeItem;
 
     private boolean cancelled;
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public EntityShootBowEvent(@NotNull final LivingEntity shooter, @Nullable final ItemStack bow, @NotNull final Entity projectile, final float force) {
         this(shooter, bow, new ItemStack(org.bukkit.Material.AIR), projectile, force);
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public EntityShootBowEvent(@NotNull final LivingEntity shooter, @Nullable final ItemStack bow, @NotNull ItemStack arrowItem, @NotNull final Entity projectile, final float force) {
         this(shooter, bow, arrowItem, projectile, EquipmentSlot.HAND, force, true);
     }
@@ -129,9 +127,8 @@ public class EntityShootBowEvent extends EntityEvent implements Cancellable {
      * consumed).
      *
      * @param consumeItem whether to consume the item
-     * @deprecated not currently functional
+     * @apiNote not currently functional
      */
-    @Deprecated(since = "1.20.5")
     public void setConsumeItem(boolean consumeItem) {
         this.consumeItem = consumeItem;
     }
@@ -146,25 +143,23 @@ public class EntityShootBowEvent extends EntityEvent implements Cancellable {
     }
 
     /**
-     * @deprecated use {@link #getConsumable()}
+     * @apiNote use {@link #getConsumable()}
      */
-    @Nullable @Deprecated
+    @Nullable
     public ItemStack getArrowItem() {
         return this.getConsumable();
     }
 
     /**
-     * @deprecated not currently functional
+     * @apiNote not currently functional
      */
-    @Deprecated
     public void setConsumeArrow(boolean consumeArrow) {
         this.setConsumeItem(consumeArrow);
     }
 
     /**
-     * @deprecated use {@link #shouldConsumeItem()}
+     * @apiNote use {@link #shouldConsumeItem()}
      */
-    @Deprecated
     public boolean getConsumeArrow() {
         return this.shouldConsumeItem();
     }
@@ -188,5 +183,98 @@ public class EntityShootBowEvent extends EntityEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityShootBowEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityShootBowEvent(@NotNull final LivingEntity shooter, @Nullable final ItemStack bow, @NotNull final Entity projectile, final float force) {
+        this.bow = null;
+        this.consumable = null;
+        this.projectile = null;
+        this.hand = null;
+        this.force = 0;
+        this.consumeItem = false;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_EntityShootBowEvent(shooter, bow, new ItemStack(org.bukkit.Material.AIR), projectile, force);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityShootBowEvent build(@NotNull final LivingEntity shooter, @Nullable final ItemStack bow, @NotNull final Entity projectile, final float force) {
+        EntityShootBowEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityShootBowEvent(shooter, bow, projectile, force);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityShootBowEvent(shooter, bow, projectile, force);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityShootBowEvent(@NotNull final LivingEntity shooter, @Nullable final ItemStack bow, @NotNull ItemStack arrowItem, @NotNull final Entity projectile, final float force) {
+        this.bow = null;
+        this.consumable = null;
+        this.projectile = null;
+        this.hand = null;
+        this.force = 0;
+        this.consumeItem = false;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_EntityShootBowEvent(shooter, bow, arrowItem, projectile, EquipmentSlot.HAND, force, true);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityShootBowEvent build(@NotNull final LivingEntity shooter, @Nullable final ItemStack bow, @NotNull ItemStack arrowItem, @NotNull final Entity projectile, final float force) {
+        EntityShootBowEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityShootBowEvent(shooter, bow, arrowItem, projectile, force);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityShootBowEvent(shooter, bow, arrowItem, projectile, force);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityShootBowEvent(@NotNull final LivingEntity shooter, @Nullable final ItemStack bow, @Nullable final ItemStack consumable, @NotNull final Entity projectile, @NotNull final EquipmentSlot hand, final float force, final boolean consumeItem) {
+        this.bow = null;
+        this.consumable = null;
+        this.projectile = null;
+        this.hand = null;
+        this.force = 0;
+        this.consumeItem = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(shooter);
+        this.bow = bow;
+        this.consumable = consumable;
+        this.projectile = projectile;
+        this.hand = hand;
+        this.force = force;
+        this.consumeItem = consumeItem;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityShootBowEvent build(@NotNull final LivingEntity shooter, @Nullable final ItemStack bow, @Nullable final ItemStack consumable, @NotNull final Entity projectile, @NotNull final EquipmentSlot hand, final float force, final boolean consumeItem) {
+        EntityShootBowEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityShootBowEvent(shooter, bow, consumable, projectile, hand, force, consumeItem);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityShootBowEvent(shooter, bow, consumable, projectile, hand, force, consumeItem);
+        }
+        return floriumEvent;
     }
 }

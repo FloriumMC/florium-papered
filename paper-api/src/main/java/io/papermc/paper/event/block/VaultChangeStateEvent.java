@@ -18,9 +18,9 @@ public class VaultChangeStateEvent extends BlockEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final @Nullable Player player;
-    private final Vault.State currentState;
-    private final Vault.State newState;
+    private @Nullable Player player;
+    private Vault.State currentState;
+    private Vault.State newState;
 
     private boolean cancelled;
 
@@ -76,5 +76,36 @@ public class VaultChangeStateEvent extends BlockEvent implements Cancellable {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<VaultChangeStateEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_block_VaultChangeStateEvent(final Block vaultBlock, @Nullable final Player player, final Vault.State currentState, final Vault.State newState) {
+        this.player = null;
+        this.currentState = null;
+        this.newState = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(vaultBlock);
+        this.player = player;
+        this.currentState = currentState;
+        this.newState = newState;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static VaultChangeStateEvent build(final Block vaultBlock, @Nullable final Player player, final Vault.State currentState, final Vault.State newState) {
+        VaultChangeStateEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new VaultChangeStateEvent(vaultBlock, player, currentState, newState);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_block_VaultChangeStateEvent(vaultBlock, player, currentState, newState);
+        }
+        return floriumEvent;
     }
 }

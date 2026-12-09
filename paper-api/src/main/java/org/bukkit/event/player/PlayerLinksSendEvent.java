@@ -15,8 +15,8 @@ public class PlayerLinksSendEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final ServerLinks links;
-    private final PlayerCommonConnection connection;
+    private ServerLinks links;
+    private PlayerCommonConnection connection;
 
     @ApiStatus.Internal
     public PlayerLinksSendEvent(@NotNull final PlayerConfigurationConnection connection, @NotNull final ServerLinks links) {
@@ -52,5 +52,33 @@ public class PlayerLinksSendEvent extends Event {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerLinksSendEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerLinksSendEvent(@NotNull final PlayerConfigurationConnection connection, @NotNull final ServerLinks links) {
+        this.links = null;
+        this.connection = null;
+        super.floriumInit();
+        this.connection = connection;
+        this.links = links;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerLinksSendEvent build(@NotNull final PlayerConfigurationConnection connection, @NotNull final ServerLinks links) {
+        PlayerLinksSendEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerLinksSendEvent(connection, links);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerLinksSendEvent(connection, links);
+        }
+        return floriumEvent;
     }
 }

@@ -93,4 +93,33 @@ public class NotePlayEvent extends BlockEvent implements Cancellable {
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<NotePlayEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_NotePlayEvent(@NotNull Block block, @NotNull Instrument instrument, @NotNull Note note) {
+        this.instrument = null;
+        this.note = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(block);
+        this.instrument = instrument;
+        this.note = note;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static NotePlayEvent build(@NotNull Block block, @NotNull Instrument instrument, @NotNull Note note) {
+        NotePlayEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new NotePlayEvent(block, instrument, note);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_NotePlayEvent(block, instrument, note);
+        }
+        return floriumEvent;
+    }
 }

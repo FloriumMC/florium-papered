@@ -5,7 +5,7 @@
      @Override
      public boolean add(final UserWhiteListEntry infos) {
 +        // Paper start - Add whitelist events
-+        if (!new io.papermc.paper.event.server.WhitelistStateUpdateEvent(com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitCopy(infos.getUser().toUncompletedGameProfile()), io.papermc.paper.event.server.WhitelistStateUpdateEvent.WhitelistStatus.ADDED).callEvent()) {
++        if (!io.papermc.paper.event.server.WhitelistStateUpdateEvent.build(com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitCopy(infos.getUser().toUncompletedGameProfile()), io.papermc.paper.event.server.WhitelistStateUpdateEvent.WhitelistStatus.ADDED).callEvent()) { // Florium - reuse event instances
 +            return false;
 +        }
 +        // Paper end - Add whitelist events
@@ -17,7 +17,7 @@
      @Override
      public boolean remove(final NameAndId user) {
 +        // Paper start - Add whitelist events
-+        if (!new io.papermc.paper.event.server.WhitelistStateUpdateEvent(com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitCopy(user.toUncompletedGameProfile()), io.papermc.paper.event.server.WhitelistStateUpdateEvent.WhitelistStatus.REMOVED).callEvent()) {
++        if (!io.papermc.paper.event.server.WhitelistStateUpdateEvent.build(com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitCopy(user.toUncompletedGameProfile()), io.papermc.paper.event.server.WhitelistStateUpdateEvent.WhitelistStatus.REMOVED).callEvent()) { // Florium - reuse event instances
 +            return false;
 +        }
 +        // Paper end - Add whitelist events

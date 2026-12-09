@@ -40,15 +40,15 @@ public class AsyncStructureGenerateEvent extends WorldEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Cause cause;
+    private Cause cause;
 
-    private final Structure structure;
-    private final BoundingBox boundingBox;
+    private Structure structure;
+    private BoundingBox boundingBox;
 
-    private final int chunkX, chunkZ;
+    private int chunkX, chunkZ;
 
-    private final Map<NamespacedKey, BlockTransformer> blockTransformers = new LinkedHashMap<>();
-    private final Map<NamespacedKey, EntityTransformer> entityTransformers = new LinkedHashMap<>();
+    private Map<NamespacedKey, BlockTransformer> blockTransformers = new LinkedHashMap<>();
+    private Map<NamespacedKey, EntityTransformer> entityTransformers = new LinkedHashMap<>();
 
     @ApiStatus.Internal
     public AsyncStructureGenerateEvent(@NotNull World world, boolean async, @NotNull Cause cause, @NotNull Structure structure, @NotNull BoundingBox boundingBox, int chunkX, int chunkZ) {
@@ -227,5 +227,41 @@ public class AsyncStructureGenerateEvent extends WorldEvent {
         COMMAND,
         WORLD_GENERATION,
         CUSTOM
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<AsyncStructureGenerateEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_world_AsyncStructureGenerateEvent(@NotNull World world, boolean async, @NotNull Cause cause, @NotNull Structure structure, @NotNull BoundingBox boundingBox, int chunkX, int chunkZ) {
+        this.cause = null;
+        this.structure = null;
+        this.boundingBox = null;
+        this.chunkX = 0;
+        this.chunkZ = 0;
+        this.blockTransformers.clear();
+        this.entityTransformers.clear();
+        super.floriumInit_org_bukkit_event_world_WorldEvent(world, async);
+        this.cause = cause;
+        this.structure = structure;
+        this.boundingBox = boundingBox;
+        this.chunkX = chunkX;
+        this.chunkZ = chunkZ;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AsyncStructureGenerateEvent build(@NotNull World world, boolean async, @NotNull Cause cause, @NotNull Structure structure, @NotNull BoundingBox boundingBox, int chunkX, int chunkZ) {
+        AsyncStructureGenerateEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AsyncStructureGenerateEvent(world, async, cause, structure, boundingBox, chunkX, chunkZ);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_world_AsyncStructureGenerateEvent(world, async, cause, structure, boundingBox, chunkX, chunkZ);
+        }
+        return floriumEvent;
     }
 }

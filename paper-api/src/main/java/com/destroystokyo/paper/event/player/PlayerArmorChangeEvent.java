@@ -25,9 +25,9 @@ public class PlayerArmorChangeEvent extends PlayerEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final SlotType slotType;
-    private final ItemStack oldItem;
-    private final ItemStack newItem;
+    private SlotType slotType;
+    private ItemStack oldItem;
+    private ItemStack newItem;
 
     @ApiStatus.Internal
     public PlayerArmorChangeEvent(final Player player, final SlotType slotType, final ItemStack oldItem, final ItemStack newItem) {
@@ -41,9 +41,8 @@ public class PlayerArmorChangeEvent extends PlayerEvent {
      * Gets the type of slot being altered.
      *
      * @return type of slot being altered
-     * @deprecated {@link SlotType} does not accurately represent what item types are valid in each slot. Use {@link #getSlot()} instead.
+     * @apiNote {@link SlotType} does not accurately represent what item types are valid in each slot. Use {@link #getSlot()} instead.
      */
-    @Deprecated(since = "1.21.4")
     public SlotType getSlotType() {
         return this.slotType;
     }
@@ -90,9 +89,8 @@ public class PlayerArmorChangeEvent extends PlayerEvent {
     }
 
     /**
-     * @deprecated {@link SlotType} does not accurately represent what item types are valid in each slot.
+     * @apiNote {@link SlotType} does not accurately represent what item types are valid in each slot.
      */
-    @Deprecated(since = "1.21.4")
     public enum SlotType {
         HEAD(COPPER_HELMET, NETHERITE_HELMET, DIAMOND_HELMET, GOLDEN_HELMET, IRON_HELMET, CHAINMAIL_HELMET, LEATHER_HELMET, CARVED_PUMPKIN, PLAYER_HEAD, SKELETON_SKULL, ZOMBIE_HEAD, CREEPER_HEAD, WITHER_SKELETON_SKULL, TURTLE_HELMET, DRAGON_HEAD, PIGLIN_HEAD),
         CHEST(COPPER_CHESTPLATE, NETHERITE_CHESTPLATE, DIAMOND_CHESTPLATE, GOLDEN_CHESTPLATE, IRON_CHESTPLATE, CHAINMAIL_CHESTPLATE, LEATHER_CHESTPLATE, ELYTRA),
@@ -139,5 +137,35 @@ public class PlayerArmorChangeEvent extends PlayerEvent {
         public static boolean isEquipable(final Material material) {
             return getByMaterial(material) != null;
         }
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerArmorChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_player_PlayerArmorChangeEvent(final Player player, final SlotType slotType, final ItemStack oldItem, final ItemStack newItem) {
+        this.slotType = null;
+        this.oldItem = null;
+        this.newItem = null;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.slotType = slotType;
+        this.oldItem = oldItem;
+        this.newItem = newItem;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerArmorChangeEvent build(final Player player, final SlotType slotType, final ItemStack oldItem, final ItemStack newItem) {
+        PlayerArmorChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerArmorChangeEvent(player, slotType, oldItem, newItem);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_player_PlayerArmorChangeEvent(player, slotType, oldItem, newItem);
+        }
+        return floriumEvent;
     }
 }

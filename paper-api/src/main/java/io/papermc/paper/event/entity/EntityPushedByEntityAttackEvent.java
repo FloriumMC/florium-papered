@@ -16,7 +16,7 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public class EntityPushedByEntityAttackEvent extends EntityKnockbackEvent {
 
-    private final Entity pushedBy;
+    private Entity pushedBy;
 
     @ApiStatus.Internal
     public EntityPushedByEntityAttackEvent(final Entity entity, final EntityKnockbackEvent.Cause cause, final Entity pushedBy, final Vector knockback) {
@@ -37,9 +37,8 @@ public class EntityPushedByEntityAttackEvent extends EntityKnockbackEvent {
      * Gets the acceleration that will be applied to the affected entity.
      *
      * @return the acceleration vector
-     * @deprecated use {@link #getKnockback()}
+     * @apiNote use {@link #getKnockback()}
      */
-    @Deprecated(since = "1.20.6", forRemoval = true)
     public Vector getAcceleration() {
         return this.knockback; // TODO Clone in 1.21 to not instantly break what was technically already modifiable (call super.getKnockback())
     }
@@ -48,10 +47,35 @@ public class EntityPushedByEntityAttackEvent extends EntityKnockbackEvent {
      * Sets the relative acceleration that will be applied to the affected entity.
      *
      * @param acceleration the new acceleration vector
-     * @deprecated use {@link #setKnockback(Vector)}
+     * @apiNote use {@link #setKnockback(Vector)}
      */
-    @Deprecated(since = "1.20.6", forRemoval = true)
     public void setAcceleration(final Vector acceleration) {
         super.setKnockback(acceleration);
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityPushedByEntityAttackEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_entity_EntityPushedByEntityAttackEvent(final Entity entity, final EntityKnockbackEvent.Cause cause, final Entity pushedBy, final Vector knockback) {
+        this.pushedBy = null;
+        super.floriumInit_io_papermc_paper_event_entity_EntityKnockbackEvent(entity, cause, knockback);
+        this.pushedBy = pushedBy;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityPushedByEntityAttackEvent build(final Entity entity, final EntityKnockbackEvent.Cause cause, final Entity pushedBy, final Vector knockback) {
+        EntityPushedByEntityAttackEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityPushedByEntityAttackEvent(entity, cause, pushedBy, knockback);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_entity_EntityPushedByEntityAttackEvent(entity, cause, pushedBy, knockback);
+        }
+        return floriumEvent;
     }
 }

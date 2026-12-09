@@ -14,13 +14,12 @@ public class LightningStrikeEvent extends WeatherEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final LightningStrike bolt;
-    private final Cause cause;
+    private LightningStrike bolt;
+    private Cause cause;
 
     private boolean cancelled;
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.13.1", forRemoval = true)
     public LightningStrikeEvent(@NotNull final World world, @NotNull final LightningStrike bolt) {
         this(world, bolt, Cause.UNKNOWN);
     }
@@ -106,5 +105,58 @@ public class LightningStrikeEvent extends WeatherEvent implements Cancellable {
          * Unknown trigger.
          */
         UNKNOWN
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<LightningStrikeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_weather_LightningStrikeEvent(@NotNull final World world, @NotNull final LightningStrike bolt) {
+        this.bolt = null;
+        this.cause = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_weather_LightningStrikeEvent(world, bolt, Cause.UNKNOWN);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static LightningStrikeEvent build(@NotNull final World world, @NotNull final LightningStrike bolt) {
+        LightningStrikeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new LightningStrikeEvent(world, bolt);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_weather_LightningStrikeEvent(world, bolt);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_weather_LightningStrikeEvent(@NotNull final World world, @NotNull final LightningStrike bolt, @NotNull final Cause cause) {
+        this.bolt = null;
+        this.cause = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_weather_WeatherEvent(world);
+        this.bolt = bolt;
+        this.cause = cause;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static LightningStrikeEvent build(@NotNull final World world, @NotNull final LightningStrike bolt, @NotNull final Cause cause) {
+        LightningStrikeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new LightningStrikeEvent(world, bolt, cause);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_weather_LightningStrikeEvent(world, bolt, cause);
+        }
+        return floriumEvent;
     }
 }

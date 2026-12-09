@@ -1,0 +1,594 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Fri, 13 Nov 2026 12:00:00 +0000
+Subject: [PATCH] Plan explosion blocks asynchronously
+
+
+diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
+--- a/net/minecraft/server/level/ServerLevel.java
++++ b/net/minecraft/server/level/ServerLevel.java
+@@ -901,13 +901,25 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+                                     }
+ 
+                                     profiler.push("tick");
+-                                    this.guardEntityTick(this::tickNonPassenger, entity);
++                                    // Florium start - async explosion planning
++                                    if (entity instanceof net.minecraft.world.entity.item.PrimedTnt) {
++                                        this.florium$tickingTnt = entity;
++                                        try {
++                                            this.guardEntityTick(this::tickNonPassenger, entity);
++                                        } finally {
++                                            this.florium$tickingTnt = null;
++                                        }
++                                    } else {
++                                        this.guardEntityTick(this::tickNonPassenger, entity);
++                                    }
++                                    // Florium end - async explosion planning
+                                     profiler.pop();
+                                 }
+                             }
+                         }
+                     }
+                 );
++            this.florium$finishTntExplosions(); // Florium - apply prepared TNT explosions before ticking block entities
+             if (this.paperConfig().unsupportedSettings.ticking.blockEntities) { // Paper - option to disable ticking
+             profiler.popPush("blockEntities");
+             this.tickBlockEntities();
+@@ -1963,6 +1975,64 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+         return this.chunkSource;
+     }
+ 
++    // Florium start - async explosion planning
++    private static final int MAX_PENDING_TNT_EXPLOSIONS = 32;
++    private final java.util.ArrayDeque<PendingTntExplosion> florium$tntExplosions = new java.util.ArrayDeque<>();
++    private @Nullable Entity florium$tickingTnt;
++    private boolean florium$finishingTntExplosions;
++
++    public boolean florium$queueTntExplosion(
++        final net.minecraft.world.entity.item.PrimedTnt source, final DamageSource damageSource,
++        final @Nullable ExplosionDamageCalculator damageCalculator, final double x, final double y, final double z,
++        final float radius, final boolean fire
++    ) {
++        if (Thread.currentThread() != this.server.getRunningThread() || this.florium$tickingTnt != source || this.florium$finishingTntExplosions) {
++            return false;
++        }
++        if (this.florium$tntExplosions.size() >= MAX_PENDING_TNT_EXPLOSIONS) {
++            this.florium$finishTntExplosions();
++        }
++        if (source.isRemoved() || source.level() != this) {
++            return false;
++        }
++        ServerExplosion explosion = this.florium$createExplosion(source, damageSource, damageCalculator, x, y, z, radius, fire, Level.ExplosionInteraction.TNT);
++        ServerExplosion.BlockPlan plan = explosion.planBlocks();
++        if (plan == null) {
++            return false;
++        }
++        this.florium$tntExplosions.addLast(new PendingTntExplosion(source, explosion, plan));
++        return true;
++    }
++
++    private void florium$finishTntExplosions() {
++        if (this.florium$finishingTntExplosions || this.florium$tntExplosions.isEmpty()) {
++            return;
++        }
++        this.florium$finishingTntExplosions = true;
++        try {
++            PendingTntExplosion pending;
++            while ((pending = this.florium$tntExplosions.pollFirst()) != null) {
++                PendingTntExplosion queued = pending;
++                if (queued.source.isRemoved() || queued.source.level() != this) {
++                    queued.plan.cancel();
++                    continue;
++                }
++                this.guardEntityTick(source -> {
++                    this.florium$finishExplosion(queued.explosion, queued.plan, source,
++                        net.minecraft.core.particles.ParticleTypes.EXPLOSION, net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER,
++                        Level.DEFAULT_EXPLOSION_BLOCK_PARTICLES, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE);
++                    source.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.EXPLODE);
++                }, queued.source);
++            }
++        } finally {
++            this.florium$finishingTntExplosions = false;
++        }
++    }
++
++    private record PendingTntExplosion(net.minecraft.world.entity.item.PrimedTnt source, ServerExplosion explosion, ServerExplosion.BlockPlan plan) {
++    }
++    // Florium end - async explosion planning
++
+     @Override
+     public void explode(
+         final @Nullable Entity source,
+@@ -2017,6 +2087,21 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+         java.util.function.@Nullable Consumer<ServerExplosion> configurator
+     ) {
+         // CraftBukkit end
++        // Florium start - async explosion planning
++        if (Thread.currentThread() == this.server.getRunningThread()) {
++            this.florium$finishTntExplosions();
++        }
++        ServerExplosion explosion = this.florium$createExplosion(source, damageSource, damageCalculator, x, y, z, r, fire, interactionType);
++        if (configurator != null) configurator.accept(explosion); // Paper - Allow explosions to damage source
++        this.florium$finishExplosion(explosion, null, source, smallExplosionParticles, largeExplosionParticles, blockParticles, explosionSound);
++        return explosion;
++    }
++
++    private ServerExplosion florium$createExplosion(
++        final @Nullable Entity source, final @Nullable DamageSource damageSource, final @Nullable ExplosionDamageCalculator damageCalculator,
++        final double x, final double y, final double z, final float r, final boolean fire, final Level.ExplosionInteraction interactionType
++    ) {
++        // Florium end - async explosion planning
+         Explosion.BlockInteraction blockInteraction = switch (interactionType) {
+             case NONE -> Explosion.BlockInteraction.KEEP;
+             case BLOCK -> this.getDestroyType(GameRules.BLOCK_EXPLOSION_DROP_DECAY);
+@@ -2027,13 +2112,21 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+             case TRIGGER -> Explosion.BlockInteraction.TRIGGER_BLOCK;
+             case STANDARD -> Explosion.BlockInteraction.DESTROY; // CraftBukkit - handle custom explosion type
+         };
+-        Vec3 center = new Vec3(x, y, z);
+-        ServerExplosion explosion = new ServerExplosion(this, source, damageSource, damageCalculator, center, r, fire, blockInteraction);
+-        if (configurator != null) configurator.accept(explosion); // Paper - Allow explosions to damage source
+-        int blockCount = explosion.explode();
++        // Florium start - async explosion planning
++        return new ServerExplosion(this, source, damageSource, damageCalculator, new Vec3(x, y, z), r, fire, blockInteraction);
++    }
++
++    private void florium$finishExplosion(
++        final ServerExplosion explosion, final ServerExplosion.@Nullable BlockPlan plan, final @Nullable Entity source,
++        final ParticleOptions smallExplosionParticles, final ParticleOptions largeExplosionParticles,
++        final WeightedList<ExplosionParticleInfo> blockParticles, final Holder<SoundEvent> explosionSound
++    ) {
++        int blockCount = explosion.explode(plan);
++        Vec3 center = explosion.center();
++        // Florium end - async explosion planning
+         // CraftBukkit start
+         if (explosion.wasCanceled) {
+-            return explosion;
++            return; // Florium - async explosion planning
+         }
+         // CraftBukkit end
+         ParticleOptions explosionParticle = explosion.isSmall() ? smallExplosionParticles : largeExplosionParticles;
+@@ -2044,13 +2137,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+                 player.connection
+                     .send(
+                         new ClientboundExplodePacket(
+-                            center, r, blockCount, playerKnockback, explosionParticle, explosionSound, blockParticles, source == null || !source.isSilent()
++                            center, explosion.radius(), blockCount, playerKnockback, explosionParticle, explosionSound, blockParticles, source == null || !source.isSilent() // Florium - async explosion planning
+                         )
+                     );
+             }
+         }
+-
+-        return explosion; // CraftBukkit
+     }
+ 
+     private Explosion.BlockInteraction getDestroyType(final GameRule<Boolean> gameRule) {
+diff --git a/net/minecraft/world/entity/item/PrimedTnt.java b/net/minecraft/world/entity/item/PrimedTnt.java
+--- a/net/minecraft/world/entity/item/PrimedTnt.java
++++ b/net/minecraft/world/entity/item/PrimedTnt.java
+@@ -127,7 +127,9 @@ public class PrimedTnt extends Entity implements TraceableEntity {
+             // CraftBukkit start - Need to reverse the order of the explosion and the entity death so we have a location for the event
+             //this.discard();
+             if (!this.level().isClientSide()) {
+-                this.explode();
++                if (this.explode()) { // Florium - deferred TNT is discarded after its explosion
++                    return;
++                }
+             }
+             this.discard(EntityRemoveEvent.Cause.EXPLODE); // CraftBukkit - add Bukkit remove cause
+             // CraftBukkit end
+@@ -147,27 +149,30 @@ public class PrimedTnt extends Entity implements TraceableEntity {
+         // Paper end - Option to prevent TNT from moving in water
+     }
+ 
+-    private void explode() {
++    private boolean explode() { // Florium - async explosion planning
+         if (this.level() instanceof ServerLevel level && level.getGameRules().get(GameRules.TNT_EXPLODES)) {
+             // CraftBukkit start
+             ExplosionPrimeEvent event = CraftEventFactory.callExplosionPrimeEvent((org.bukkit.entity.Explosive) this.getBukkitEntity());
+             if (event.isCancelled()) {
+-                return;
++                return false; // Florium - async explosion planning
+             }
+             // CraftBukkit end
+-            this.level()
+-                .explode(
+-                    this,
+-                    Explosion.getDefaultDamageSource(this.level(), this),
+-                    this.usedPortal ? USED_PORTAL_DAMAGE_CALCULATOR : null,
+-                    this.getX(),
+-                    this.getY(0.0625),
+-                    this.getZ(),
+-                    event.getRadius(), // CraftBukkit
+-                    event.getFire(), // CraftBukkit
+-                    Level.ExplosionInteraction.TNT
+-                );
++            // Florium start - async explosion planning
++            if (!(this.level() instanceof ServerLevel explosionLevel)) {
++                return false;
++            }
++            DamageSource damageSource = Explosion.getDefaultDamageSource(explosionLevel, this);
++            ExplosionDamageCalculator calculator = this.usedPortal ? USED_PORTAL_DAMAGE_CALCULATOR : null;
++            double x = this.getX();
++            double y = this.getY(0.0625);
++            double z = this.getZ();
++            if (explosionLevel.florium$queueTntExplosion(this, damageSource, calculator, x, y, z, event.getRadius(), event.getFire())) {
++                return true;
++            }
++            explosionLevel.explode(this, damageSource, calculator, x, y, z, event.getRadius(), event.getFire(), Level.ExplosionInteraction.TNT);
++            // Florium end - async explosion planning
+         }
++        return false; // Florium - async explosion planning
+     }
+ 
+     @Override
+diff --git a/net/minecraft/world/level/ExplosionDamageCalculator.java b/net/minecraft/world/level/ExplosionDamageCalculator.java
+--- a/net/minecraft/world/level/ExplosionDamageCalculator.java
++++ b/net/minecraft/world/level/ExplosionDamageCalculator.java
+@@ -11,6 +11,12 @@ public class ExplosionDamageCalculator {
+     public Optional<Float> getBlockExplosionResistance(
+         final Explosion explosion, final BlockGetter level, final BlockPos pos, final BlockState block, final FluidState fluid
+     ) {
++        // Florium start - async explosion planning
++        return getDefaultBlockExplosionResistance(block, fluid);
++    }
++
++    static Optional<Float> getDefaultBlockExplosionResistance(final BlockState block, final FluidState fluid) {
++        // Florium end - async explosion planning
+         return block.isAir() && fluid.isEmpty()
+             ? Optional.empty()
+             : Optional.of(Math.max(block.getBlock().getExplosionResistance(), fluid.getExplosionResistance()));
+diff --git a/net/minecraft/world/level/ServerExplosion.java b/net/minecraft/world/level/ServerExplosion.java
+--- a/net/minecraft/world/level/ServerExplosion.java
++++ b/net/minecraft/world/level/ServerExplosion.java
+@@ -1,5 +1,18 @@
+ package net.minecraft.world.level;
+ 
++// Florium start - async explosion planning
++import ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache;
++import dev.florium.tick.ExplosionSnapshot;
++import dev.florium.tick.VerticalTickCoordinator;
++import dev.florium.tick.VerticalTicks;
++import io.papermc.paper.configuration.GlobalConfiguration;
++import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
++import java.util.concurrent.CompletableFuture;
++import java.util.concurrent.CompletionException;
++import java.util.concurrent.RejectedExecutionException;
++import net.minecraft.server.MinecraftServer;
++import net.minecraft.world.level.block.Blocks;
++// Florium end - async explosion planning
+ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+ import java.util.ArrayList;
+ import java.util.HashMap;
+@@ -370,13 +383,201 @@ public class ServerExplosion implements Explosion {
+         return this.center;
+     }
+ 
+-    private List<BlockPos> calculateExplodedPositions() {
+-        // Paper start - collision optimisations
+-        final ObjectArrayList<BlockPos> ret = new ObjectArrayList<>();
++    // Florium start - async explosion planning
++    private List<BlockPos> calculateExplodedPositions(final @Nullable float[] powers) {
++        return traceBlocks(this.center, this.fire, this.directMappedBlockCache, new RayContext() {
++            @Override
++            public ExplosionBlockCache lookup(final int x, final int y, final int z, final long key) {
++                return ServerExplosion.this.getOrCacheExplosionBlock(x, y, z, key, true);
++            }
++
++            @Override
++            public float power(final int ray) {
++                return powers != null ? powers[ray] : ServerExplosion.this.nextRayPower();
++            }
++
++            @Override
++            public boolean canExplode(final ExplosionBlockCache block, final float power) {
++                return block.blockState.isDestroyable()
++                    && ServerExplosion.this.damageCalculator.shouldBlockExplode(ServerExplosion.this, ServerExplosion.this.level, block.immutablePos, block.blockState, power);
++            }
++
++            @Override
++            public void addTarget(final List<BlockPos> targets, final ExplosionBlockCache block) {
++                RayContext.super.addTarget(targets, block);
++                // Paper start - prevent headless pistons from forming
++                if (!GlobalConfiguration.get().unsupportedSettings.allowHeadlessPistons && block.blockState.is(Blocks.MOVING_PISTON)) {
++                    var extension = ServerExplosion.this.level.getBlockEntity(block.immutablePos);
++                    if (extension instanceof net.minecraft.world.level.block.piston.PistonMovingBlockEntity moving && moving.isSourcePiston()) {
++                        var direction = block.blockState.getValue(net.minecraft.world.level.block.piston.PistonHeadBlock.FACING);
++                        targets.add(block.immutablePos.relative(direction.getOpposite()));
++                    }
++                }
++                // Paper end - prevent headless pistons from forming
++            }
++        });
++    }
++
++    private float nextRayPower() {
++        return this.radius * (0.7F + this.level.getRandom().nextFloat() * 0.6F);
++    }
++
++    private interface RayContext {
++        ExplosionBlockCache lookup(int x, int y, int z, long key);
++
++        float power(int ray);
++
++        boolean canExplode(ExplosionBlockCache block, float power);
++
++        default void addTarget(final List<BlockPos> targets, final ExplosionBlockCache block) {
++            targets.add(block.immutablePos);
++        }
++    }
++
++    private static final ClassValue<Boolean> DEFAULT_ENTITY_BLOCK_RULES = new ClassValue<>() {
++        @Override
++        protected Boolean computeValue(final Class<?> type) {
++            try {
++                return type.getMethod("getBlockExplosionResistance", Explosion.class, BlockGetter.class, BlockPos.class, BlockState.class, FluidState.class, float.class)
++                    .getDeclaringClass() == Entity.class
++                    && type.getMethod("shouldBlockExplode", Explosion.class, BlockGetter.class, BlockPos.class, BlockState.class, float.class)
++                    .getDeclaringClass() == Entity.class;
++            } catch (final NoSuchMethodException ex) {
++                throw new IllegalStateException(ex);
++            }
++        }
++    };
++
++    public @Nullable BlockPlan planBlocks() {
++        boolean portalTnt = this.damageCalculator == PrimedTnt.USED_PORTAL_DAMAGE_CALCULATOR;
++        if (!portalTnt && this.damageCalculator.getClass() != ExplosionDamageCalculator.class
++            && !(this.damageCalculator.getClass() == EntityBasedExplosionDamageCalculator.class && this.source != null
++                && DEFAULT_ENTITY_BLOCK_RULES.get(this.source.getClass()))) {
++            return null;
++        }
++
++        ExplosionSnapshot snapshot = ExplosionSnapshot.capture(this.level, this.center, this.radius);
++        if (snapshot == null) {
++            return null;
++        }
++        var settings = GlobalConfiguration.get().unsupportedSettings;
++        boolean allowPermanentBreaks = settings.allowPermanentBlockBreakExploits;
++        boolean allowHeadlessPistons = settings.allowHeadlessPistons;
++        float[] powers = new float[CACHED_RAYS.length / 3];
++        for (int ray = 0; ray < powers.length; ++ray) {
++            powers[ray] = this.nextRayPower();
++        }
++
++        Vec3 center = this.center;
++        boolean fire = this.fire;
++        VerticalTickCoordinator coordinator = VerticalTicks.get(this.level.getServer().getRunningThread());
++        CompletableFuture<@Nullable RayResult> result;
++        try {
++            result = coordinator.submit(VerticalTickCoordinator.Lane.EXPLOSIONS,
++                () -> traceSnapshot(snapshot, center, fire, powers, portalTnt, allowPermanentBreaks, allowHeadlessPistons));
++        } catch (final RejectedExecutionException ignored) {
++            // Retain the already drawn ray powers for the synchronous fallback.
++            result = CompletableFuture.completedFuture(null);
++        }
++        return new BlockPlan(snapshot, powers, allowPermanentBreaks, allowHeadlessPistons, result);
++    }
++
++    public static final class BlockPlan {
++        private final ExplosionSnapshot snapshot;
++        private final float[] powers;
++        private final boolean allowPermanentBreaks;
++        private final boolean allowHeadlessPistons;
++        private final CompletableFuture<@Nullable RayResult> result;
++
++        private BlockPlan(
++            final ExplosionSnapshot snapshot, final float[] powers, final boolean allowPermanentBreaks, final boolean allowHeadlessPistons,
++            final CompletableFuture<@Nullable RayResult> result
++        ) {
++            this.snapshot = snapshot;
++            this.powers = powers;
++            this.allowPermanentBreaks = allowPermanentBreaks;
++            this.allowHeadlessPistons = allowHeadlessPistons;
++            this.result = result;
++        }
+ 
+-        final Vec3 center = this.center;
++        public void cancel() {
++            this.result.cancel(false);
++        }
+ 
+-        final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] blockCache = this.directMappedBlockCache;
++        private @Nullable RayResult resolve(final ServerLevel level) {
++            var settings = GlobalConfiguration.get().unsupportedSettings;
++            if (settings.allowPermanentBlockBreakExploits != this.allowPermanentBreaks || settings.allowHeadlessPistons != this.allowHeadlessPistons
++                || !this.snapshot.isCurrent(level)) {
++                this.cancel();
++                return null;
++            }
++            try {
++                // The explosion worker has no synchronous callbacks and only reads the snapshot.
++                return this.result.join();
++            } catch (final java.util.concurrent.CancellationException ignored) {
++                return null;
++            } catch (final CompletionException ex) {
++                MinecraftServer.LOGGER.warn("Failed to plan explosion asynchronously, retrying on the tick thread", ex.getCause());
++                return null;
++            }
++        }
++    }
++
++    private record RayResult(List<BlockPos> targets, Long2ObjectOpenHashMap<ExplosionBlockCache> blocks, ExplosionBlockCache[] directMap) {
++    }
++
++    private static @Nullable RayResult traceSnapshot(
++        final ExplosionSnapshot snapshot, final Vec3 center, final boolean fire, final float[] powers,
++        final boolean portalTnt, final boolean allowPermanentBreaks, final boolean allowHeadlessPistons
++    ) {
++        Long2ObjectOpenHashMap<ExplosionBlockCache> blocks = new Long2ObjectOpenHashMap<>();
++        ExplosionBlockCache[] directMap = new ExplosionBlockCache[BLOCK_EXPLOSION_CACHE_WIDTH * BLOCK_EXPLOSION_CACHE_WIDTH * BLOCK_EXPLOSION_CACHE_WIDTH];
++        List<BlockPos> positions = traceBlocks(center, fire, directMap, new RayContext() {
++            @Override
++            public ExplosionBlockCache lookup(final int x, final int y, final int z, final long key) {
++                ExplosionBlockCache cached = blocks.get(key);
++                if (cached != null) {
++                    return cached;
++                }
++                BlockPos pos = new BlockPos(x, y, z);
++                if (!snapshot.isInWorldBounds(pos)) {
++                    cached = new ExplosionBlockCache(key, pos, null, null, 0.0F, true);
++                } else {
++                    BlockState state = snapshot.getBlockState(pos);
++                    FluidState fluid = state.getFluidState();
++                    float resistance = portalTnt && state.is(Blocks.NETHER_PORTAL) ? ZERO_RESISTANCE
++                        : ExplosionDamageCalculator.getDefaultBlockExplosionResistance(state, fluid).orElse(ZERO_RESISTANCE);
++                    cached = new ExplosionBlockCache(key, pos, state, fluid, (resistance + 0.3F) * 0.3F, false);
++                }
++                blocks.put(key, cached);
++                return cached;
++            }
++
++            @Override
++            public float power(final int ray) {
++                return powers[ray];
++            }
++
++            @Override
++            public boolean canExplode(final ExplosionBlockCache block, final float power) {
++                return block.blockState.getBlock().isDestroyable(allowPermanentBreaks) && !(portalTnt && block.blockState.is(Blocks.NETHER_PORTAL));
++            }
++        });
++        if (!allowHeadlessPistons) {
++            for (BlockPos pos : positions) {
++                if (snapshot.getBlockState(pos).is(Blocks.MOVING_PISTON)) {
++                    // The piston base depends on a live block entity.
++                    return null;
++                }
++            }
++        }
++        return new RayResult(positions, blocks, directMap);
++    }
++
++    private static List<BlockPos> traceBlocks(final Vec3 center, final boolean fire, final ExplosionBlockCache[] blockCache, final RayContext context) {
++        // Florium end - async explosion planning
++        // Paper start - collision optimisations
++        final ObjectArrayList<BlockPos> ret = new ObjectArrayList<>();
+ 
+         // use initial cache value that is most likely to be used: the source position
+         final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache initialCache;
+@@ -387,7 +588,7 @@ public class ServerExplosion implements Explosion {
+ 
+             final long key = BlockPos.asLong(blockX, blockY, blockZ);
+ 
+-            initialCache = this.getOrCacheExplosionBlock(blockX, blockY, blockZ, key, true);
++            initialCache = context.lookup(blockX, blockY, blockZ, key); // Florium - async explosion planning
+         }
+ 
+         // only ~1/3rd of the loop iterations in vanilla will result in a ray, as it is iterating the perimeter of
+@@ -407,10 +608,9 @@ public class ServerExplosion implements Explosion {
+             final double incY = CACHED_RAYS[ray + 1];
+             final double incZ = CACHED_RAYS[ray + 2];
+ 
++            float power = context.power(ray / 3); // Florium - async explosion planning
+             ray += 3;
+ 
+-            float power = this.radius * (0.7F + this.level.getRandom().nextFloat() * 0.6F);
+-
+             do {
+                 final int blockX = Mth.floor(currX);
+                 final int blockY = Mth.floor(currY);
+@@ -425,35 +625,23 @@ public class ServerExplosion implements Explosion {
+                             (blockZ & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT + BLOCK_EXPLOSION_CACHE_SHIFT);
+                     cachedBlock = blockCache[cacheKey];
+                     if (cachedBlock == null || cachedBlock.key != key) {
+-                        blockCache[cacheKey] = cachedBlock = this.getOrCacheExplosionBlock(blockX, blockY, blockZ, key, true);
++                        blockCache[cacheKey] = cachedBlock = context.lookup(blockX, blockY, blockZ, key); // Florium - async explosion planning
+                     }
+                 }
+ 
+                 if (cachedBlock.outOfWorld) {
+                     break;
+                 }
+-                final BlockState iblockdata = cachedBlock.blockState;
+-
+                 power -= cachedBlock.resistance;
+ 
+                 if (power > 0.0f && cachedBlock.shouldExplode == null) {
+                     // note: we expect shouldBlockExplode to be pure with respect to power, as Vanilla currently is.
+                     // basically, it is unused, which allows us to cache the result
+-                    final boolean shouldExplode = iblockdata.isDestroyable() && this.damageCalculator.shouldBlockExplode((Explosion)(Object)this, this.level, cachedBlock.immutablePos, cachedBlock.blockState, power); // Paper - Protect Bedrock and End Portal/Frames from being destroyed
++                    final boolean shouldExplode = context.canExplode(cachedBlock, power); // Florium - async explosion planning
+                     cachedBlock.shouldExplode = shouldExplode ? Boolean.TRUE : Boolean.FALSE;
+                     if (shouldExplode) {
+-                        if (this.fire || !cachedBlock.blockState.isAir()) {
+-                            ret.add(cachedBlock.immutablePos);
+-                            // Paper start - prevent headless pistons from forming
+-                            if (!io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.allowHeadlessPistons && iblockdata.getBlock() == net.minecraft.world.level.block.Blocks.MOVING_PISTON) {
+-                                net.minecraft.world.level.block.entity.BlockEntity extension = this.level.getBlockEntity(cachedBlock.immutablePos); // Paper - optimise collisions
+-                                if (extension instanceof net.minecraft.world.level.block.piston.PistonMovingBlockEntity blockEntity && blockEntity.isSourcePiston()) {
+-                                    net.minecraft.core.Direction direction = iblockdata.getValue(net.minecraft.world.level.block.piston.PistonHeadBlock.FACING);
+-                                    ret.add(cachedBlock.immutablePos.relative(direction.getOpposite())); // Paper - optimise collisions
+-                                }
+-                            }
+-
+-                            // Paper end - prevent headless pistons from forming
++                        if (fire || !cachedBlock.blockState.isAir()) {
++                            context.addTarget(ret, cachedBlock); // Florium - async explosion planning
+                         }
+                     }
+                 }
+@@ -623,6 +811,12 @@ public class ServerExplosion implements Explosion {
+     }
+ 
+     public int explode() {
++        // Florium start - async explosion planning
++        return this.explode(null);
++    }
++
++    public int explode(final @Nullable BlockPlan prepared) {
++        // Florium end - async explosion planning
+         // Paper start - collision optimisations
+         this.blockCache = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+         this.chunkPosCache = new long[CHUNK_CACHE_WIDTH * CHUNK_CACHE_WIDTH];
+@@ -632,7 +826,18 @@ public class ServerExplosion implements Explosion {
+         this.mutablePos = new BlockPos.MutableBlockPos();
+         // Paper end - collision optimisations
+         this.level.gameEvent(this.source, GameEvent.EXPLODE, this.center);
+-        List<BlockPos> toBlow = this.calculateExplodedPositions();
++        // Florium start - async explosion planning
++        BlockPlan plan = prepared == null ? this.planBlocks() : prepared;
++        RayResult result = plan == null ? null : plan.resolve(this.level);
++        List<BlockPos> toBlow;
++        if (result == null) {
++            toBlow = this.calculateExplodedPositions(plan == null ? null : plan.powers);
++        } else {
++            this.blockCache = result.blocks;
++            this.directMappedBlockCache = result.directMap;
++            toBlow = result.targets;
++        }
++        // Florium end - async explosion planning
+         this.hurtEntities();
+         if (this.interactsWithBlocks()) {
+             ProfilerFiller profiler = Profiler.get();
+diff --git a/net/minecraft/world/level/block/Block.java b/net/minecraft/world/level/block/Block.java
+--- a/net/minecraft/world/level/block/Block.java
++++ b/net/minecraft/world/level/block/Block.java
+@@ -112,7 +112,13 @@ public class Block extends BlockBehaviour implements ItemLike {
+     private BlockState defaultBlockState;
+     // Paper start - Protect Bedrock and End Portal/Frames from being destroyed
+     public final boolean isDestroyable() {
+-        return io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.allowPermanentBlockBreakExploits ||
++        // Florium start - async explosion planning
++        return this.isDestroyable(io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.allowPermanentBlockBreakExploits);
++    }
++
++    public final boolean isDestroyable(final boolean allowPermanentBlockBreakExploits) {
++        return allowPermanentBlockBreakExploits ||
++            // Florium end - async explosion planning
+             this != Blocks.BARRIER &&
+             this != Blocks.BEDROCK &&
+             this != Blocks.END_PORTAL_FRAME &&
+diff --git a/net/minecraft/world/level/chunk/PalettedContainer.java b/net/minecraft/world/level/chunk/PalettedContainer.java
+--- a/net/minecraft/world/level/chunk/PalettedContainer.java
++++ b/net/minecraft/world/level/chunk/PalettedContainer.java
+@@ -42,6 +42,9 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
+         this.floriumSnapshot = new java.lang.ref.WeakReference<>(snapshot);
+         return snapshot;
+     }
++    public synchronized boolean florium$isSnapshotCurrent(final PalettedContainer<T> snapshot) {
++        return this.floriumSnapshot != null && this.floriumSnapshot.refersTo(snapshot);
++    }
+     // Florium end - share immutable pathfinding copies until the source is written
+ 
+     public void acquire() {

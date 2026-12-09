@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public abstract class BlockPistonEvent extends BlockEvent implements Cancellable {
 
-    private final BlockFace direction;
+    private BlockFace direction;
     private boolean cancelled;
 
     protected BlockPistonEvent(@NotNull final Block block, @NotNull final BlockFace direction) {
@@ -49,5 +49,15 @@ public abstract class BlockPistonEvent extends BlockEvent implements Cancellable
     @Override
     public void setCancelled(boolean cancel) {
         this.cancelled = cancel;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockPistonEvent(@NotNull final Block block, @NotNull final BlockFace direction) {
+        this.direction = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(block);
+        this.direction = direction;
     }
 }

@@ -16,7 +16,7 @@ public class AreaEffectCloudApplyEvent extends EntityEvent implements Cancellabl
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final List<LivingEntity> affectedEntities;
+    private List<LivingEntity> affectedEntities;
 
     private boolean cancelled;
 
@@ -66,5 +66,32 @@ public class AreaEffectCloudApplyEvent extends EntityEvent implements Cancellabl
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<AreaEffectCloudApplyEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_AreaEffectCloudApplyEvent(@NotNull final AreaEffectCloud entity, @NotNull final List<LivingEntity> affectedEntities) {
+        this.affectedEntities = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        this.affectedEntities = affectedEntities;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AreaEffectCloudApplyEvent build(@NotNull final AreaEffectCloud entity, @NotNull final List<LivingEntity> affectedEntities) {
+        AreaEffectCloudApplyEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AreaEffectCloudApplyEvent(entity, affectedEntities);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_AreaEffectCloudApplyEvent(entity, affectedEntities);
+        }
+        return floriumEvent;
     }
 }

@@ -47,7 +47,7 @@
          if (entity.fuel <= 0 && brewingFuel != null) {
 -            entity.fuel = entity.getUses(level, brewingFuel);
 +            // Paper start - call BrewingStandFuelEvent
-+            org.bukkit.event.inventory.BrewingStandFuelEvent event = new org.bukkit.event.inventory.BrewingStandFuelEvent(
++            org.bukkit.event.inventory.BrewingStandFuelEvent event = org.bukkit.event.inventory.BrewingStandFuelEvent.build( // Florium - reuse event instances
 +                org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
 +                org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(fuel),
 +                entity.getUses(level, brewingFuel)
@@ -80,7 +80,7 @@
 -            entity.brewTime = (int)Math.ceil(400.0F / speedMutliplier);
 -            entity.totalBrewTime = entity.brewTime;
 +            // Paper start - call BrewingStartEvent
-+            org.bukkit.event.block.BrewingStartEvent event = new org.bukkit.event.block.BrewingStartEvent(
++            org.bukkit.event.block.BrewingStartEvent event = org.bukkit.event.block.BrewingStartEvent.build( // Florium - reuse event instances
 +                org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
 +                org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(ingredient),
 +                (int)Math.ceil(400.0F / speedMutliplier)
@@ -111,7 +111,7 @@
 +
 +        // Paper start - call BrewEvent
 +        if (owner != null) {
-+            org.bukkit.event.inventory.BrewEvent event = new org.bukkit.event.inventory.BrewEvent(
++            org.bukkit.event.inventory.BrewEvent event = org.bukkit.event.inventory.BrewEvent.build( // Florium - reuse event instances
 +                org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
 +                (org.bukkit.inventory.BrewerInventory) owner.getInventory(),
 +                brewResults,

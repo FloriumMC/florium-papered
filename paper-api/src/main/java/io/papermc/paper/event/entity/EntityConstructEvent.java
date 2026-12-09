@@ -22,7 +22,7 @@ public class EntityConstructEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final List<Block> blocks;
+    private List<Block> blocks;
     private boolean cancelled;
 
     @ApiStatus.Internal
@@ -58,5 +58,39 @@ public class EntityConstructEvent extends EntityEvent implements Cancellable {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    private final java.util.ArrayList<Block> floriumBlocks = new java.util.ArrayList<>();
+    private final java.util.List<Block> floriumBlocksView = java.util.Collections.unmodifiableList(this.floriumBlocks);
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityConstructEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_entity_EntityConstructEvent(Entity entity, List<Block> blocks) {
+        this.blocks = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        if (blocks != this.floriumBlocksView) {
+            this.floriumBlocks.clear();
+            for (int i = 0; i < blocks.size(); i++) this.floriumBlocks.add(java.util.Objects.requireNonNull(blocks.get(i)));
+        }
+        this.blocks = this.floriumBlocksView;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityConstructEvent build(Entity entity, List<Block> blocks) {
+        EntityConstructEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityConstructEvent(entity, blocks);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_entity_EntityConstructEvent(entity, blocks);
+        }
+        return floriumEvent;
     }
 }

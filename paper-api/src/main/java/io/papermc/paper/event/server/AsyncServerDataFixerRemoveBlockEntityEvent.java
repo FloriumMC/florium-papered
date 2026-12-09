@@ -27,10 +27,10 @@ public class AsyncServerDataFixerRemoveBlockEntityEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Key worldKey;
-    private final Key blockEntityType;
-    private final BlockPosition blockPosition;
-    private final PersistentDataContainerView persistentDataContainerView;
+    private Key worldKey;
+    private Key blockEntityType;
+    private BlockPosition blockPosition;
+    private PersistentDataContainerView persistentDataContainerView;
 
     @ApiStatus.Internal
     public AsyncServerDataFixerRemoveBlockEntityEvent(
@@ -83,5 +83,37 @@ public class AsyncServerDataFixerRemoveBlockEntityEvent extends Event {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<AsyncServerDataFixerRemoveBlockEntityEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_server_AsyncServerDataFixerRemoveBlockEntityEvent(final Key worldKey, final Key blockEntityType, final BlockPosition blockPosition, final PersistentDataContainerView persistentDataContainerView) {
+        this.worldKey = null;
+        this.blockEntityType = null;
+        this.blockPosition = null;
+        this.persistentDataContainerView = null;
+        super.floriumInit(!Bukkit.isPrimaryThread());
+        this.worldKey = worldKey;
+        this.blockEntityType = blockEntityType;
+        this.blockPosition = blockPosition;
+        this.persistentDataContainerView = persistentDataContainerView;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AsyncServerDataFixerRemoveBlockEntityEvent build(final Key worldKey, final Key blockEntityType, final BlockPosition blockPosition, final PersistentDataContainerView persistentDataContainerView) {
+        AsyncServerDataFixerRemoveBlockEntityEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AsyncServerDataFixerRemoveBlockEntityEvent(worldKey, blockEntityType, blockPosition, persistentDataContainerView);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_server_AsyncServerDataFixerRemoveBlockEntityEvent(worldKey, blockEntityType, blockPosition, persistentDataContainerView);
+        }
+        return floriumEvent;
     }
 }

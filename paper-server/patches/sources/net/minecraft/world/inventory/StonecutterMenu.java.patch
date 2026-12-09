@@ -95,7 +95,7 @@
 +                final Optional<RecipeHolder<StonecutterRecipe>> recipe = this.recipesForInput.entries().get(buttonId).recipe().recipe();
 +                if (recipe.isEmpty()) break paperEventBlock; // The recipe selected does not have an actual server recipe (presumably its the empty one). Cannot call the event, just break.
 +
-+                io.papermc.paper.event.player.PlayerStonecutterRecipeSelectEvent event = new io.papermc.paper.event.player.PlayerStonecutterRecipeSelectEvent((org.bukkit.entity.Player) player.getBukkitEntity(), getBukkitView().getTopInventory(), (org.bukkit.inventory.StonecuttingRecipe) recipe.get().toBukkitRecipe());
++                io.papermc.paper.event.player.PlayerStonecutterRecipeSelectEvent event = io.papermc.paper.event.player.PlayerStonecutterRecipeSelectEvent.build((org.bukkit.entity.Player) player.getBukkitEntity(), getBukkitView().getTopInventory(), (org.bukkit.inventory.StonecuttingRecipe) recipe.get().toBukkitRecipe()); // Florium - reuse event instances
 +                if (!event.callEvent()) {
 +                    player.containerMenu.sendAllDataToRemote();
 +                    return false;

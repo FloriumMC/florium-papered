@@ -17,11 +17,10 @@ public class BlockPistonExtendEvent extends BlockPistonEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final int length;
+    private int length;
     private List<Block> blocks;
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.8", forRemoval = true)
     public BlockPistonExtendEvent(@NotNull final Block block, final int length, @NotNull final BlockFace direction) {
         super(block, direction);
 
@@ -40,10 +39,9 @@ public class BlockPistonExtendEvent extends BlockPistonEvent {
      * Get the amount of blocks which will be moved while extending.
      *
      * @return the amount of moving blocks
-     * @deprecated slime blocks make the value of this method
+     * @apiNote slime blocks make the value of this method
      *          inaccurate due to blocks being pushed at the side
      */
-    @Deprecated(since = "1.8")
     public int getLength() {
         return this.length;
     }
@@ -76,5 +74,59 @@ public class BlockPistonExtendEvent extends BlockPistonEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BlockPistonExtendEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockPistonExtendEvent(@NotNull final Block block, final int length, @NotNull final BlockFace direction) {
+        this.length = 0;
+        this.blocks = null;
+        super.floriumInit_org_bukkit_event_block_BlockPistonEvent(block, direction);
+
+        this.length = length;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockPistonExtendEvent build(@NotNull final Block block, final int length, @NotNull final BlockFace direction) {
+        BlockPistonExtendEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockPistonExtendEvent(block, length, direction);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockPistonExtendEvent(block, length, direction);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockPistonExtendEvent(@NotNull final Block block, @NotNull final List<Block> blocks, @NotNull final BlockFace direction) {
+        this.length = 0;
+        this.blocks = null;
+        super.floriumInit_org_bukkit_event_block_BlockPistonEvent(block, direction);
+
+        this.length = blocks.size();
+        this.blocks = blocks;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockPistonExtendEvent build(@NotNull final Block block, @NotNull final List<Block> blocks, @NotNull final BlockFace direction) {
+        BlockPistonExtendEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockPistonExtendEvent(block, blocks, direction);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockPistonExtendEvent(block, blocks, direction);
+        }
+        return floriumEvent;
     }
 }

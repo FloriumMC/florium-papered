@@ -20,9 +20,9 @@ public class SignChangeEvent extends BlockEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Player player;
-    private final List<Component> adventure$lines;
-    private final Side side;
+    private Player player;
+    private List<Component> adventure$lines;
+    private Side side;
 
     private boolean cancelled;
 
@@ -35,19 +35,16 @@ public class SignChangeEvent extends BlockEvent implements Cancellable {
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public SignChangeEvent(@NotNull final Block sign, @NotNull final Player player, @NotNull final java.util.List<net.kyori.adventure.text.Component> adventure$lines) {
         this(sign, player, adventure$lines, Side.FRONT);
     }
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.19.4", forRemoval = true)
     public SignChangeEvent(@NotNull final Block sign, @NotNull final Player thePlayer, @NotNull final String[] theLines) {
         this(sign, thePlayer, theLines, Side.FRONT);
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public SignChangeEvent(@NotNull final Block sign, @NotNull final Player thePlayer, @NotNull final String[] theLines, @NotNull Side side) {
         super(sign);
         this.player = thePlayer;
@@ -106,10 +103,9 @@ public class SignChangeEvent extends BlockEvent implements Cancellable {
      * Gets all of the lines of text from the sign involved in this event.
      *
      * @return the String array for the sign's lines new text
-     * @deprecated in favour of {@link #lines()}
+     * @apiNote in favour of {@link #lines()}
      */
     @NotNull
-    @Deprecated // Paper
     public String[] getLines() {
         return this.adventure$lines.stream().map(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection()::serialize).toArray(String[]::new); // Paper
     }
@@ -122,10 +118,9 @@ public class SignChangeEvent extends BlockEvent implements Cancellable {
      *     provided index
      * @throws IndexOutOfBoundsException thrown when the provided index is {@literal > 3
      *     or < 0}
-     * @deprecated in favour of {@link #line(int)}
+     * @apiNote in favour of {@link #line(int)}
      */
     @Nullable
-    @Deprecated // Paper
     public String getLine(int index) throws IndexOutOfBoundsException {
         return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(this.adventure$lines.get(index)); // Paper
     }
@@ -137,9 +132,8 @@ public class SignChangeEvent extends BlockEvent implements Cancellable {
      * @param line text to set
      * @throws IndexOutOfBoundsException thrown when the provided index is {@literal > 3
      *     or < 0}
-     * @deprecated in favour of {@link #line(int, net.kyori.adventure.text.Component)}
+     * @apiNote in favour of {@link #line(int, net.kyori.adventure.text.Component)}
      */
-    @Deprecated // Paper
     public void setLine(int index, @Nullable String line) throws IndexOutOfBoundsException {
         this.adventure$lines.set(index, line != null ? net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(line) : null); // Paper
     }
@@ -173,5 +167,120 @@ public class SignChangeEvent extends BlockEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    private final java.util.ArrayList<Component> floriumLegacyLines = new java.util.ArrayList<>(4);
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<SignChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_SignChangeEvent(@NotNull final Block sign, @NotNull final Player player, @NotNull final java.util.List<net.kyori.adventure.text.Component> adventure$lines, @NotNull Side side) {
+        this.player = null;
+        this.adventure$lines = null;
+        this.side = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(sign);
+        this.player = player;
+        this.adventure$lines = adventure$lines;
+        this.side = side;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static SignChangeEvent build(@NotNull final Block sign, @NotNull final Player player, @NotNull final java.util.List<net.kyori.adventure.text.Component> adventure$lines, @NotNull Side side) {
+        SignChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new SignChangeEvent(sign, player, adventure$lines, side);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_SignChangeEvent(sign, player, adventure$lines, side);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_SignChangeEvent(@NotNull final Block sign, @NotNull final Player player, @NotNull final java.util.List<net.kyori.adventure.text.Component> adventure$lines) {
+        this.player = null;
+        this.adventure$lines = null;
+        this.side = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_block_SignChangeEvent(sign, player, adventure$lines, Side.FRONT);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static SignChangeEvent build(@NotNull final Block sign, @NotNull final Player player, @NotNull final java.util.List<net.kyori.adventure.text.Component> adventure$lines) {
+        SignChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new SignChangeEvent(sign, player, adventure$lines);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_SignChangeEvent(sign, player, adventure$lines);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_SignChangeEvent(@NotNull final Block sign, @NotNull final Player thePlayer, @NotNull final String[] theLines) {
+        this.player = null;
+        this.adventure$lines = null;
+        this.side = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_block_SignChangeEvent(sign, thePlayer, theLines, Side.FRONT);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static SignChangeEvent build(@NotNull final Block sign, @NotNull final Player thePlayer, @NotNull final String[] theLines) {
+        SignChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new SignChangeEvent(sign, thePlayer, theLines);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_SignChangeEvent(sign, thePlayer, theLines);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_SignChangeEvent(@NotNull final Block sign, @NotNull final Player thePlayer, @NotNull final String[] theLines, @NotNull Side side) {
+        this.player = null;
+        this.adventure$lines = null;
+        this.side = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(sign);
+        this.player = thePlayer;
+        this.floriumLegacyLines.clear();
+        this.adventure$lines = this.floriumLegacyLines;
+        for (String theLine : theLines) {
+            this.adventure$lines.add(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(theLine));
+        }
+        this.side = side;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static SignChangeEvent build(@NotNull final Block sign, @NotNull final Player thePlayer, @NotNull final String[] theLines, @NotNull Side side) {
+        SignChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new SignChangeEvent(sign, thePlayer, theLines, side);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_SignChangeEvent(sign, thePlayer, theLines, side);
+        }
+        return floriumEvent;
     }
 }

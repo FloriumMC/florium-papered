@@ -1,0 +1,144 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Subject: [PATCH] Batch tracked player movement
+
+
+diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -214,6 +214,7 @@
+     protected final PlayerDataStorage playerDataStorage;
+     private final SavedDataStorage savedDataStorage;
+     private final List<Runnable> tickables = Lists.newArrayList();
++    private final java.util.Queue<Runnable> playerMovementQueue = new java.util.ArrayDeque<>(); // Paper - Batch tracked player movement
+     // Paper - per-level GameRules
+     private MetricsRecorder metricsRecorder = InactiveMetricsRecorder.INSTANCE;
+     private Consumer<ProfileResults> onMetricsRecordingStopped = results -> this.stopRecordingMetrics();
+@@ -1746,6 +1747,12 @@
+ 
+     public final io.papermc.paper.threadedregions.EntityScheduler.EntitySchedulerTickList entitySchedulerTickList = new io.papermc.paper.threadedregions.EntityScheduler.EntitySchedulerTickList(); // Paper - optimise Folia entity scheduler
+ 
++    // Paper start - Batch tracked player movement
++    public void queuePlayerMovement(final Runnable broadcast) {
++        this.playerMovementQueue.add(broadcast);
++    }
++    // Paper end - Batch tracked player movement
++
+     protected void tickChildren(final BooleanSupplier haveTime) {
+         ProfilerFiller profiler = Profiler.get();
+         this.getPlayerList().getPlayers().forEach(playerx -> playerx.connection.suspendFlushing());
+@@ -1835,6 +1842,13 @@
+             tickable.run();
+         }
+ 
++        // Paper start - Batch tracked player movement before flushing connections
++        profiler.popPush("send player movement");
++        Runnable movement;
++        while ((movement = this.playerMovementQueue.poll()) != null) {
++            movement.run();
++        }
++        // Paper end - Batch tracked player movement before flushing connections
+         profiler.popPush("send chunks");
+ 
+         for (ServerPlayer player : this.playerList.getPlayers()) {
+diff --git a/net/minecraft/server/level/ChunkMap.java b/net/minecraft/server/level/ChunkMap.java
+--- a/net/minecraft/server/level/ChunkMap.java
++++ b/net/minecraft/server/level/ChunkMap.java
+@@ -13,3 +13,5 @@
++import it.unimi.dsi.fastutil.objects.Reference2LongMap; // Paper - Batch tracked player movement
++import it.unimi.dsi.fastutil.objects.Reference2LongOpenHashMap; // Paper - Batch tracked player movement
+ import java.io.IOException;
+ import java.io.Writer;
+ import java.nio.file.Path;
+@@ -1245,6 +1247,10 @@
+         private final int range;
+         private SectionPos lastSectionPos;
+         public final Set<ServerPlayerConnection> seenBy = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>(); // Paper - Perf: optimise map impl
++        // Paper start - Batch tracked player movement
++        private final @Nullable Reference2LongOpenHashMap<ServerPlayerConnection> movementViewers;
++        private long movementTrackingRevision;
++        // Paper end - Batch tracked player movement
+ 
+         // Paper start - optimise entity tracker
+         private long lastChunkUpdate = -1L;
+@@ -1334,6 +1340,7 @@
+             this.entity = entity;
+             this.range = range;
+             this.lastSectionPos = SectionPos.of(entity);
++            this.movementViewers = entity instanceof ServerPlayer ? new Reference2LongOpenHashMap<>() : null; // Paper - Batch tracked player movement
+         }
+ 
+         @Override
+@@ -1348,12 +1355,48 @@
+ 
+         @Override
+         public void sendToTrackingPlayers(final Packet<? super ClientGamePacketListener> packet) {
++            // Paper start - Batch tracked player movement
++            if (this.movementViewers != null) {
++                if (packet instanceof net.minecraft.network.protocol.game.MovementPacket<?>
++                    || packet instanceof net.minecraft.network.protocol.game.ClientboundRotateHeadPacket) {
++                    if (!this.movementViewers.isEmpty()) {
++                        final long revision = this.movementTrackingRevision;
++                        ChunkMap.this.level.getServer().queuePlayerMovement(() -> this.sendQueuedMovement(packet, revision));
++                    }
++                } else {
++                    for (ServerPlayerConnection connection : this.seenBy) {
++                        connection.send(packet);
++                    }
++                }
++                return;
++            }
++            // Paper end - Batch tracked player movement
+             dev.florium.FloriumScheduler.async(() -> {
+                 for (ServerPlayerConnection connection : this.seenBy) {
+                     connection.send(packet);
+                 }
+             });
+         }
++
++        // Paper start - Batch tracked player movement
++        private void sendQueuedMovement(final Packet<? super ClientGamePacketListener> packet, final long revision) {
++            final Reference2LongOpenHashMap<ServerPlayerConnection> viewers = this.movementViewers;
++            if (viewers == null || ChunkMap.this.entityMap.get(this.entity.getId()) != this) {
++                return;
++            }
++            // Relative packets use the position baseline from the original tracking session.
++            final java.util.Iterator<Reference2LongMap.Entry<ServerPlayerConnection>> iterator = viewers.reference2LongEntrySet().fastIterator();
++            while (iterator.hasNext()) {
++                final Reference2LongMap.Entry<ServerPlayerConnection> entry = iterator.next();
++                final ServerPlayerConnection connection = entry.getKey();
++                final ServerPlayer viewer = connection.getPlayer();
++                if (entry.getLongValue() <= revision && viewer.level() == ChunkMap.this.level
++                    && viewer.connection == connection && viewer.connection.isAcceptingMessages()) {
++                    connection.send(packet);
++                }
++            }
++        }
++        // Paper end - Batch tracked player movement
+ 
+         @Override
+         public void sendToTrackingPlayersAndSelf(final Packet<? super ClientGamePacketListener> packet) {
+@@ -1381,6 +1424,11 @@
+         public void removePlayer(final ServerPlayer player) {
+             org.spigotmc.AsyncCatcher.catchOp("player tracker clear"); // Spigot
+             if (this.seenBy.remove(player.connection)) {
++                // Paper start - Batch tracked player movement
++                if (this.movementViewers != null) {
++                    this.movementViewers.removeLong(player.connection);
++                }
++                // Paper end - Batch tracked player movement
+                 this.serverEntity.removePairing(player);
+                 if (this.seenBy.isEmpty()) {
+                     ChunkMap.this.level.debugSynchronizers().dropEntity(this.entity);
+@@ -1423,6 +1471,11 @@
+                         // Paper start - entity tracking events
+                         if (io.papermc.paper.event.player.PlayerTrackEntityEvent.getHandlerList().getRegisteredListeners().length == 0 || io.papermc.paper.event.player.PlayerTrackEntityEvent.build(player.getBukkitEntity(), this.entity.getBukkitEntity()).callEvent()) { // Florium - reuse event instances
+                         this.serverEntity.addPairing(player);
++                        // Paper start - Batch tracked player movement
++                        if (this.movementViewers != null && this.seenBy.contains(player.connection)) {
++                            this.movementViewers.put(player.connection, ++this.movementTrackingRevision);
++                        }
++                        // Paper end - Batch tracked player movement
+                         if (this.seenBy.size() == 1) {
+                             ChunkMap.this.level.debugSynchronizers().registerEntity(this.entity);
+                         }

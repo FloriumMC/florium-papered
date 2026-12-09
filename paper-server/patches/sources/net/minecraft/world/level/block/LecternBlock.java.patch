@@ -8,7 +8,7 @@
 +            // Paper start - Add PlayerInsertLecternBookEvent
 +            ItemStack eventSourcedBookStack = null;
 +            if (sourceEntity instanceof final net.minecraft.server.level.ServerPlayer serverPlayer) {
-+                final io.papermc.paper.event.player.PlayerInsertLecternBookEvent event = new io.papermc.paper.event.player.PlayerInsertLecternBookEvent(
++                final io.papermc.paper.event.player.PlayerInsertLecternBookEvent event = io.papermc.paper.event.player.PlayerInsertLecternBookEvent.build( // Florium - reuse event instances
 +                    serverPlayer.getBukkitEntity(),
 +                    org.bukkit.craftbukkit.block.CraftBlock.at(level, pos),
 +                    org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(book.copyWithCount(1))

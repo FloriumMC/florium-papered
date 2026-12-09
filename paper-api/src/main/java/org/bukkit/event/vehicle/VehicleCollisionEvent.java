@@ -25,4 +25,11 @@ public abstract class VehicleCollisionEvent extends VehicleEvent {
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_vehicle_VehicleCollisionEvent(@NotNull final Vehicle vehicle) {
+        super.floriumInit_org_bukkit_event_vehicle_VehicleEvent(vehicle);
+    }
 }

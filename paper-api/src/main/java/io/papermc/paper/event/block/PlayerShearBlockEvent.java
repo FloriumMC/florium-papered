@@ -24,10 +24,10 @@ public class PlayerShearBlockEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Block block;
-    private final ItemStack item;
-    private final EquipmentSlot hand;
-    private final List<ItemStack> drops;
+    private Block block;
+    private ItemStack item;
+    private EquipmentSlot hand;
+    private List<ItemStack> drops;
 
     private boolean cancelled;
 
@@ -103,5 +103,38 @@ public class PlayerShearBlockEvent extends PlayerEvent implements Cancellable {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerShearBlockEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_block_PlayerShearBlockEvent(final Player player, final Block block, final ItemStack item, final EquipmentSlot hand, final List<ItemStack> drops) {
+        this.block = null;
+        this.item = null;
+        this.hand = null;
+        this.drops = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.block = block;
+        this.item = item;
+        this.hand = hand;
+        this.drops = drops;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerShearBlockEvent build(final Player player, final Block block, final ItemStack item, final EquipmentSlot hand, final List<ItemStack> drops) {
+        PlayerShearBlockEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerShearBlockEvent(player, block, item, hand, drops);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_block_PlayerShearBlockEvent(player, block, item, hand, drops);
+        }
+        return floriumEvent;
     }
 }

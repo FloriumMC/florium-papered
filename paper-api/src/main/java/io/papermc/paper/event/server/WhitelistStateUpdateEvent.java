@@ -17,8 +17,8 @@ public class WhitelistStateUpdateEvent extends Event implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final PlayerProfile playerProfile;
-    private final WhitelistStatus status;
+    private PlayerProfile playerProfile;
+    private WhitelistStatus status;
 
     private boolean cancelled;
 
@@ -79,5 +79,34 @@ public class WhitelistStateUpdateEvent extends Event implements Cancellable {
      */
     public enum WhitelistStatus {
         ADDED, REMOVED
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<WhitelistStateUpdateEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_server_WhitelistStateUpdateEvent(final PlayerProfile playerProfile, final WhitelistStatus status) {
+        this.playerProfile = null;
+        this.status = null;
+        this.cancelled = false;
+        super.floriumInit();
+        this.playerProfile = playerProfile;
+        this.status = status;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static WhitelistStateUpdateEvent build(final PlayerProfile playerProfile, final WhitelistStatus status) {
+        WhitelistStateUpdateEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new WhitelistStateUpdateEvent(playerProfile, status);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_server_WhitelistStateUpdateEvent(playerProfile, status);
+        }
+        return floriumEvent;
     }
 }

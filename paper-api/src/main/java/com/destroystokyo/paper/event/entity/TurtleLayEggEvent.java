@@ -16,7 +16,7 @@ public class TurtleLayEggEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Location location;
+    private Location location;
     private int eggCount;
 
     private boolean cancelled;
@@ -86,5 +86,34 @@ public class TurtleLayEggEvent extends EntityEvent implements Cancellable {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<TurtleLayEggEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_entity_TurtleLayEggEvent(final Turtle turtle, final Location location, final int eggCount) {
+        this.location = null;
+        this.eggCount = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(turtle);
+        this.location = location;
+        this.eggCount = eggCount;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static TurtleLayEggEvent build(final Turtle turtle, final Location location, final int eggCount) {
+        TurtleLayEggEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new TurtleLayEggEvent(turtle, location, eggCount);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_entity_TurtleLayEggEvent(turtle, location, eggCount);
+        }
+        return floriumEvent;
     }
 }

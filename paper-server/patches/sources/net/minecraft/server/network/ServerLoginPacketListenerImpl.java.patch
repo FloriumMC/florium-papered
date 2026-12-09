@@ -260,7 +260,7 @@
 +        // Paper start - Add more fields to AsyncPlayerPreLoginEvent
 +        final java.net.SocketAddress rawAddress = this.connection.channel.remoteAddress();
 +        com.destroystokyo.paper.profile.PlayerProfile profile = com.destroystokyo.paper.profile.CraftPlayerProfile.asBukkitCopy(gameprofile); // Paper - setPlayerProfileAPI
-+        AsyncPlayerPreLoginEvent asyncEvent = new AsyncPlayerPreLoginEvent(playerName, address, rawAddress, uniqueId, this.transferred, profile, this.connection.hostname, this.paperLoginConnection); // Paper
++        AsyncPlayerPreLoginEvent asyncEvent = AsyncPlayerPreLoginEvent.build(playerName, address, rawAddress, uniqueId, this.transferred, profile, this.connection.hostname, this.paperLoginConnection); // Paper // Florium - reuse event instances
 +        server.getPluginManager().callEvent(asyncEvent);
 +        profile = asyncEvent.getPlayerProfile();
 +        profile.complete(true); // Paper - setPlayerProfileAPI
@@ -270,7 +270,7 @@
 +        // Paper end - Add more fields to AsyncPlayerPreLoginEvent
 +
 +        if (PlayerPreLoginEvent.getHandlerList().getRegisteredListeners().length != 0) {
-+            final PlayerPreLoginEvent event = new PlayerPreLoginEvent(playerName, address, uniqueId);
++            final PlayerPreLoginEvent event = PlayerPreLoginEvent.build(playerName, address, uniqueId); // Florium - reuse event instances
 +            if (asyncEvent.getResult() != PlayerPreLoginEvent.Result.ALLOWED) {
 +                event.disallow(asyncEvent.getResult(), asyncEvent.kickMessage()); // Paper - Adventure
 +            }

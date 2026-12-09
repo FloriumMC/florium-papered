@@ -38,8 +38,8 @@ public class PlayerReadyArrowEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final ItemStack bow;
-    private final ItemStack arrow;
+    private ItemStack bow;
+    private ItemStack arrow;
 
     private boolean cancelled;
 
@@ -88,5 +88,34 @@ public class PlayerReadyArrowEvent extends PlayerEvent implements Cancellable {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerReadyArrowEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_player_PlayerReadyArrowEvent(final Player player, final ItemStack bow, final ItemStack arrow) {
+        this.bow = null;
+        this.arrow = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.bow = bow;
+        this.arrow = arrow;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerReadyArrowEvent build(final Player player, final ItemStack bow, final ItemStack arrow) {
+        PlayerReadyArrowEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerReadyArrowEvent(player, bow, arrow);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_player_PlayerReadyArrowEvent(player, bow, arrow);
+        }
+        return floriumEvent;
     }
 }

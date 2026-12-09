@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class SpawnerSpawnEvent extends EntitySpawnEvent {
 
-    private final CreatureSpawner spawner;
+    private CreatureSpawner spawner;
 
     @ApiStatus.Internal
     public SpawnerSpawnEvent(@NotNull final Entity spawnee, @Nullable final CreatureSpawner spawner) { // Paper
@@ -31,5 +31,32 @@ public class SpawnerSpawnEvent extends EntitySpawnEvent {
     @Nullable
     public CreatureSpawner getSpawner() {
         return this.spawner;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<SpawnerSpawnEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_SpawnerSpawnEvent(@NotNull final Entity spawnee, @Nullable final CreatureSpawner spawner) {
+        this.spawner = null;
+        // Paper
+        super.floriumInit_org_bukkit_event_entity_EntitySpawnEvent(spawnee);
+        this.spawner = spawner;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static SpawnerSpawnEvent build(@NotNull final Entity spawnee, @Nullable final CreatureSpawner spawner) {
+        SpawnerSpawnEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new SpawnerSpawnEvent(spawnee, spawner);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_SpawnerSpawnEvent(spawnee, spawner);
+        }
+        return floriumEvent;
     }
 }

@@ -20,8 +20,8 @@ public class EntityPathfindEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final @Nullable Entity targetEntity;
-    private final Location location;
+    private @Nullable Entity targetEntity;
+    private Location location;
     private boolean cancelled;
 
     @ApiStatus.Internal
@@ -80,5 +80,34 @@ public class EntityPathfindEvent extends EntityEvent implements Cancellable {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityPathfindEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_entity_EntityPathfindEvent(final Entity entity, final Location location, @Nullable final Entity targetEntity) {
+        this.targetEntity = null;
+        this.location = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        this.targetEntity = targetEntity;
+        this.location = location;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityPathfindEvent build(final Entity entity, final Location location, @Nullable final Entity targetEntity) {
+        EntityPathfindEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityPathfindEvent(entity, location, targetEntity);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_entity_EntityPathfindEvent(entity, location, targetEntity);
+        }
+        return floriumEvent;
     }
 }

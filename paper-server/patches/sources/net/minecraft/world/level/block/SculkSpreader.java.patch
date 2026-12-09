@@ -33,7 +33,7 @@
 +            // CraftBukkit start
 +            if (!this.isWorldGeneration() && fireEvent) { // CraftBukkit - SPIGOT-7475: Don't call event during world generation // Paper - add boolean to conditionally fire SculkBloomEvent
 +                org.bukkit.craftbukkit.block.CraftBlock bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(this.level, cursor.pos);
-+                org.bukkit.event.block.SculkBloomEvent event = new org.bukkit.event.block.SculkBloomEvent(bukkitBlock, cursor.getCharge());
++                org.bukkit.event.block.SculkBloomEvent event = org.bukkit.event.block.SculkBloomEvent.build(bukkitBlock, cursor.getCharge()); // Florium - reuse event instances
 +                if (!event.callEvent()) {
 +                    return;
 +                }

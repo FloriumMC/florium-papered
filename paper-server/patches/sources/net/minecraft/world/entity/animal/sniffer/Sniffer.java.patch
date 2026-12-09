@@ -5,7 +5,7 @@
                  ItemEntity entity = new ItemEntity(this.level(), head.getX(), head.getY(), head.getZ(), itemStack);
                  entity.setDefaultPickUpDelay();
 +                // CraftBukkit start - handle EntityDropItemEvent
-+                org.bukkit.event.entity.EntityDropItemEvent event = new org.bukkit.event.entity.EntityDropItemEvent(this.getBukkitEntity(), (org.bukkit.entity.Item) entity.getBukkitEntity());
++                org.bukkit.event.entity.EntityDropItemEvent event = org.bukkit.event.entity.EntityDropItemEvent.build(this.getBukkitEntity(), (org.bukkit.entity.Item) entity.getBukkitEntity()); // Florium - reuse event instances
 +                org.bukkit.Bukkit.getPluginManager().callEvent(event);
 +                if (event.isCancelled()) {
 +                    return;

@@ -18,7 +18,7 @@
          if (!this.isNoAi() && this.canTargetEntity(entity)) {
 +            // Paper start - Add WardenAngerChangeEvent
 +            int activeAnger = this.angerManagement.getActiveAnger(entity);
-+            io.papermc.paper.event.entity.WardenAngerChangeEvent event = new io.papermc.paper.event.entity.WardenAngerChangeEvent((org.bukkit.entity.Warden) this.getBukkitEntity(), entity.getBukkitEntity(), activeAnger, Math.min(150, activeAnger + amount));
++            io.papermc.paper.event.entity.WardenAngerChangeEvent event = io.papermc.paper.event.entity.WardenAngerChangeEvent.build((org.bukkit.entity.Warden) this.getBukkitEntity(), entity.getBukkitEntity(), activeAnger, Math.min(150, activeAnger + amount)); // Florium - reuse event instances
 +            this.level().getCraftServer().getPluginManager().callEvent(event);
 +            if (event.isCancelled()) {
 +                return;

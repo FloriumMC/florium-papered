@@ -20,7 +20,7 @@
 +        if (entity instanceof Projectile) {
 +            final org.bukkit.craftbukkit.block.CraftBlock craftBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, hitResult.getBlockPos());
 +            final org.bukkit.block.BlockFace blockFace = org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(hitResult.getDirection());
-+            final io.papermc.paper.event.block.TargetHitEvent targetHitEvent = new io.papermc.paper.event.block.TargetHitEvent((org.bukkit.entity.Projectile) entity.getBukkitEntity(), craftBlock, blockFace, redstoneStrength);
++            final io.papermc.paper.event.block.TargetHitEvent targetHitEvent = io.papermc.paper.event.block.TargetHitEvent.build((org.bukkit.entity.Projectile) entity.getBukkitEntity(), craftBlock, blockFace, redstoneStrength); // Florium - reuse event instances
 +            if (targetHitEvent.callEvent()) {
 +                redstoneStrength = targetHitEvent.getSignalStrength();
 +                shouldAward = true;

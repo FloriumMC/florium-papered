@@ -8,7 +8,7 @@
 +            // Paper start - call EntityDropItemEvent
 +            contents.forEach(stack -> {
 +                ItemEntity droppedItem = new ItemEntity(level, container.getX(), container.getY(), container.getZ(), stack);
-+                org.bukkit.event.entity.EntityDropItemEvent event = new org.bukkit.event.entity.EntityDropItemEvent(container.getBukkitEntity(), (org.bukkit.entity.Item) droppedItem.getBukkitEntity());
++                org.bukkit.event.entity.EntityDropItemEvent event = org.bukkit.event.entity.EntityDropItemEvent.build(container.getBukkitEntity(), (org.bukkit.entity.Item) droppedItem.getBukkitEntity()); // Florium - reuse event instances
 +                if (event.callEvent()) {
 +                    level.addFreshEntity(droppedItem);
 +                }

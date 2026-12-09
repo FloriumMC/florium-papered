@@ -18,8 +18,8 @@ public class BlockBreakBlockEvent extends BlockExpEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Block source;
-    private final List<ItemStack> drops;
+    private Block source;
+    private List<ItemStack> drops;
 
     @ApiStatus.Internal
     public BlockBreakBlockEvent(final Block block, final Block source, final List<ItemStack> drops) {
@@ -53,5 +53,33 @@ public class BlockBreakBlockEvent extends BlockExpEvent {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BlockBreakBlockEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_block_BlockBreakBlockEvent(final Block block, final Block source, final List<ItemStack> drops) {
+        this.source = null;
+        this.drops = null;
+        super.floriumInit_org_bukkit_event_block_BlockExpEvent(block, 0);
+        this.source = source;
+        this.drops = drops;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockBreakBlockEvent build(final Block block, final Block source, final List<ItemStack> drops) {
+        BlockBreakBlockEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockBreakBlockEvent(block, source, drops);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_block_BlockBreakBlockEvent(block, source, drops);
+        }
+        return floriumEvent;
     }
 }

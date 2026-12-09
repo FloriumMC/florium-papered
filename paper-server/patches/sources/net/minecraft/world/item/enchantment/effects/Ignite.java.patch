@@ -8,9 +8,9 @@
 +        // CraftBukkit start - Call a combust event when somebody hits with a fire enchanted item
 +        org.bukkit.event.entity.EntityCombustEvent entityCombustEvent;
 +        if (item.owner() != null) {
-+            entityCombustEvent = new org.bukkit.event.entity.EntityCombustByEntityEvent(item.owner().getBukkitEntity(), entity.getBukkitEntity(), this.duration.calculate(enchantmentLevel));
++            entityCombustEvent = org.bukkit.event.entity.EntityCombustByEntityEvent.build(item.owner().getBukkitEntity(), entity.getBukkitEntity(), this.duration.calculate(enchantmentLevel)); // Florium - reuse event instances
 +        } else {
-+            entityCombustEvent = new org.bukkit.event.entity.EntityCombustEvent(entity.getBukkitEntity(), this.duration.calculate(enchantmentLevel));
++            entityCombustEvent = org.bukkit.event.entity.EntityCombustEvent.build(entity.getBukkitEntity(), this.duration.calculate(enchantmentLevel)); // Florium - reuse event instances
 +        }
 +
 +        org.bukkit.Bukkit.getPluginManager().callEvent(entityCombustEvent);

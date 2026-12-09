@@ -13,7 +13,7 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public class PhantomPreSpawnEvent extends PreCreatureSpawnEvent {
 
-    private final Entity entity;
+    private Entity entity;
 
     @ApiStatus.Internal
     public PhantomPreSpawnEvent(final Location location, final Entity entity, final CreatureSpawnEvent.SpawnReason reason) {
@@ -28,5 +28,31 @@ public class PhantomPreSpawnEvent extends PreCreatureSpawnEvent {
      */
     public Entity getSpawningEntity() {
         return this.entity;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PhantomPreSpawnEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_entity_PhantomPreSpawnEvent(final Location location, final Entity entity, final CreatureSpawnEvent.SpawnReason reason) {
+        this.entity = null;
+        super.floriumInit_com_destroystokyo_paper_event_entity_PreCreatureSpawnEvent(location, EntityType.PHANTOM, reason);
+        this.entity = entity;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PhantomPreSpawnEvent build(final Location location, final Entity entity, final CreatureSpawnEvent.SpawnReason reason) {
+        PhantomPreSpawnEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PhantomPreSpawnEvent(location, entity, reason);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_entity_PhantomPreSpawnEvent(location, entity, reason);
+        }
+        return floriumEvent;
     }
 }

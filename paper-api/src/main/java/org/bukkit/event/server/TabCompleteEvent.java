@@ -31,10 +31,10 @@ public class TabCompleteEvent extends Event implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final CommandSender sender;
-    private final String buffer;
-    private final boolean isCommand;
-    private final Location location;
+    private CommandSender sender;
+    private String buffer;
+    private boolean isCommand;
+    private Location location;
     private List<String> completions;
 
     private boolean cancelled;
@@ -130,5 +130,68 @@ public class TabCompleteEvent extends Event implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<TabCompleteEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_server_TabCompleteEvent(@NotNull CommandSender sender, @NotNull String buffer, @NotNull List<String> completions) {
+        this.sender = null;
+        this.buffer = null;
+        this.isCommand = false;
+        this.location = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_server_TabCompleteEvent(sender, buffer, completions, sender instanceof ConsoleCommandSender || buffer.startsWith("/"), null);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static TabCompleteEvent build(@NotNull CommandSender sender, @NotNull String buffer, @NotNull List<String> completions) {
+        TabCompleteEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new TabCompleteEvent(sender, buffer, completions);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_server_TabCompleteEvent(sender, buffer, completions);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_server_TabCompleteEvent(@NotNull CommandSender sender, @NotNull String buffer, @NotNull List<String> completions, boolean isCommand, @Nullable Location location) {
+        this.sender = null;
+        this.buffer = null;
+        this.isCommand = false;
+        this.location = null;
+        this.cancelled = false;
+        super.floriumInit();
+        this.sender = sender;
+        this.buffer = buffer;
+        if (this.completions != completions) {
+            this.completions.clear();
+            for (int i = 0; i < completions.size(); i++) this.completions.add(completions.get(i));
+        }
+        this.isCommand = isCommand;
+        this.location = location;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static TabCompleteEvent build(@NotNull CommandSender sender, @NotNull String buffer, @NotNull List<String> completions, boolean isCommand, @Nullable Location location) {
+        TabCompleteEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new TabCompleteEvent(sender, buffer, completions, isCommand, location);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_server_TabCompleteEvent(sender, buffer, completions, isCommand, location);
+        }
+        return floriumEvent;
     }
 }

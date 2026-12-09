@@ -6,7 +6,7 @@
          this.checkTakeAchievements(picked);
 +        // Paper start - add ItemCraftedEvent
 +        if (!picked.isEmpty()) {
-+            new io.papermc.paper.event.inventory.ItemCraftedEvent((org.bukkit.entity.Player) this.player.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(picked)).callEvent();
++            io.papermc.paper.event.inventory.ItemCraftedEvent.build((org.bukkit.entity.Player) this.player.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(picked)).callEvent(); // Florium - reuse event instances
 +        }
 +        // Paper end - add ItemCraftedEvent
      }
@@ -28,7 +28,7 @@
      public void onTake(final Player player, final ItemStack carried) {
 +        // Paper start - add ItemCraftedEvent
 +        if (!carried.isEmpty()) {
-+            new io.papermc.paper.event.inventory.ItemCraftedEvent((org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(carried)).callEvent();
++            io.papermc.paper.event.inventory.ItemCraftedEvent.build((org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(carried)).callEvent(); // Florium - reuse event instances
 +        }
 +        // Paper end - add ItemCraftedEvent
          this.checkTakeAchievements(carried);

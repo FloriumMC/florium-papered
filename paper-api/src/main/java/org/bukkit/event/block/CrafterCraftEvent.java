@@ -15,7 +15,7 @@ public class CrafterCraftEvent extends BlockEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final CraftingRecipe recipe;
+    private CraftingRecipe recipe;
     private ItemStack result;
 
     private boolean cancelled;
@@ -75,5 +75,34 @@ public class CrafterCraftEvent extends BlockEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<CrafterCraftEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_CrafterCraftEvent(@NotNull Block crafter, @NotNull CraftingRecipe recipe, @NotNull ItemStack result) {
+        this.recipe = null;
+        this.result = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(crafter);
+        this.result = result;
+        this.recipe = recipe;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static CrafterCraftEvent build(@NotNull Block crafter, @NotNull CraftingRecipe recipe, @NotNull ItemStack result) {
+        CrafterCraftEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new CrafterCraftEvent(crafter, recipe, result);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_CrafterCraftEvent(crafter, recipe, result);
+        }
+        return floriumEvent;
     }
 }

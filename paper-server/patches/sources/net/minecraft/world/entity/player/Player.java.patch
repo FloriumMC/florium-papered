@@ -34,7 +34,7 @@
              this.sleepCounter++;
 +            // Paper start - Add PlayerDeepSleepEvent
 +            if (this.sleepCounter == SLEEP_DURATION) {
-+                if (!new io.papermc.paper.event.player.PlayerDeepSleepEvent((org.bukkit.entity.Player) getBukkitEntity()).callEvent()) {
++                if (!io.papermc.paper.event.player.PlayerDeepSleepEvent.build((org.bukkit.entity.Player) getBukkitEntity()).callEvent()) { // Florium - reuse event instances
 +                    this.sleepCounter = Integer.MIN_VALUE;
 +                }
 +            }
@@ -225,7 +225,7 @@
 -        if (!this.cannotAttack(entity)) {
 +        // Paper start - PlayerAttackEntityEvent
 +        boolean willAttack = !this.cannotAttack(entity); // Vanilla logic
-+        io.papermc.paper.event.player.PrePlayerAttackEntityEvent playerAttackEntityEvent = new io.papermc.paper.event.player.PrePlayerAttackEntityEvent(
++        io.papermc.paper.event.player.PrePlayerAttackEntityEvent playerAttackEntityEvent = io.papermc.paper.event.player.PrePlayerAttackEntityEvent.build( // Florium - reuse event instances
 +            (org.bukkit.entity.Player) this.getBukkitEntity(),
 +            entity.getBukkitEntity(),
 +            willAttack
@@ -317,7 +317,7 @@
 +            org.bukkit.entity.Player player = (org.bukkit.entity.Player) entity.getBukkitEntity();
 +            org.bukkit.util.Vector velocity = org.bukkit.craftbukkit.util.CraftVector.toBukkit(oldMovement);
 +
-+            org.bukkit.event.player.PlayerVelocityEvent event = new org.bukkit.event.player.PlayerVelocityEvent(player, velocity.clone());
++            org.bukkit.event.player.PlayerVelocityEvent event = org.bukkit.event.player.PlayerVelocityEvent.build(player, velocity.clone()); // Florium - reuse event instances
 +            this.level().getCraftServer().getPluginManager().callEvent(event);
 +
 +            if (event.isCancelled()) {
@@ -357,7 +357,7 @@
 -        if (this.cannotAttack(target)) {
 +        // Paper start - PlayerAttackEntityEvent
 +        boolean cannotAttack = this.cannotAttack(target); // Vanilla logic
-+        io.papermc.paper.event.player.PrePlayerAttackEntityEvent playerAttackEntityEvent = new io.papermc.paper.event.player.PrePlayerAttackEntityEvent(
++        io.papermc.paper.event.player.PrePlayerAttackEntityEvent playerAttackEntityEvent = io.papermc.paper.event.player.PrePlayerAttackEntityEvent.build( // Florium - reuse event instances
 +            (org.bukkit.entity.Player) this.getBukkitEntity(),
 +            target.getBukkitEntity(),
 +            !cannotAttack
@@ -496,7 +496,7 @@
 +    // Paper start
 +    public void onAttack(@Nullable Entity entity) {
 +        if (entity != null) {
-+            if (new com.destroystokyo.paper.event.player.PlayerAttackEntityCooldownResetEvent((org.bukkit.entity.Player) this.getBukkitEntity(), entity.getBukkitEntity(), this.getAttackStrengthScale(0F)).callEvent()) {
++            if (com.destroystokyo.paper.event.player.PlayerAttackEntityCooldownResetEvent.build((org.bukkit.entity.Player) this.getBukkitEntity(), entity.getBukkitEntity(), this.getAttackStrengthScale(0F)).callEvent()) { // Florium - reuse event instances
 +                this.resetOnlyAttackStrengthTicker();
 +            }
 +        } else {
@@ -537,7 +537,7 @@
 +    // We pass a result mutable boolean in to allow the caller of this method to know if the event was cancelled.
 +    protected boolean tryReadyArrow(ItemStack bow, ItemStack itemstack, final org.apache.commons.lang3.mutable.MutableBoolean cancelled) {
 +        if (!(this instanceof final ServerPlayer serverPlayer)) return true;
-+        final boolean notCancelled = new com.destroystokyo.paper.event.player.PlayerReadyArrowEvent(
++        final boolean notCancelled = com.destroystokyo.paper.event.player.PlayerReadyArrowEvent.build( // Florium - reuse event instances
 +            serverPlayer.getBukkitEntity(),
 +            org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(bow),
 +            org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemstack)

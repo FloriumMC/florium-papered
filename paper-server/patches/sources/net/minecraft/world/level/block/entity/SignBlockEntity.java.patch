@@ -65,7 +65,7 @@
 +            componentLines.add(io.papermc.paper.adventure.PaperAdventure.asAdventure(result.getLine(i, shouldFilter)));
 +        }
 +
-+        org.bukkit.event.block.SignChangeEvent event = new org.bukkit.event.block.SignChangeEvent(
++        org.bukkit.event.block.SignChangeEvent event = org.bukkit.event.block.SignChangeEvent.build( // Florium - reuse event instances
 +            org.bukkit.craftbukkit.block.CraftBlock.at(signBlockEntity.getLevel(), signBlockEntity.getBlockPos()),
 +            apiPlayer,
 +            new java.util.ArrayList<>(componentLines),
@@ -96,7 +96,7 @@
 +                        if (org.spigotmc.SpigotConfig.logCommands) {
 +                            LOGGER.info("{} issued server command: {}", player.getScoreboardName(), commandLine);
 +                        }
-+                        final io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent bukkitEvent = new io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent(
++                        final io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent bukkitEvent = io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent.build( // Florium - reuse event instances
 +                            (org.bukkit.entity.Player) player.getBukkitEntity(),
 +                            commandLine,
 +                            new org.bukkit.craftbukkit.util.LazyPlayerSet(level.getServer()),

@@ -4,7 +4,6 @@ import com.destroystokyo.paper.brigadier.BukkitBrigadierCommand;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
-import org.bukkit.Warning;
 import org.bukkit.command.Command;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
@@ -18,20 +17,19 @@ import org.jetbrains.annotations.NotNull;
  * This is done at Plugin Enable time after commands have been registered, but may also
  * run at a later point in the server lifetime due to plugins, a server reload, etc.</p>
  *
- * @deprecated this event has been superseded by the Commands API and will be removed in a future release.
+ * @apiNote this event has been superseded by the Commands API and will be removed in a future release.
  * Listen to {@link io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents#COMMANDS} instead
  */
-@Deprecated(since = "1.20.6")
-@Warning(value = true, propagate = false)
+@org.jspecify.annotations.NullMarked
 public class CommandRegisteredEvent<S extends com.destroystokyo.paper.brigadier.BukkitBrigadierCommandSource> extends ServerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final String commandLabel;
-    private final Command command;
-    private final com.destroystokyo.paper.brigadier.BukkitBrigadierCommand<S> brigadierCommand;
-    private final RootCommandNode<S> root;
-    private final ArgumentCommandNode<S, String> defaultArgs;
+    private String commandLabel;
+    private Command command;
+    private com.destroystokyo.paper.brigadier.BukkitBrigadierCommand<S> brigadierCommand;
+    private RootCommandNode<S> root;
+    private ArgumentCommandNode<S, String> defaultArgs;
     private LiteralCommandNode<S> literal;
     private boolean rawCommand = false;
 
@@ -164,5 +162,43 @@ public class CommandRegisteredEvent<S extends com.destroystokyo.paper.brigadier.
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<CommandRegisteredEvent<?>> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_brigadier_CommandRegisteredEvent(String commandLabel, com.destroystokyo.paper.brigadier.BukkitBrigadierCommand<S> brigadierCommand, Command command, RootCommandNode<S> root, LiteralCommandNode<S> literal, ArgumentCommandNode<S, String> defaultArgs) {
+        this.commandLabel = null;
+        this.command = null;
+        this.brigadierCommand = null;
+        this.root = null;
+        this.defaultArgs = null;
+        this.literal = null;
+        this.rawCommand = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_server_ServerEvent();
+        this.commandLabel = commandLabel;
+        this.brigadierCommand = brigadierCommand;
+        this.command = command;
+        this.root = root;
+        this.literal = literal;
+        this.defaultArgs = defaultArgs;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static <S extends com.destroystokyo.paper.brigadier.BukkitBrigadierCommandSource> CommandRegisteredEvent<S> build(String commandLabel, com.destroystokyo.paper.brigadier.BukkitBrigadierCommand<S> brigadierCommand, Command command, RootCommandNode<S> root, LiteralCommandNode<S> literal, ArgumentCommandNode<S, String> defaultArgs) {
+        CommandRegisteredEvent<S> floriumEvent = (CommandRegisteredEvent<S>) INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new CommandRegisteredEvent(commandLabel, brigadierCommand, command, root, literal, defaultArgs);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_brigadier_CommandRegisteredEvent(commandLabel, brigadierCommand, command, root, literal, defaultArgs);
+        }
+        return floriumEvent;
     }
 }

@@ -20,7 +20,7 @@ public interface PluginMessageBridgeImpl {
         channel = StandardMessenger.validateAndCorrectChannel(channel);
         if (channels().add(channel)) {
             if (this instanceof CraftPlayer player) {
-                Bukkit.getPluginManager().callEvent(new PlayerRegisterChannelEvent(player, channel));
+                Bukkit.getPluginManager().callEvent(PlayerRegisterChannelEvent.build(player, channel));
             }
             return true;
         }
@@ -32,7 +32,7 @@ public interface PluginMessageBridgeImpl {
         channel = StandardMessenger.validateAndCorrectChannel(channel);
         if (channels().remove(channel)) {
             if (this instanceof CraftPlayer player) {
-                Bukkit.getPluginManager().callEvent(new PlayerUnregisterChannelEvent(player, channel));
+                Bukkit.getPluginManager().callEvent(PlayerUnregisterChannelEvent.build(player, channel));
             }
             return true;
         }

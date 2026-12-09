@@ -7,7 +7,7 @@
 -                    sheep.setColor(dyeColor);
 +                    // CraftBukkit start
 +                    byte bColor = (byte) dyeColor.getId();
-+                    org.bukkit.event.entity.SheepDyeWoolEvent event = new org.bukkit.event.entity.SheepDyeWoolEvent((org.bukkit.entity.Sheep) sheep.getBukkitEntity(), org.bukkit.DyeColor.getByWoolData(bColor), (org.bukkit.entity.Player) player.getBukkitEntity());
++                    org.bukkit.event.entity.SheepDyeWoolEvent event = org.bukkit.event.entity.SheepDyeWoolEvent.build((org.bukkit.entity.Sheep) sheep.getBukkitEntity(), org.bukkit.DyeColor.getByWoolData(bColor), (org.bukkit.entity.Player) player.getBukkitEntity()); // Florium - reuse event instances
 +                    sheep.level().getCraftServer().getPluginManager().callEvent(event);
 +
 +                    if (event.isCancelled()) {

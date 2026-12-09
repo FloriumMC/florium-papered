@@ -17,32 +17,28 @@ public class ProjectileHitEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Entity hitEntity;
-    private final Block hitBlock;
-    private final BlockFace hitFace;
+    private Entity hitEntity;
+    private Block hitBlock;
+    private BlockFace hitFace;
 
     private boolean cancelled;
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public ProjectileHitEvent(@NotNull final Projectile projectile) {
         this(projectile, null, null, null);
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public ProjectileHitEvent(@NotNull final Projectile projectile, @Nullable Entity hitEntity) {
         this(projectile, hitEntity, null, null);
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public ProjectileHitEvent(@NotNull final Projectile projectile, @Nullable Block hitBlock) {
         this(projectile, null, hitBlock, null);
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public ProjectileHitEvent(@NotNull final Projectile projectile, @Nullable Entity hitEntity, @Nullable Block hitBlock) {
         this(projectile, hitEntity, hitBlock, null);
     }
@@ -123,5 +119,136 @@ public class ProjectileHitEvent extends EntityEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<ProjectileHitEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_ProjectileHitEvent(@NotNull final Projectile projectile) {
+        this.hitEntity = null;
+        this.hitBlock = null;
+        this.hitFace = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_ProjectileHitEvent(projectile, null, null, null);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ProjectileHitEvent build(@NotNull final Projectile projectile) {
+        ProjectileHitEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ProjectileHitEvent(projectile);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_ProjectileHitEvent(projectile);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_ProjectileHitEvent(@NotNull final Projectile projectile, @Nullable Entity hitEntity) {
+        this.hitEntity = null;
+        this.hitBlock = null;
+        this.hitFace = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_ProjectileHitEvent(projectile, hitEntity, null, null);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ProjectileHitEvent build(@NotNull final Projectile projectile, @Nullable Entity hitEntity) {
+        ProjectileHitEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ProjectileHitEvent(projectile, hitEntity);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_ProjectileHitEvent(projectile, hitEntity);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_ProjectileHitEvent(@NotNull final Projectile projectile, @Nullable Block hitBlock) {
+        this.hitEntity = null;
+        this.hitBlock = null;
+        this.hitFace = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_ProjectileHitEvent(projectile, null, hitBlock, null);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ProjectileHitEvent build(@NotNull final Projectile projectile, @Nullable Block hitBlock) {
+        ProjectileHitEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ProjectileHitEvent(projectile, hitBlock);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_ProjectileHitEvent(projectile, hitBlock);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_ProjectileHitEvent(@NotNull final Projectile projectile, @Nullable Entity hitEntity, @Nullable Block hitBlock) {
+        this.hitEntity = null;
+        this.hitBlock = null;
+        this.hitFace = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_ProjectileHitEvent(projectile, hitEntity, hitBlock, null);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ProjectileHitEvent build(@NotNull final Projectile projectile, @Nullable Entity hitEntity, @Nullable Block hitBlock) {
+        ProjectileHitEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ProjectileHitEvent(projectile, hitEntity, hitBlock);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_ProjectileHitEvent(projectile, hitEntity, hitBlock);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_ProjectileHitEvent(@NotNull final Projectile projectile, @Nullable Entity hitEntity, @Nullable Block hitBlock, @Nullable BlockFace hitFace) {
+        this.hitEntity = null;
+        this.hitBlock = null;
+        this.hitFace = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(projectile);
+        this.hitEntity = hitEntity;
+        this.hitBlock = hitBlock;
+        this.hitFace = hitFace;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ProjectileHitEvent build(@NotNull final Projectile projectile, @Nullable Entity hitEntity, @Nullable Block hitBlock, @Nullable BlockFace hitFace) {
+        ProjectileHitEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ProjectileHitEvent(projectile, hitEntity, hitBlock, hitFace);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_ProjectileHitEvent(projectile, hitEntity, hitBlock, hitFace);
+        }
+        return floriumEvent;
     }
 }

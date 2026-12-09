@@ -21,7 +21,7 @@ public class PlayerInsertLecternBookEvent extends PlayerEvent implements Cancell
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Block block;
+    private Block block;
     private ItemStack book;
 
     private boolean cancelled;
@@ -94,5 +94,34 @@ public class PlayerInsertLecternBookEvent extends PlayerEvent implements Cancell
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerInsertLecternBookEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerInsertLecternBookEvent(final Player player, final Block block, final ItemStack book) {
+        this.block = null;
+        this.book = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.block = block;
+        this.book = book;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerInsertLecternBookEvent build(final Player player, final Block block, final ItemStack book) {
+        PlayerInsertLecternBookEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerInsertLecternBookEvent(player, block, book);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PlayerInsertLecternBookEvent(player, block, book);
+        }
+        return floriumEvent;
     }
 }

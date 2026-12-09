@@ -19,7 +19,7 @@ public class PlayerItemGroupCooldownEvent extends PlayerEvent implements Cancell
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final NamespacedKey cooldownGroup;
+    private NamespacedKey cooldownGroup;
     private int cooldown;
 
     private boolean cancelled;
@@ -77,5 +77,34 @@ public class PlayerItemGroupCooldownEvent extends PlayerEvent implements Cancell
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerItemGroupCooldownEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerItemGroupCooldownEvent(final Player player, final NamespacedKey cooldownGroup, final int cooldown) {
+        this.cooldownGroup = null;
+        this.cooldown = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.cooldownGroup = cooldownGroup;
+        this.cooldown = cooldown;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerItemGroupCooldownEvent build(final Player player, final NamespacedKey cooldownGroup, final int cooldown) {
+        PlayerItemGroupCooldownEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerItemGroupCooldownEvent(player, cooldownGroup, cooldown);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PlayerItemGroupCooldownEvent(player, cooldownGroup, cooldown);
+        }
+        return floriumEvent;
     }
 }

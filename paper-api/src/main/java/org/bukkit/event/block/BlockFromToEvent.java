@@ -78,4 +78,57 @@ public class BlockFromToEvent extends BlockEvent implements Cancellable {
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BlockFromToEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockFromToEvent(@NotNull final Block block, @NotNull final BlockFace face) {
+        this.to = null;
+        this.face = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(block);
+        this.face = face;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockFromToEvent build(@NotNull final Block block, @NotNull final BlockFace face) {
+        BlockFromToEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockFromToEvent(block, face);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockFromToEvent(block, face);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockFromToEvent(@NotNull final Block block, @NotNull final Block toBlock) {
+        this.to = null;
+        this.face = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_block_BlockFromToEvent(block, BlockFace.SELF);
+        this.to = toBlock;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockFromToEvent build(@NotNull final Block block, @NotNull final Block toBlock) {
+        BlockFromToEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockFromToEvent(block, toBlock);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockFromToEvent(block, toBlock);
+        }
+        return floriumEvent;
+    }
 }

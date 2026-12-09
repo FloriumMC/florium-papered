@@ -17,7 +17,6 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
 import java.io.FileNotFoundException;
-import java.io.IOException;
 import java.util.Map;
 import java.util.Set;
 import java.util.jar.JarFile;
@@ -67,7 +66,7 @@ public class DummyBukkitPluginLoader implements PluginLoader {
 
     @Override
     public @NotNull Map<Class<? extends Event>, Set<RegisteredListener>> createRegisteredListeners(@NotNull Listener listener, @NotNull Plugin plugin) {
-        return PaperPluginManagerImpl.getInstance().paperEventManager.createRegisteredListeners(listener, plugin);
+        return PaperPluginManagerImpl.getInstance().floriumEventMgr.createRegisteredListeners(listener, plugin);
     }
 
     @Override

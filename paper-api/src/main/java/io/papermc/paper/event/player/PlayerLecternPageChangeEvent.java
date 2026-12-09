@@ -14,10 +14,10 @@ public class PlayerLecternPageChangeEvent extends PlayerEvent implements Cancell
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Lectern lectern;
-    private final ItemStack book;
-    private final PageChangeDirection pageChangeDirection;
-    private final int oldPage;
+    private Lectern lectern;
+    private ItemStack book;
+    private PageChangeDirection pageChangeDirection;
+    private int oldPage;
     private int newPage;
 
     private boolean cancelled;
@@ -109,5 +109,40 @@ public class PlayerLecternPageChangeEvent extends PlayerEvent implements Cancell
     public enum PageChangeDirection {
         LEFT,
         RIGHT,
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerLecternPageChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerLecternPageChangeEvent(final Player player, final Lectern lectern, final ItemStack book, final PageChangeDirection pageChangeDirection, final int oldPage, final int newPage) {
+        this.lectern = null;
+        this.book = null;
+        this.pageChangeDirection = null;
+        this.oldPage = 0;
+        this.newPage = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.lectern = lectern;
+        this.book = book;
+        this.pageChangeDirection = pageChangeDirection;
+        this.oldPage = oldPage;
+        this.newPage = newPage;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerLecternPageChangeEvent build(final Player player, final Lectern lectern, final ItemStack book, final PageChangeDirection pageChangeDirection, final int oldPage, final int newPage) {
+        PlayerLecternPageChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerLecternPageChangeEvent(player, lectern, book, pageChangeDirection, oldPage, newPage);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PlayerLecternPageChangeEvent(player, lectern, book, pageChangeDirection, oldPage, newPage);
+        }
+        return floriumEvent;
     }
 }

@@ -21,7 +21,7 @@ public class LookupProfileEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final PlayerProfile profile;
+    private PlayerProfile profile;
 
     @ApiStatus.Internal
     public LookupProfileEvent(final PlayerProfile profile) {
@@ -49,9 +49,8 @@ public class LookupProfileEvent extends Event {
 
     /**
      * @return The profile that was recently looked up. This profile can be mutated
-     * @deprecated This event is only called after UUID lookups, properties set here will be ignored. Use {@link FillProfileEvent} for setting properties.
+     * @apiNote This event is only called after UUID lookups, properties set here will be ignored. Use {@link FillProfileEvent} for setting properties.
      */
-    @Deprecated(forRemoval = true, since = "1.21.9")
     public PlayerProfile getPlayerProfile() {
         return this.profile;
     }
@@ -63,5 +62,31 @@ public class LookupProfileEvent extends Event {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<LookupProfileEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_profile_LookupProfileEvent(final PlayerProfile profile) {
+        this.profile = null;
+        super.floriumInit(!Bukkit.isPrimaryThread());
+        this.profile = profile;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static LookupProfileEvent build(final PlayerProfile profile) {
+        LookupProfileEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new LookupProfileEvent(profile);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_profile_LookupProfileEvent(profile);
+        }
+        return floriumEvent;
     }
 }

@@ -1,7 +1,6 @@
 package org.bukkit.event.entity;
 
 import com.google.common.base.Preconditions;
-import org.bukkit.Warning;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.LivingEntity;
@@ -14,17 +13,15 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Called when a living entity receives knockback.
  *
- * @deprecated use {@link io.papermc.paper.event.entity.EntityKnockbackEvent}
+ * @apiNote use {@link io.papermc.paper.event.entity.EntityKnockbackEvent}
  */
-@Deprecated(forRemoval = true) // Paper
-@Warning(propagate = false)
 public class EntityKnockbackEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final KnockbackCause cause;
-    private final double force;
-    private final Vector rawKnockback;
+    private KnockbackCause cause;
+    private double force;
+    private Vector rawKnockback;
     private Vector knockback;
 
     private boolean cancelled;
@@ -159,5 +156,39 @@ public class EntityKnockbackEvent extends EntityEvent implements Cancellable {
          * Knockback with an unknown cause.
          */
         UNKNOWN;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityKnockbackEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityKnockbackEvent(@NotNull final LivingEntity entity, @NotNull final KnockbackCause cause, final double force, @NotNull final Vector rawKnockback, @NotNull final Vector knockback) {
+        this.cause = null;
+        this.force = 0;
+        this.rawKnockback = null;
+        this.knockback = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+
+        this.cause = cause;
+        this.force = force;
+        this.rawKnockback = rawKnockback;
+        this.knockback = knockback;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityKnockbackEvent build(@NotNull final LivingEntity entity, @NotNull final KnockbackCause cause, final double force, @NotNull final Vector rawKnockback, @NotNull final Vector knockback) {
+        EntityKnockbackEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityKnockbackEvent(entity, cause, force, rawKnockback, knockback);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityKnockbackEvent(entity, cause, force, rawKnockback, knockback);
+        }
+        return floriumEvent;
     }
 }

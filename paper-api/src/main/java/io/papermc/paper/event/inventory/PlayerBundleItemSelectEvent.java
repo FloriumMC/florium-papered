@@ -21,16 +21,16 @@ public final class PlayerBundleItemSelectEvent extends InventoryEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final ItemStack bundle;
-    private final int rawSlot;
-    private final int slot;
+    private ItemStack bundle;
+    private int rawSlot;
+    private int slot;
 
-    private final ItemStack previousItem;
-    private final ItemStack selectedItem;
+    private ItemStack previousItem;
+    private ItemStack selectedItem;
 
-    private final int previousIndex;
-    private final int selectedIndex;
-    private final Direction direction;
+    private int previousIndex;
+    private int selectedIndex;
+    private Direction direction;
 
     @ApiStatus.Internal
     public PlayerBundleItemSelectEvent(final InventoryView view, final ItemStack bundle, final int rawSlot, final ItemStack previousItem, final ItemStack selectedItem, final int previousIndex, final int selectedIndex, final Direction direction) {
@@ -195,5 +195,48 @@ public final class PlayerBundleItemSelectEvent extends InventoryEvent {
                 case UNKNOWN -> UNKNOWN;
             };
         }
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerBundleItemSelectEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_inventory_PlayerBundleItemSelectEvent(final InventoryView view, final ItemStack bundle, final int rawSlot, final ItemStack previousItem, final ItemStack selectedItem, final int previousIndex, final int selectedIndex, final Direction direction) {
+        this.bundle = null;
+        this.rawSlot = 0;
+        this.slot = 0;
+        this.previousItem = null;
+        this.selectedItem = null;
+        this.previousIndex = 0;
+        this.selectedIndex = 0;
+        this.direction = null;
+        super.floriumInit_org_bukkit_event_inventory_InventoryEvent(view);
+
+        this.bundle = bundle;
+        this.rawSlot = rawSlot;
+        this.slot = view.convertSlot(rawSlot);
+
+        this.previousItem = previousItem;
+        this.selectedItem = selectedItem;
+
+        this.previousIndex = previousIndex;
+        this.selectedIndex = selectedIndex;
+        this.direction = direction;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerBundleItemSelectEvent build(final InventoryView view, final ItemStack bundle, final int rawSlot, final ItemStack previousItem, final ItemStack selectedItem, final int previousIndex, final int selectedIndex, final Direction direction) {
+        PlayerBundleItemSelectEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerBundleItemSelectEvent(view, bundle, rawSlot, previousItem, selectedItem, previousIndex, selectedIndex, direction);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_inventory_PlayerBundleItemSelectEvent(view, bundle, rawSlot, previousItem, selectedItem, previousIndex, selectedIndex, direction);
+        }
+        return floriumEvent;
     }
 }

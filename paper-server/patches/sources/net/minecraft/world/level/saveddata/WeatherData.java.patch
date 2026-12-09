@@ -16,7 +16,7 @@
 +
 +        org.bukkit.World world = this.level == null ? null : this.level.getWorld();
 +        if (world != null) {
-+            org.bukkit.event.weather.ThunderChangeEvent thunder = new org.bukkit.event.weather.ThunderChangeEvent(world, thundering, cause); // Paper - Add cause to Weather/ThunderChangeEvents
++            org.bukkit.event.weather.ThunderChangeEvent thunder = org.bukkit.event.weather.ThunderChangeEvent.build(world, thundering, cause); // Paper - Add cause to Weather/ThunderChangeEvents // Florium - reuse event instances
 +            org.bukkit.Bukkit.getServer().getPluginManager().callEvent(thunder);
 +            if (thunder.isCancelled()) {
 +                return;
@@ -43,7 +43,7 @@
 +
 +        org.bukkit.World world = this.level == null ? null : this.level.getWorld();
 +        if (world != null) {
-+            org.bukkit.event.weather.WeatherChangeEvent weather = new org.bukkit.event.weather.WeatherChangeEvent(world, raining, cause); // Paper - Add cause to Weather/ThunderChangeEvents
++            org.bukkit.event.weather.WeatherChangeEvent weather = org.bukkit.event.weather.WeatherChangeEvent.build(world, raining, cause); // Paper - Add cause to Weather/ThunderChangeEvents // Florium - reuse event instances
 +            org.bukkit.Bukkit.getServer().getPluginManager().callEvent(weather);
 +            if (weather.isCancelled()) {
 +                return;

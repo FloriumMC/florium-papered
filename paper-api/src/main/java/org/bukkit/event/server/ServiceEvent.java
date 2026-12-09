@@ -10,7 +10,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public abstract class ServiceEvent extends ServerEvent {
 
-    private final RegisteredServiceProvider<?> provider;
+    private RegisteredServiceProvider<?> provider;
 
     protected ServiceEvent(@NotNull final RegisteredServiceProvider<?> provider) {
         this.provider = provider;
@@ -19,5 +19,14 @@ public abstract class ServiceEvent extends ServerEvent {
     @NotNull
     public RegisteredServiceProvider<?> getProvider() {
         return this.provider;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_server_ServiceEvent(@NotNull final RegisteredServiceProvider<?> provider) {
+        this.provider = null;
+        super.floriumInit_org_bukkit_event_server_ServerEvent();
+        this.provider = provider;
     }
 }

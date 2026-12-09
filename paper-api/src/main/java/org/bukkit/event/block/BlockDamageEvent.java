@@ -21,15 +21,14 @@ public class BlockDamageEvent extends BlockEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final BlockFace blockFace;
-    private final ItemStack itemInHand;
-    private final Player player;
+    private BlockFace blockFace;
+    private ItemStack itemInHand;
+    private Player player;
     private boolean instaBreak;
 
     private boolean cancelled;
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public BlockDamageEvent(@NotNull final Player player, @NotNull final Block block, @NotNull final ItemStack itemInHand, final boolean instaBreak) {
         this(player, block, null, itemInHand, instaBreak);
     }
@@ -113,5 +112,65 @@ public class BlockDamageEvent extends BlockEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BlockDamageEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockDamageEvent(@NotNull final Player player, @NotNull final Block block, @NotNull final ItemStack itemInHand, final boolean instaBreak) {
+        this.blockFace = null;
+        this.itemInHand = null;
+        this.player = null;
+        this.instaBreak = false;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_block_BlockDamageEvent(player, block, null, itemInHand, instaBreak);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockDamageEvent build(@NotNull final Player player, @NotNull final Block block, @NotNull final ItemStack itemInHand, final boolean instaBreak) {
+        BlockDamageEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockDamageEvent(player, block, itemInHand, instaBreak);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockDamageEvent(player, block, itemInHand, instaBreak);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockDamageEvent(@NotNull final Player player, @NotNull final Block block, @NotNull final BlockFace blockFace, @NotNull final ItemStack itemInHand, final boolean instaBreak) {
+        this.blockFace = null;
+        this.itemInHand = null;
+        this.player = null;
+        this.instaBreak = false;
+        this.cancelled = false;
+        // Paper - Expose BlockFace
+        super.floriumInit_org_bukkit_event_block_BlockEvent(block);
+        this.instaBreak = instaBreak;
+        this.blockFace = blockFace;
+        this.itemInHand = itemInHand;
+        this.player = player;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockDamageEvent build(@NotNull final Player player, @NotNull final Block block, @NotNull final BlockFace blockFace, @NotNull final ItemStack itemInHand, final boolean instaBreak) {
+        BlockDamageEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockDamageEvent(player, block, blockFace, itemInHand, instaBreak);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockDamageEvent(player, block, blockFace, itemInHand, instaBreak);
+        }
+        return floriumEvent;
     }
 }

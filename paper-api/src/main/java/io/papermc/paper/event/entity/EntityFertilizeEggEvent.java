@@ -31,9 +31,9 @@ public class EntityFertilizeEggEvent extends EntityEvent implements Cancellable 
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final LivingEntity father;
-    private final @Nullable Player breeder;
-    private final @Nullable ItemStack bredWith;
+    private LivingEntity father;
+    private @Nullable Player breeder;
+    private @Nullable ItemStack bredWith;
     private int experience;
 
     private boolean cancelled;
@@ -127,5 +127,38 @@ public class EntityFertilizeEggEvent extends EntityEvent implements Cancellable 
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityFertilizeEggEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_entity_EntityFertilizeEggEvent(final LivingEntity mother, final LivingEntity father, @Nullable final Player breeder, @Nullable final ItemStack bredWith, final int experience) {
+        this.father = null;
+        this.breeder = null;
+        this.bredWith = null;
+        this.experience = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(mother);
+        this.father = father;
+        this.breeder = breeder;
+        this.bredWith = bredWith;
+        this.experience = experience;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityFertilizeEggEvent build(final LivingEntity mother, final LivingEntity father, @Nullable final Player breeder, @Nullable final ItemStack bredWith, final int experience) {
+        EntityFertilizeEggEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityFertilizeEggEvent(mother, father, breeder, bredWith, experience);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_entity_EntityFertilizeEggEvent(mother, father, breeder, bredWith, experience);
+        }
+        return floriumEvent;
     }
 }

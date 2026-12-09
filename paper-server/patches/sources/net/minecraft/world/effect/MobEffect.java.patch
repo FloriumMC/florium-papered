@@ -4,7 +4,7 @@
          final int amplification,
          final double scale
      ) {
-+        if (!new io.papermc.paper.event.entity.EntityEffectTickEvent(mob.getBukkitEntity(), org.bukkit.craftbukkit.potion.CraftPotionEffectType.minecraftToBukkit(this), amplification).callEvent()) { return; } // Paper - Add EntityEffectTickEvent
++        if (!io.papermc.paper.event.entity.EntityEffectTickEvent.build(mob.getBukkitEntity(), org.bukkit.craftbukkit.potion.CraftPotionEffectType.minecraftToBukkit(this), amplification).callEvent()) { return; } // Paper - Add EntityEffectTickEvent // Florium - reuse event instances
          this.applyEffectTick(level, mob, amplification);
      }
  

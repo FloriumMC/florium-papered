@@ -15,7 +15,7 @@ public class PlayerBedLeaveEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Block bed;
+    private Block bed;
     private boolean setBedSpawn;
     private boolean cancelled;
 
@@ -47,10 +47,9 @@ public class PlayerBedLeaveEvent extends PlayerEvent implements Cancellable {
      * {@link Player#setBedSpawnLocation(Location)}.
      *
      * @return {@code true} if the spawn location will be changed
-     * @deprecated the respawn point is now set when the player enter the bed and
+     * @apiNote the respawn point is now set when the player enter the bed and
      * this option doesn't work since MC 1.15.
      */
-    @Deprecated(forRemoval = true)
     public boolean shouldSetSpawnLocation() {
         return this.setBedSpawn;
     }
@@ -66,10 +65,9 @@ public class PlayerBedLeaveEvent extends PlayerEvent implements Cancellable {
      * {@link Player#setBedSpawnLocation(Location)}.
      *
      * @param setBedSpawn {@code true} to change the new spawn location
-     * @deprecated the respawn point is now set when the player enter the bed and
+     * @apiNote the respawn point is now set when the player enter the bed and
      * this option doesn't work since MC 1.15.
      */
-    @Deprecated(forRemoval = true)
     public void setSpawnLocation(boolean setBedSpawn) {
         this.setBedSpawn = setBedSpawn;
     }
@@ -93,5 +91,34 @@ public class PlayerBedLeaveEvent extends PlayerEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerBedLeaveEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerBedLeaveEvent(@NotNull final Player player, @NotNull final Block bed, boolean setBedSpawn) {
+        this.bed = null;
+        this.setBedSpawn = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.bed = bed;
+        this.setBedSpawn = setBedSpawn;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerBedLeaveEvent build(@NotNull final Player player, @NotNull final Block bed, boolean setBedSpawn) {
+        PlayerBedLeaveEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerBedLeaveEvent(player, bed, setBedSpawn);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerBedLeaveEvent(player, bed, setBedSpawn);
+        }
+        return floriumEvent;
     }
 }

@@ -17,7 +17,7 @@ public class PigZombieAngerEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Entity target;
+    private Entity target;
     private int newAnger;
 
     private boolean cancelled;
@@ -84,5 +84,34 @@ public class PigZombieAngerEvent extends EntityEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PigZombieAngerEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_PigZombieAngerEvent(@NotNull final PigZombie zombifiedPiglin, @Nullable final Entity target, final int newAnger) {
+        this.target = null;
+        this.newAnger = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(zombifiedPiglin);
+        this.target = target;
+        this.newAnger = newAnger;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PigZombieAngerEvent build(@NotNull final PigZombie zombifiedPiglin, @Nullable final Entity target, final int newAnger) {
+        PigZombieAngerEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PigZombieAngerEvent(zombifiedPiglin, target, newAnger);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_PigZombieAngerEvent(zombifiedPiglin, target, newAnger);
+        }
+        return floriumEvent;
     }
 }

@@ -14,7 +14,7 @@ public class PlayerConnectionReconfigureEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final PlayerConfigurationConnection connection;
+    private PlayerConfigurationConnection connection;
 
     @ApiStatus.Internal
     public PlayerConnectionReconfigureEvent(final PlayerConfigurationConnection connection) {
@@ -33,5 +33,31 @@ public class PlayerConnectionReconfigureEvent extends Event {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerConnectionReconfigureEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_connection_configuration_PlayerConnectionReconfigureEvent(final PlayerConfigurationConnection connection) {
+        this.connection = null;
+        super.floriumInit(!Bukkit.isPrimaryThread());
+        this.connection = connection;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerConnectionReconfigureEvent build(final PlayerConfigurationConnection connection) {
+        PlayerConnectionReconfigureEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerConnectionReconfigureEvent(connection);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_connection_configuration_PlayerConnectionReconfigureEvent(connection);
+        }
+        return floriumEvent;
     }
 }

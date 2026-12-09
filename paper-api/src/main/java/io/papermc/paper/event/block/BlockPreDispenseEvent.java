@@ -13,8 +13,8 @@ public class BlockPreDispenseEvent extends BlockEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final ItemStack itemStack;
-    private final int slot;
+    private ItemStack itemStack;
+    private int slot;
 
     private boolean cancelled;
 
@@ -60,5 +60,34 @@ public class BlockPreDispenseEvent extends BlockEvent implements Cancellable {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BlockPreDispenseEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_block_BlockPreDispenseEvent(final Block block, final ItemStack itemStack, final int slot) {
+        this.itemStack = null;
+        this.slot = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(block);
+        this.itemStack = itemStack;
+        this.slot = slot;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockPreDispenseEvent build(final Block block, final ItemStack itemStack, final int slot) {
+        BlockPreDispenseEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockPreDispenseEvent(block, itemStack, slot);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_block_BlockPreDispenseEvent(block, itemStack, slot);
+        }
+        return floriumEvent;
     }
 }

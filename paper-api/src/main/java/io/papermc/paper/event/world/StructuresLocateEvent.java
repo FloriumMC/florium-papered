@@ -33,7 +33,7 @@ public class StructuresLocateEvent extends WorldEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Location origin;
+    private Location origin;
     private @Nullable Result result;
     private List<Structure> structures;
     private int radius;
@@ -168,10 +168,43 @@ public class StructuresLocateEvent extends WorldEvent implements Cancellable {
      */
     public record Result(Position pos, Structure structure) {
 
-        @Deprecated(forRemoval = true)
         public Location position() {
             //noinspection DataFlowIssue
             return this.pos.toLocation(null);
         }
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<StructuresLocateEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_world_StructuresLocateEvent(final World world, final Location origin, final List<Structure> structures, final int radius, final boolean findUnexplored) {
+        this.origin = null;
+        this.result = null;
+        this.structures = null;
+        this.radius = 0;
+        this.findUnexplored = false;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_world_WorldEvent(world);
+        this.origin = origin;
+        this.structures = structures;
+        this.radius = radius;
+        this.findUnexplored = findUnexplored;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static StructuresLocateEvent build(final World world, final Location origin, final List<Structure> structures, final int radius, final boolean findUnexplored) {
+        StructuresLocateEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new StructuresLocateEvent(world, origin, structures, radius, findUnexplored);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_world_StructuresLocateEvent(world, origin, structures, radius, findUnexplored);
+        }
+        return floriumEvent;
     }
 }

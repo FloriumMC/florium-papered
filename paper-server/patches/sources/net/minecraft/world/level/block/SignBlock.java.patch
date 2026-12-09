@@ -23,7 +23,7 @@
 +        org.bukkit.entity.Player bukkitPlayer = (org.bukkit.entity.Player) player.getBukkitEntity();
 +        org.bukkit.block.Block bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(sign.getLevel(), sign.getBlockPos());
 +        org.bukkit.craftbukkit.block.CraftSign<?> bukkitSign = (org.bukkit.craftbukkit.block.CraftSign<?>) org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(bukkitBlock);
-+        io.papermc.paper.event.player.PlayerOpenSignEvent event = new io.papermc.paper.event.player.PlayerOpenSignEvent(
++        io.papermc.paper.event.player.PlayerOpenSignEvent event = io.papermc.paper.event.player.PlayerOpenSignEvent.build( // Florium - reuse event instances
 +            bukkitPlayer,
 +            bukkitSign,
 +            org.bukkit.craftbukkit.block.sign.CraftSignSide.fromVanilla(slot),

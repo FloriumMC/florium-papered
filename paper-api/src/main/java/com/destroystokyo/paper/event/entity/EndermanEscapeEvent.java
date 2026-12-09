@@ -12,7 +12,7 @@ public class EndermanEscapeEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Reason reason;
+    private Reason reason;
     private boolean cancelled;
 
     @ApiStatus.Internal
@@ -82,5 +82,32 @@ public class EndermanEscapeEvent extends EntityEvent implements Cancellable {
          * Specific case for {@link #CRITICAL_HIT} where the enderman is taking damage by drowning (ex: rain)
          */
         DROWN
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EndermanEscapeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_entity_EndermanEscapeEvent(final Enderman entity, final Reason reason) {
+        this.reason = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        this.reason = reason;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EndermanEscapeEvent build(final Enderman entity, final Reason reason) {
+        EndermanEscapeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EndermanEscapeEvent(entity, reason);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_entity_EndermanEscapeEvent(entity, reason);
+        }
+        return floriumEvent;
     }
 }

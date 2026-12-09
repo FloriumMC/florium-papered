@@ -24,7 +24,7 @@ public class PlayerItemConsumeEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final EquipmentSlot hand;
+    private EquipmentSlot hand;
     private ItemStack item;
     @Nullable private ItemStack replacement;
 
@@ -39,7 +39,6 @@ public class PlayerItemConsumeEvent extends PlayerEvent implements Cancellable {
     }
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.19.2", forRemoval = true)
     public PlayerItemConsumeEvent(@NotNull final Player player, @NotNull final ItemStack item) {
         this(player, item, EquipmentSlot.HAND);
     }
@@ -119,5 +118,61 @@ public class PlayerItemConsumeEvent extends PlayerEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerItemConsumeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerItemConsumeEvent(@NotNull final Player player, @NotNull final ItemStack item, @NotNull final EquipmentSlot hand) {
+        this.hand = null;
+        this.item = null;
+        this.replacement = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+
+        this.item = item;
+        this.hand = hand;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerItemConsumeEvent build(@NotNull final Player player, @NotNull final ItemStack item, @NotNull final EquipmentSlot hand) {
+        PlayerItemConsumeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerItemConsumeEvent(player, item, hand);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerItemConsumeEvent(player, item, hand);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerItemConsumeEvent(@NotNull final Player player, @NotNull final ItemStack item) {
+        this.hand = null;
+        this.item = null;
+        this.replacement = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_player_PlayerItemConsumeEvent(player, item, EquipmentSlot.HAND);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerItemConsumeEvent build(@NotNull final Player player, @NotNull final ItemStack item) {
+        PlayerItemConsumeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerItemConsumeEvent(player, item);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerItemConsumeEvent(player, item);
+        }
+        return floriumEvent;
     }
 }

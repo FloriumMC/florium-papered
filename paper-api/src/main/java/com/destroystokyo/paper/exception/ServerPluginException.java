@@ -23,7 +23,7 @@ public class ServerPluginException extends ServerException {
         this.responsiblePlugin = checkNotNull(responsiblePlugin, "responsiblePlugin");
     }
 
-    private final Plugin responsiblePlugin;
+    private Plugin responsiblePlugin;
 
     /**
      * Gets the plugin which is directly responsible for the exception being thrown
@@ -32,5 +32,10 @@ public class ServerPluginException extends ServerException {
      */
     public Plugin getResponsiblePlugin() {
         return responsiblePlugin;
+    }
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected void floriumReset(String message, Throwable cause, boolean causeMessage, Plugin responsiblePlugin) {
+        this.floriumResetMessage(message, cause, causeMessage);
+        this.responsiblePlugin = checkNotNull(responsiblePlugin, "responsiblePlugin");
     }
 }

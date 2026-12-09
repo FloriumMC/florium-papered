@@ -11,7 +11,7 @@ public class ServerLoadEvent extends ServerEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final LoadType type;
+    private LoadType type;
 
     @ApiStatus.Internal
     public ServerLoadEvent(@NotNull LoadType type) {
@@ -45,5 +45,31 @@ public class ServerLoadEvent extends ServerEvent {
     public enum LoadType {
         STARTUP,
         RELOAD
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<ServerLoadEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_server_ServerLoadEvent(@NotNull LoadType type) {
+        this.type = null;
+        super.floriumInit_org_bukkit_event_server_ServerEvent();
+        this.type = type;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ServerLoadEvent build(@NotNull LoadType type) {
+        ServerLoadEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ServerLoadEvent(type);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_server_ServerLoadEvent(type);
+        }
+        return floriumEvent;
     }
 }

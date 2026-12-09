@@ -25,8 +25,8 @@ public class PlayerHandshakeEvent extends Event implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final String originalHandshake;
-    private final String originalSocketAddressHostname;
+    private String originalHandshake;
+    private String originalSocketAddressHostname;
     private @Nullable String serverHostname;
     private @Nullable String socketAddressHostname;
     private @Nullable UUID uniqueId;
@@ -36,7 +36,6 @@ public class PlayerHandshakeEvent extends Event implements Cancellable {
 
     private boolean cancelled;
 
-    @Deprecated
     @ApiStatus.Internal
     public PlayerHandshakeEvent(final String originalHandshake, final boolean cancelled) {
         this(originalHandshake, "127.0.0.1", cancelled);
@@ -201,9 +200,8 @@ public class PlayerHandshakeEvent extends Event implements Cancellable {
      * Gets the message to display to the client when authentication fails.
      *
      * @return the message to display to the client
-     * @deprecated use {@link #failMessage()}
+     * @apiNote use {@link #failMessage()}
      */
-    @Deprecated
     public String getFailMessage() {
         return LegacyComponentSerializer.legacySection().serialize(this.failMessage());
     }
@@ -212,9 +210,8 @@ public class PlayerHandshakeEvent extends Event implements Cancellable {
      * Sets the message to display to the client when authentication fails.
      *
      * @param failMessage the message to display to the client
-     * @deprecated use {@link #failMessage(Component)}
+     * @apiNote use {@link #failMessage(Component)}
      */
-    @Deprecated
     public void setFailMessage(final String failMessage) {
         Preconditions.checkArgument(failMessage != null && !failMessage.isEmpty(), "fail message cannot be null or empty");
         this.failMessage(LegacyComponentSerializer.legacySection().deserialize(failMessage));
@@ -249,5 +246,71 @@ public class PlayerHandshakeEvent extends Event implements Cancellable {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerHandshakeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_player_PlayerHandshakeEvent(final String originalHandshake, final boolean cancelled) {
+        this.originalHandshake = null;
+        this.originalSocketAddressHostname = null;
+        this.serverHostname = null;
+        this.socketAddressHostname = null;
+        this.uniqueId = null;
+        this.propertiesJson = null;
+        this.failed = false;
+        this.failMessage = Component.text("If you wish to use IP forwarding, please enable it in your BungeeCord config as well!", NamedTextColor.YELLOW);
+        this.cancelled = false;
+        this.floriumInit_com_destroystokyo_paper_event_player_PlayerHandshakeEvent(originalHandshake, "127.0.0.1", cancelled);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerHandshakeEvent build(final String originalHandshake, final boolean cancelled) {
+        PlayerHandshakeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerHandshakeEvent(originalHandshake, cancelled);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_player_PlayerHandshakeEvent(originalHandshake, cancelled);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_player_PlayerHandshakeEvent(final String originalHandshake, final String originalSocketAddressHostname, final boolean cancelled) {
+        this.originalHandshake = null;
+        this.originalSocketAddressHostname = null;
+        this.serverHostname = null;
+        this.socketAddressHostname = null;
+        this.uniqueId = null;
+        this.propertiesJson = null;
+        this.failed = false;
+        this.failMessage = Component.text("If you wish to use IP forwarding, please enable it in your BungeeCord config as well!", NamedTextColor.YELLOW);
+        this.cancelled = false;
+        super.floriumInit(true);
+        this.originalHandshake = originalHandshake;
+        this.originalSocketAddressHostname = originalSocketAddressHostname;
+        this.cancelled = cancelled;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerHandshakeEvent build(final String originalHandshake, final String originalSocketAddressHostname, final boolean cancelled) {
+        PlayerHandshakeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerHandshakeEvent(originalHandshake, originalSocketAddressHostname, cancelled);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_player_PlayerHandshakeEvent(originalHandshake, originalSocketAddressHostname, cancelled);
+        }
+        return floriumEvent;
     }
 }

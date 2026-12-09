@@ -20,11 +20,11 @@ public class PrepareItemEnchantEvent extends InventoryEvent implements Cancellab
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Player enchanter;
-    private final Block table;
-    private final ItemStack item;
-    private final EnchantmentOffer[] offers;
-    private final int bonus;
+    private Player enchanter;
+    private Block table;
+    private ItemStack item;
+    private EnchantmentOffer[] offers;
+    private int bonus;
 
     private boolean cancelled;
 
@@ -78,10 +78,9 @@ public class PrepareItemEnchantEvent extends InventoryEvent implements Cancellab
      * Get a list of offered experience level costs of the enchantment.
      *
      * @return experience level costs offered
-     * @deprecated Use {@link #getOffers()} instead of this method
+     * @apiNote Use {@link #getOffers()} instead of this method
      */
     @NotNull
-    @Deprecated(since = "1.20.5")
     public int[] getExpLevelCostsOffered() {
         int[] levelOffers = new int[this.offers.length];
         for (int i = 0; i < this.offers.length; i++) {
@@ -130,5 +129,41 @@ public class PrepareItemEnchantEvent extends InventoryEvent implements Cancellab
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PrepareItemEnchantEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_enchantment_PrepareItemEnchantEvent(@NotNull final Player enchanter, @NotNull EnchantmentView view, @NotNull final Block table, @NotNull final ItemStack item, @org.jetbrains.annotations.Nullable final EnchantmentOffer @NotNull [] offers, final int bonus) {
+        this.enchanter = null;
+        this.table = null;
+        this.item = null;
+        this.offers = null;
+        this.bonus = 0;
+        this.cancelled = false;
+        // Paper - offers can contain null values
+        super.floriumInit_org_bukkit_event_inventory_InventoryEvent(view);
+        this.enchanter = enchanter;
+        this.table = table;
+        this.item = item;
+        this.offers = offers;
+        this.bonus = bonus;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PrepareItemEnchantEvent build(@NotNull final Player enchanter, @NotNull EnchantmentView view, @NotNull final Block table, @NotNull final ItemStack item, @org.jetbrains.annotations.Nullable final EnchantmentOffer @NotNull [] offers, final int bonus) {
+        PrepareItemEnchantEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PrepareItemEnchantEvent(enchanter, view, table, item, offers, bonus);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_enchantment_PrepareItemEnchantEvent(enchanter, view, table, item, offers, bonus);
+        }
+        return floriumEvent;
     }
 }

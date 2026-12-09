@@ -286,7 +286,7 @@
 +                // Paper start - per-world time
 +                ServerClockManager.TimerMove timerMove = this.clockManager().resolveTimerMove(defaultClock.get(), ClockTimeMarkers.WAKE_UP_FROM_SLEEP);
 +                if (timerMove != null) {
-+                    event = new org.bukkit.event.world.TimeSkipEvent(
++                    event = org.bukkit.event.world.TimeSkipEvent.build( // Florium - reuse event instances
 +                        this.getWorld(),
 +                        org.bukkit.event.world.ClockTimeSkipEvent.SkipReason.NIGHT_SKIP,
 +                        timerMove.targetTime() - timerMove.currentTime()
@@ -573,7 +573,7 @@
      public void save(final @Nullable ProgressListener progressListener, final boolean flush, final boolean noSave) {
          ServerChunkCache chunkSource = this.getChunkSource();
          if (!noSave) {
-+            new org.bukkit.event.world.WorldSaveEvent(this.getWorld()).callEvent(); // CraftBukkit
++            org.bukkit.event.world.WorldSaveEvent.build(this.getWorld()).callEvent(); // CraftBukkit // Florium - reuse event instances
              if (progressListener != null) {
                  progressListener.progressStartNoAbort(Component.translatable("menu.savingLevel"));
              }
@@ -738,7 +738,7 @@
 +        if (entity != null) {
 +            float progressFloat = Mth.clamp(progress, 0, 10) / 10.0f;
 +            org.bukkit.craftbukkit.block.CraftBlock bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(this, blockPos);
-+            new io.papermc.paper.event.block.BlockBreakProgressUpdateEvent(bukkitBlock, progressFloat, entity.getBukkitEntity())
++            io.papermc.paper.event.block.BlockBreakProgressUpdateEvent.build(bukkitBlock, progressFloat, entity.getBukkitEntity()) // Florium - reuse event instances
 +                .callEvent();
 +        }
 +        // Paper end - Add BlockBreakProgressUpdateEvent
@@ -1259,7 +1259,7 @@
 +            final MapItemSavedData mapData = storage.get(MapItemSavedData.type(id)); // get populates the cache
 +            if (mapData != null) { // map was read, init it and return
 +                mapData.id = id;
-+                new org.bukkit.event.server.MapInitializeEvent(mapData.mapView).callEvent();
++                org.bukkit.event.server.MapInitializeEvent.build(mapData.mapView).callEvent(); // Florium - reuse event instances
 +                return mapData;
 +            }
 +
@@ -1278,7 +1278,7 @@
      public void setMapData(final MapId id, final MapItemSavedData data) {
 +        // CraftBukkit start
 +        data.id = id;
-+        org.bukkit.event.server.MapInitializeEvent event = new org.bukkit.event.server.MapInitializeEvent(data.mapView);
++        org.bukkit.event.server.MapInitializeEvent event = org.bukkit.event.server.MapInitializeEvent.build(data.mapView); // Florium - reuse event instances
 +        event.callEvent();
 +        // CraftBukkit end
          this.getServer().getDataStorage().set(MapItemSavedData.type(id), data);
@@ -1295,7 +1295,7 @@
 +            this.serverLevelData.setSpawn(respawnData);
 +            this.server.getPlayerList().broadcastAll(new net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket(respawnData), this.dimension());
 +            this.server.updateEffectiveRespawnData();
-+            new org.bukkit.event.world.SpawnChangeEvent(this.getWorld(), previousLocation).callEvent();
++            org.bukkit.event.world.SpawnChangeEvent.build(this.getWorld(), previousLocation).callEvent(); // Florium - reuse event instances
 +        }
 +        final net.minecraft.world.level.storage.PrimaryLevelData overworldData = (net.minecraft.world.level.storage.PrimaryLevelData) this.server.getWorldData();
 +        if (overworldData.respawnDimension != this.dimension()) {
@@ -1442,7 +1442,7 @@
 +                entity.originWorld = ServerLevel.this.getWorld().getUID();
 +            }
 +            // Paper end - Entity origin API
-+            new com.destroystokyo.paper.event.entity.EntityAddToWorldEvent(entity.getBukkitEntity(), ServerLevel.this.getWorld()).callEvent(); // Paper - fire while valid
++            com.destroystokyo.paper.event.entity.EntityAddToWorldEvent.build(entity.getBukkitEntity(), ServerLevel.this.getWorld()).callEvent(); // Paper - fire while valid // Florium - reuse event instances
          }
  
          @Override
@@ -1499,7 +1499,7 @@
 +                }
 +            }
 +            // CraftBukkit end
-+            new com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent(entity.getBukkitEntity(), ServerLevel.this.getWorld()).callEvent(); // Paper - fire while valid
++            com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent.build(entity.getBukkitEntity(), ServerLevel.this.getWorld()).callEvent(); // Paper - fire while valid // Florium - reuse event instances
          }
  
          @Override

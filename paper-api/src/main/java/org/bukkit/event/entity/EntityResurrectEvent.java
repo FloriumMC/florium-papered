@@ -17,7 +17,7 @@ public class EntityResurrectEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final EquipmentSlot hand;
+    private EquipmentSlot hand;
 
     private boolean cancelled;
 
@@ -28,7 +28,6 @@ public class EntityResurrectEvent extends EntityEvent implements Cancellable {
     }
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.19.2", forRemoval = true)
     public EntityResurrectEvent(@NotNull LivingEntity livingEntity) {
         this(livingEntity, null);
     }
@@ -69,5 +68,55 @@ public class EntityResurrectEvent extends EntityEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityResurrectEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityResurrectEvent(@NotNull LivingEntity livingEntity, @Nullable EquipmentSlot hand) {
+        this.hand = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(livingEntity);
+        this.hand = hand;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityResurrectEvent build(@NotNull LivingEntity livingEntity, @Nullable EquipmentSlot hand) {
+        EntityResurrectEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityResurrectEvent(livingEntity, hand);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityResurrectEvent(livingEntity, hand);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityResurrectEvent(@NotNull LivingEntity livingEntity) {
+        this.hand = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_EntityResurrectEvent(livingEntity, null);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityResurrectEvent build(@NotNull LivingEntity livingEntity) {
+        EntityResurrectEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityResurrectEvent(livingEntity);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityResurrectEvent(livingEntity);
+        }
+        return floriumEvent;
     }
 }

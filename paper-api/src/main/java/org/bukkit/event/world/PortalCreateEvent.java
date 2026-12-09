@@ -17,14 +17,13 @@ public class PortalCreateEvent extends WorldEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final List<BlockState> blocks;
-    private final Entity entity;
-    private final CreateReason reason;
+    private List<BlockState> blocks;
+    private Entity entity;
+    private CreateReason reason;
 
     private boolean cancelled;
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.14.1", forRemoval = true)
     public PortalCreateEvent(@NotNull final List<BlockState> blocks, @NotNull final World world, @NotNull CreateReason reason) {
         this(blocks, world, null, reason);
     }
@@ -108,5 +107,62 @@ public class PortalCreateEvent extends WorldEvent implements Cancellable {
          * entering an end portal.
          */
         END_PLATFORM
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PortalCreateEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_world_PortalCreateEvent(@NotNull final List<BlockState> blocks, @NotNull final World world, @NotNull CreateReason reason) {
+        this.blocks = null;
+        this.entity = null;
+        this.reason = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_world_PortalCreateEvent(blocks, world, null, reason);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PortalCreateEvent build(@NotNull final List<BlockState> blocks, @NotNull final World world, @NotNull CreateReason reason) {
+        PortalCreateEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PortalCreateEvent(blocks, world, reason);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_world_PortalCreateEvent(blocks, world, reason);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_world_PortalCreateEvent(@NotNull final List<BlockState> blocks, @NotNull final World world, @Nullable Entity entity, @NotNull CreateReason reason) {
+        this.blocks = null;
+        this.entity = null;
+        this.reason = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_world_WorldEvent(world);
+
+        this.blocks = blocks;
+        this.entity = entity;
+        this.reason = reason;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PortalCreateEvent build(@NotNull final List<BlockState> blocks, @NotNull final World world, @Nullable Entity entity, @NotNull CreateReason reason) {
+        PortalCreateEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PortalCreateEvent(blocks, world, entity, reason);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_world_PortalCreateEvent(blocks, world, entity, reason);
+        }
+        return floriumEvent;
     }
 }

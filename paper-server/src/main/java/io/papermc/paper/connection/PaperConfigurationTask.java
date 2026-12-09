@@ -33,7 +33,7 @@ public class PaperConfigurationTask implements ConfigurationTask {
             return;
         }
         CONFIGURATION_POOL.execute(() -> {
-            AsyncPlayerConnectionConfigureEvent event = new AsyncPlayerConnectionConfigureEvent(this.packetListener.paperConnection);
+            AsyncPlayerConnectionConfigureEvent event = AsyncPlayerConnectionConfigureEvent.build(this.packetListener.paperConnection);
             event.callEvent();
             this.packetListener.finishCurrentTask(TYPE);
         });

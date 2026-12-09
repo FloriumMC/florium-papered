@@ -149,7 +149,7 @@
          if (this.isOnFire()) {
 -            entity.igniteForSeconds(5.0F);
 +            // CraftBukkit start
-+            org.bukkit.event.entity.EntityCombustByEntityEvent combustEvent = new org.bukkit.event.entity.EntityCombustByEntityEvent(this.getBukkitEntity(), entity.getBukkitEntity(), 5.0F);
++            org.bukkit.event.entity.EntityCombustByEntityEvent combustEvent = org.bukkit.event.entity.EntityCombustByEntityEvent.build(this.getBukkitEntity(), entity.getBukkitEntity(), 5.0F); // Florium - reuse event instances
 +            if (combustEvent.callEvent()) {
 +                entity.igniteForSeconds(combustEvent.getDuration(), false);
 +            }
@@ -217,7 +217,7 @@
 +            ItemStack pickupItem = this.getPickupItem();
 +            if (this.pickup == Pickup.ALLOWED && !pickupItem.isEmpty() && player.getInventory().canHold(pickupItem) > 0) {
 +                net.minecraft.world.entity.item.ItemEntity item = new net.minecraft.world.entity.item.ItemEntity(this.level(), this.getX(), this.getY(), this.getZ(), pickupItem);
-+                org.bukkit.event.player.PlayerPickupArrowEvent event = new org.bukkit.event.player.PlayerPickupArrowEvent((org.bukkit.entity.Player) player.getBukkitEntity(), (org.bukkit.entity.Item) item.getBukkitEntity(), (org.bukkit.entity.AbstractArrow) this.getBukkitEntity());
++                org.bukkit.event.player.PlayerPickupArrowEvent event = org.bukkit.event.player.PlayerPickupArrowEvent.build((org.bukkit.entity.Player) player.getBukkitEntity(), (org.bukkit.entity.Item) item.getBukkitEntity(), (org.bukkit.entity.AbstractArrow) this.getBukkitEntity()); // Florium - reuse event instances
 +                // event.setCancelled(!player.canPickUpLoot()); TODO
 +                if (!event.callEvent()) {
 +                    return;

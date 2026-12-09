@@ -25,7 +25,7 @@ public class PlayerConnectionValidateLoginEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final PlayerConnection connection;
+    private PlayerConnection connection;
     private @Nullable Component kickMessage;
 
     @ApiStatus.Internal
@@ -95,5 +95,33 @@ public class PlayerConnectionValidateLoginEvent extends Event {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerConnectionValidateLoginEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_connection_PlayerConnectionValidateLoginEvent(final PlayerConnection connection, @Nullable final Component kickMessage) {
+        this.connection = null;
+        this.kickMessage = null;
+        super.floriumInit(false);
+        this.connection = connection;
+        this.kickMessage = kickMessage;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerConnectionValidateLoginEvent build(final PlayerConnection connection, @Nullable final Component kickMessage) {
+        PlayerConnectionValidateLoginEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerConnectionValidateLoginEvent(connection, kickMessage);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_connection_PlayerConnectionValidateLoginEvent(connection, kickMessage);
+        }
+        return floriumEvent;
     }
 }

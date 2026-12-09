@@ -16,7 +16,7 @@ public class PlayerItemBreakEvent extends PlayerEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final ItemStack brokenItem;
+    private ItemStack brokenItem;
 
     @ApiStatus.Internal
     public PlayerItemBreakEvent(@NotNull final Player player, @NotNull final ItemStack brokenItem) {
@@ -43,5 +43,31 @@ public class PlayerItemBreakEvent extends PlayerEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerItemBreakEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerItemBreakEvent(@NotNull final Player player, @NotNull final ItemStack brokenItem) {
+        this.brokenItem = null;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.brokenItem = brokenItem;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerItemBreakEvent build(@NotNull final Player player, @NotNull final ItemStack brokenItem) {
+        PlayerItemBreakEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerItemBreakEvent(player, brokenItem);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_player_PlayerItemBreakEvent(player, brokenItem);
+        }
+        return floriumEvent;
     }
 }

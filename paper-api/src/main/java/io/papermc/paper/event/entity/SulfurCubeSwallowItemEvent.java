@@ -23,8 +23,8 @@ public class SulfurCubeSwallowItemEvent extends EntityEvent implements Cancellab
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Player player;
-    private final ItemStack oldItem;
+    private Player player;
+    private ItemStack oldItem;
     private ItemStack newItem;
 
     private boolean cancelled;
@@ -97,5 +97,36 @@ public class SulfurCubeSwallowItemEvent extends EntityEvent implements Cancellab
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<SulfurCubeSwallowItemEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_entity_SulfurCubeSwallowItemEvent(final SulfurCube sulfurCube, final Player player, final ItemStack oldItem, final ItemStack newItem) {
+        this.player = null;
+        this.oldItem = null;
+        this.newItem = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(sulfurCube);
+        this.player = player;
+        this.oldItem = oldItem;
+        this.newItem = newItem;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static SulfurCubeSwallowItemEvent build(final SulfurCube sulfurCube, final Player player, final ItemStack oldItem, final ItemStack newItem) {
+        SulfurCubeSwallowItemEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new SulfurCubeSwallowItemEvent(sulfurCube, player, oldItem, newItem);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_entity_SulfurCubeSwallowItemEvent(sulfurCube, player, oldItem, newItem);
+        }
+        return floriumEvent;
     }
 }

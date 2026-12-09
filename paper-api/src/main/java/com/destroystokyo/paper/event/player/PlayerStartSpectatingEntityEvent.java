@@ -16,8 +16,8 @@ public class PlayerStartSpectatingEntityEvent extends PlayerEvent implements Can
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Entity currentSpectatorTarget;
-    private final Entity newSpectatorTarget;
+    private Entity currentSpectatorTarget;
+    private Entity newSpectatorTarget;
 
     private boolean cancelled;
 
@@ -63,6 +63,35 @@ public class PlayerStartSpectatingEntityEvent extends PlayerEvent implements Can
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerStartSpectatingEntityEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_player_PlayerStartSpectatingEntityEvent(final Player player, final Entity currentSpectatorTarget, final Entity newSpectatorTarget) {
+        this.currentSpectatorTarget = null;
+        this.newSpectatorTarget = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.currentSpectatorTarget = currentSpectatorTarget;
+        this.newSpectatorTarget = newSpectatorTarget;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerStartSpectatingEntityEvent build(final Player player, final Entity currentSpectatorTarget, final Entity newSpectatorTarget) {
+        PlayerStartSpectatingEntityEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerStartSpectatingEntityEvent(player, currentSpectatorTarget, newSpectatorTarget);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_player_PlayerStartSpectatingEntityEvent(player, currentSpectatorTarget, newSpectatorTarget);
+        }
+        return floriumEvent;
     }
 }
 

@@ -8,7 +8,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public abstract class PluginEvent extends ServerEvent {
 
-    private final Plugin plugin;
+    private Plugin plugin;
 
     protected PluginEvent(@NotNull final Plugin plugin) {
         this.plugin = plugin;
@@ -22,5 +22,14 @@ public abstract class PluginEvent extends ServerEvent {
     @NotNull
     public Plugin getPlugin() {
         return this.plugin;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_server_PluginEvent(@NotNull final Plugin plugin) {
+        this.plugin = null;
+        super.floriumInit_org_bukkit_event_server_ServerEvent();
+        this.plugin = plugin;
     }
 }

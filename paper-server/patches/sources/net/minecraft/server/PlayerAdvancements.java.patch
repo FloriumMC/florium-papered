@@ -30,7 +30,7 @@
          boolean wasDone = progress.isDone();
          if (progress.grantProgress(criterion)) {
 +            // Paper start - Add PlayerAdvancementCriterionGrantEvent
-+            if (!new com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent(this.player.getBukkitEntity(), holder.toBukkit(), criterion).callEvent()) {
++            if (!com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent.build(this.player.getBukkitEntity(), holder.toBukkit(), criterion).callEvent()) { // Florium - reuse event instances
 +                progress.revokeProgress(criterion);
 +                return false;
 +            }
@@ -44,7 +44,7 @@
 +                    .filter(net.minecraft.advancements.DisplayInfo::announceToChat)
 +                    .map(display -> io.papermc.paper.adventure.PaperAdventure.asAdventure(display.type().createAnnouncement(holder, this.player)))
 +                    .orElse(null);
-+                final org.bukkit.event.player.PlayerAdvancementDoneEvent event = new org.bukkit.event.player.PlayerAdvancementDoneEvent(this.player.getBukkitEntity(), holder.toBukkit(), message);
++                final org.bukkit.event.player.PlayerAdvancementDoneEvent event = org.bukkit.event.player.PlayerAdvancementDoneEvent.build(this.player.getBukkitEntity(), holder.toBukkit(), message); // Florium - reuse event instances
 +                this.player.level().getCraftServer().getPluginManager().callEvent(event); // CraftBukkit
 +                // Paper end
                  holder.value().rewards().grant(this.player);

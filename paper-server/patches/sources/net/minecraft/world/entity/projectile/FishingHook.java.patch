@@ -46,14 +46,14 @@
              if (this.currentState == FishingHook.FishHookState.FLYING) {
                  if (this.hookedIn != null) {
                      this.setDeltaMovement(Vec3.ZERO);
-+                    new io.papermc.paper.event.entity.FishHookStateChangeEvent((org.bukkit.entity.FishHook) getBukkitEntity(), org.bukkit.entity.FishHook.HookState.HOOKED_ENTITY).callEvent(); // Paper - Add FishHookStateChangeEvent. #HOOKED_ENTITY
++                    io.papermc.paper.event.entity.FishHookStateChangeEvent.build((org.bukkit.entity.FishHook) getBukkitEntity(), org.bukkit.entity.FishHook.HookState.HOOKED_ENTITY).callEvent(); // Paper - Add FishHookStateChangeEvent. #HOOKED_ENTITY // Florium - reuse event instances
                      this.currentState = FishingHook.FishHookState.HOOKED_IN_ENTITY;
                      return;
                  }
  
                  if (isInWater) {
                      this.setDeltaMovement(this.getDeltaMovement().multiply(0.3, 0.2, 0.3));
-+                    new io.papermc.paper.event.entity.FishHookStateChangeEvent((org.bukkit.entity.FishHook) getBukkitEntity(), org.bukkit.entity.FishHook.HookState.BOBBING).callEvent(); // Paper - Add FishHookStateChangeEvent. #BOBBING
++                    io.papermc.paper.event.entity.FishHookStateChangeEvent.build((org.bukkit.entity.FishHook) getBukkitEntity(), org.bukkit.entity.FishHook.HookState.BOBBING).callEvent(); // Paper - Add FishHookStateChangeEvent. #BOBBING // Florium - reuse event instances
                      this.currentState = FishingHook.FishHookState.BOBBING;
                      return;
                  }
@@ -61,7 +61,7 @@
                              this.setPos(this.hookedIn.getX(), this.hookedIn.getY(0.8), this.hookedIn.getZ());
                          } else {
                              this.setHookedEntity(null);
-+                            new io.papermc.paper.event.entity.FishHookStateChangeEvent((org.bukkit.entity.FishHook) getBukkitEntity(), org.bukkit.entity.FishHook.HookState.UNHOOKED).callEvent(); // Paper - Add FishHookStateChangeEvent. #UNHOOKED
++                            io.papermc.paper.event.entity.FishHookStateChangeEvent.build((org.bukkit.entity.FishHook) getBukkitEntity(), org.bukkit.entity.FishHook.HookState.UNHOOKED).callEvent(); // Paper - Add FishHookStateChangeEvent. #UNHOOKED // Florium - reuse event instances
                              this.currentState = FishingHook.FishHookState.FLYING;
                          }
                      }
@@ -100,7 +100,7 @@
                  this.timeUntilHooked = 0;
                  this.getEntityData().set(DATA_BITING, false);
 +                // CraftBukkit start
-+                org.bukkit.event.player.PlayerFishEvent playerFishEvent = new org.bukkit.event.player.PlayerFishEvent((org.bukkit.entity.Player) this.getPlayerOwner().getBukkitEntity(), null, (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.event.player.PlayerFishEvent.State.FAILED_ATTEMPT);
++                org.bukkit.event.player.PlayerFishEvent playerFishEvent = org.bukkit.event.player.PlayerFishEvent.build((org.bukkit.entity.Player) this.getPlayerOwner().getBukkitEntity(), null, (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.event.player.PlayerFishEvent.State.FAILED_ATTEMPT); // Florium - reuse event instances
 +                playerFishEvent.callEvent();
 +                // CraftBukkit end
              }
@@ -111,7 +111,7 @@
                  }
              } else {
 +                // CraftBukkit start
-+                org.bukkit.event.player.PlayerFishEvent playerFishEvent = new org.bukkit.event.player.PlayerFishEvent((org.bukkit.entity.Player) this.getPlayerOwner().getBukkitEntity(), null, (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.event.player.PlayerFishEvent.State.BITE);
++                org.bukkit.event.player.PlayerFishEvent playerFishEvent = org.bukkit.event.player.PlayerFishEvent.build((org.bukkit.entity.Player) this.getPlayerOwner().getBukkitEntity(), null, (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.event.player.PlayerFishEvent.State.BITE); // Florium - reuse event instances
 +                if (!playerFishEvent.callEvent()) {
 +                    return;
 +                }
@@ -131,7 +131,7 @@
 +                // CraftBukkit end
 +                // Paper start - Add missing fishing event state
 +                if (this.getPlayerOwner() != null) {
-+                    org.bukkit.event.player.PlayerFishEvent playerFishEvent = new org.bukkit.event.player.PlayerFishEvent((org.bukkit.entity.Player) this.getPlayerOwner().getBukkitEntity(), null, (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.event.player.PlayerFishEvent.State.LURED);
++                    org.bukkit.event.player.PlayerFishEvent playerFishEvent = org.bukkit.event.player.PlayerFishEvent.build((org.bukkit.entity.Player) this.getPlayerOwner().getBukkitEntity(), null, (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.event.player.PlayerFishEvent.State.LURED); // Florium - reuse event instances
 +                    if (!playerFishEvent.callEvent()) {
 +                        this.timeUntilHooked = 0;
 +                        return;
@@ -172,7 +172,7 @@
              int dmg = 0;
              if (this.hookedIn != null) {
 +                // CraftBukkit start
-+                org.bukkit.event.player.PlayerFishEvent playerFishEvent = new org.bukkit.event.player.PlayerFishEvent((org.bukkit.entity.Player) owner.getBukkitEntity(), this.hookedIn.getBukkitEntity(), (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), org.bukkit.event.player.PlayerFishEvent.State.CAUGHT_ENTITY); // Paper - Add hand parameter to PlayerFishEvent
++                org.bukkit.event.player.PlayerFishEvent playerFishEvent = org.bukkit.event.player.PlayerFishEvent.build((org.bukkit.entity.Player) owner.getBukkitEntity(), this.hookedIn.getBukkitEntity(), (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), org.bukkit.event.player.PlayerFishEvent.State.CAUGHT_ENTITY); // Paper - Add hand parameter to PlayerFishEvent // Florium - reuse event instances
 +                if (!playerFishEvent.callEvent()) {
 +                    return 0;
 +                }
@@ -191,7 +191,7 @@
                  for (ItemStack itemStack : items) {
                      ItemEntity entity = new ItemEntity(this.level(), this.getX(), this.getY(), this.getZ(), itemStack);
 +                    // CraftBukkit start
-+                    org.bukkit.event.player.PlayerFishEvent playerFishEvent = new org.bukkit.event.player.PlayerFishEvent((org.bukkit.entity.Player) owner.getBukkitEntity(), entity.getBukkitEntity(), (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), org.bukkit.event.player.PlayerFishEvent.State.CAUGHT_FISH); // Paper - itemEntity may be null // Paper - Add hand parameter to PlayerFishEvent
++                    org.bukkit.event.player.PlayerFishEvent playerFishEvent = org.bukkit.event.player.PlayerFishEvent.build((org.bukkit.entity.Player) owner.getBukkitEntity(), entity.getBukkitEntity(), (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), org.bukkit.event.player.PlayerFishEvent.State.CAUGHT_FISH); // Paper - itemEntity may be null // Paper - Add hand parameter to PlayerFishEvent // Florium - reuse event instances
 +                    playerFishEvent.setExpToDrop(this.random.nextInt(6) + 1);
 +                    if (!playerFishEvent.callEvent()) {
 +                        return 0;
@@ -221,7 +221,7 @@
  
              if (this.onGround()) {
 +                // CraftBukkit start
-+                org.bukkit.event.player.PlayerFishEvent playerFishEvent = new org.bukkit.event.player.PlayerFishEvent((org.bukkit.entity.Player) owner.getBukkitEntity(), null, (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), org.bukkit.event.player.PlayerFishEvent.State.IN_GROUND); // Paper - Add hand parameter to PlayerFishEvent
++                org.bukkit.event.player.PlayerFishEvent playerFishEvent = org.bukkit.event.player.PlayerFishEvent.build((org.bukkit.entity.Player) owner.getBukkitEntity(), null, (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), org.bukkit.event.player.PlayerFishEvent.State.IN_GROUND); // Paper - Add hand parameter to PlayerFishEvent // Florium - reuse event instances
 +                if (!playerFishEvent.callEvent()) {
 +                    return 0;
 +                }
@@ -230,7 +230,7 @@
              }
 +            // CraftBukkit start
 +            if (dmg == 0) {
-+                org.bukkit.event.player.PlayerFishEvent playerFishEvent = new org.bukkit.event.player.PlayerFishEvent((org.bukkit.entity.Player) owner.getBukkitEntity(), null, (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), org.bukkit.event.player.PlayerFishEvent.State.REEL_IN); // Paper - Add hand parameter to PlayerFishEvent
++                org.bukkit.event.player.PlayerFishEvent playerFishEvent = org.bukkit.event.player.PlayerFishEvent.build((org.bukkit.entity.Player) owner.getBukkitEntity(), null, (org.bukkit.entity.FishHook) this.getBukkitEntity(), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), org.bukkit.event.player.PlayerFishEvent.State.REEL_IN); // Paper - Add hand parameter to PlayerFishEvent // Florium - reuse event instances
 +                if (!playerFishEvent.callEvent()) {
 +                    return 0;
 +                }

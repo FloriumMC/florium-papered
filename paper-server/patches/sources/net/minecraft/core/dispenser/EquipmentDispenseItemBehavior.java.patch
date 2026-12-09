@@ -31,7 +31,7 @@
 +        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, source.pos());
 +        org.bukkit.inventory.ItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(equip);
 +
-+        org.bukkit.event.block.BlockDispenseArmorEvent event = new org.bukkit.event.block.BlockDispenseArmorEvent(block, craftItem.clone(), target.getBukkitEntity());
++        org.bukkit.event.block.BlockDispenseArmorEvent event = org.bukkit.event.block.BlockDispenseArmorEvent.build(block, craftItem.clone(), target.getBukkitEntity()); // Florium - reuse event instances
 +        world.getCraftServer().getPluginManager().callEvent(event);
 +
 +        if (event.isCancelled()) {

@@ -18,7 +18,7 @@ public class ThrownEggHatchEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Egg egg;
+    private Egg egg;
     private boolean hatching;
     private byte numHatches;
     private EntityType hatchType;
@@ -113,5 +113,37 @@ public class ThrownEggHatchEvent extends Event {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<ThrownEggHatchEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_entity_ThrownEggHatchEvent(final Egg egg, final boolean hatching, final byte numHatches, final EntityType hatchingType) {
+        this.egg = null;
+        this.hatching = false;
+        this.numHatches = 0;
+        this.hatchType = null;
+        super.floriumInit();
+        this.egg = egg;
+        this.hatching = hatching;
+        this.numHatches = numHatches;
+        this.hatchType = hatchingType;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ThrownEggHatchEvent build(final Egg egg, final boolean hatching, final byte numHatches, final EntityType hatchingType) {
+        ThrownEggHatchEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ThrownEggHatchEvent(egg, hatching, numHatches, hatchingType);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_entity_ThrownEggHatchEvent(egg, hatching, numHatches, hatchingType);
+        }
+        return floriumEvent;
     }
 }

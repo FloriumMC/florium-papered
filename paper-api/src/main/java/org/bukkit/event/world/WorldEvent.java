@@ -9,7 +9,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public abstract class WorldEvent extends Event {
 
-    protected final World world;
+    protected World world;
 
     protected WorldEvent(@NotNull final World world) {
         this(world, false);
@@ -28,5 +28,20 @@ public abstract class WorldEvent extends Event {
     @NotNull
     public World getWorld() {
         return this.world;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_world_WorldEvent(@NotNull final World world) {
+        this.world = null;
+        this.floriumInit_org_bukkit_event_world_WorldEvent(world, false);
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_world_WorldEvent(@NotNull World world, boolean isAsync) {
+        this.world = null;
+        super.floriumInit(isAsync);
+        this.world = world;
     }
 }

@@ -2,7 +2,6 @@ package org.bukkit.event.entity;
 
 import java.util.List;
 import org.bukkit.PortalType;
-import org.bukkit.Warning;
 import org.bukkit.block.BlockState;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.Cancellable;
@@ -14,16 +13,14 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Thrown when a Living Entity creates a portal in a world.
  *
- * @deprecated Use {@link PortalCreateEvent}
+ * @apiNote Use {@link PortalCreateEvent}
  */
-@Deprecated(since = "1.14.1")
-@Warning(propagate = false)
 public class EntityCreatePortalEvent extends EntityEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final List<BlockState> blocks;
-    private final PortalType type;
+    private List<BlockState> blocks;
+    private PortalType type;
 
     private boolean cancelled;
 
@@ -80,5 +77,35 @@ public class EntityCreatePortalEvent extends EntityEvent implements Cancellable 
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityCreatePortalEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityCreatePortalEvent(@NotNull final LivingEntity livingEntity, @NotNull final List<BlockState> blocks, @NotNull final PortalType type) {
+        this.blocks = null;
+        this.type = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(livingEntity);
+
+        this.blocks = blocks;
+        this.type = type;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityCreatePortalEvent build(@NotNull final LivingEntity livingEntity, @NotNull final List<BlockState> blocks, @NotNull final PortalType type) {
+        EntityCreatePortalEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityCreatePortalEvent(livingEntity, blocks, type);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityCreatePortalEvent(livingEntity, blocks, type);
+        }
+        return floriumEvent;
     }
 }

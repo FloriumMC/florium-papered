@@ -17,7 +17,7 @@ public final class FishHookStateChangeEvent extends EntityEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final FishHook.HookState newHookState;
+    private FishHook.HookState newHookState;
 
     @ApiStatus.Internal
     public FishHookStateChangeEvent(final FishHook entity, final FishHook.HookState newHookState) {
@@ -48,5 +48,31 @@ public final class FishHookStateChangeEvent extends EntityEvent {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<FishHookStateChangeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_entity_FishHookStateChangeEvent(final FishHook entity, final FishHook.HookState newHookState) {
+        this.newHookState = null;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        this.newHookState = newHookState;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static FishHookStateChangeEvent build(final FishHook entity, final FishHook.HookState newHookState) {
+        FishHookStateChangeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new FishHookStateChangeEvent(entity, newHookState);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_entity_FishHookStateChangeEvent(entity, newHookState);
+        }
+        return floriumEvent;
     }
 }

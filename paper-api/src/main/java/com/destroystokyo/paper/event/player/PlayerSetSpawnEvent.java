@@ -20,7 +20,7 @@ public class PlayerSetSpawnEvent extends PlayerEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Cause cause;
+    private Cause cause;
     private @Nullable Location location;
     private boolean forced;
     private boolean notifyPlayer;
@@ -171,5 +171,40 @@ public class PlayerSetSpawnEvent extends PlayerEvent implements Cancellable {
          * Fallback cause.
          */
         UNKNOWN,
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerSetSpawnEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_player_PlayerSetSpawnEvent(final Player player, final Cause cause, @Nullable final Location location, final boolean forced, final boolean notifyPlayer, @Nullable final Component notification) {
+        this.cause = null;
+        this.location = null;
+        this.forced = false;
+        this.notifyPlayer = false;
+        this.notification = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.cause = cause;
+        this.location = location;
+        this.forced = forced;
+        this.notifyPlayer = notifyPlayer;
+        this.notification = notification;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerSetSpawnEvent build(final Player player, final Cause cause, @Nullable final Location location, final boolean forced, final boolean notifyPlayer, @Nullable final Component notification) {
+        PlayerSetSpawnEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerSetSpawnEvent(player, cause, location, forced, notifyPlayer, notification);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_player_PlayerSetSpawnEvent(player, cause, location, forced, notifyPlayer, notification);
+        }
+        return floriumEvent;
     }
 }

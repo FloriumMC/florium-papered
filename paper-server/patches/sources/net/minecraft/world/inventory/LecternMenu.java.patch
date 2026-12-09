@@ -56,7 +56,7 @@
 -                this.setData(0, currentPage - 1);
 +                // Paper start - Add PlayerLecternPageChangeEvent
 +                bukkitView = (org.bukkit.craftbukkit.inventory.CraftInventoryLectern) getBukkitView().getTopInventory();
-+                playerLecternPageChangeEvent = new io.papermc.paper.event.player.PlayerLecternPageChangeEvent((org.bukkit.entity.Player) player.getBukkitEntity(), bukkitView.getHolder(), bukkitView.getBook(), io.papermc.paper.event.player.PlayerLecternPageChangeEvent.PageChangeDirection.LEFT, currentPage, currentPage - 1);
++                playerLecternPageChangeEvent = io.papermc.paper.event.player.PlayerLecternPageChangeEvent.build((org.bukkit.entity.Player) player.getBukkitEntity(), bukkitView.getHolder(), bukkitView.getBook(), io.papermc.paper.event.player.PlayerLecternPageChangeEvent.PageChangeDirection.LEFT, currentPage, currentPage - 1); // Florium - reuse event instances
 +                if (!playerLecternPageChangeEvent.callEvent()) {
 +                    return false;
 +                }
@@ -69,7 +69,7 @@
 -                this.setData(0, currentPage + 1);
 +                // Paper start - Add PlayerLecternPageChangeEvent
 +                bukkitView = (org.bukkit.craftbukkit.inventory.CraftInventoryLectern) getBukkitView().getTopInventory();
-+                playerLecternPageChangeEvent = new io.papermc.paper.event.player.PlayerLecternPageChangeEvent((org.bukkit.entity.Player) player.getBukkitEntity(), bukkitView.getHolder(), bukkitView.getBook(), io.papermc.paper.event.player.PlayerLecternPageChangeEvent.PageChangeDirection.RIGHT, currentPage, currentPage + 1);
++                playerLecternPageChangeEvent = io.papermc.paper.event.player.PlayerLecternPageChangeEvent.build((org.bukkit.entity.Player) player.getBukkitEntity(), bukkitView.getHolder(), bukkitView.getBook(), io.papermc.paper.event.player.PlayerLecternPageChangeEvent.PageChangeDirection.RIGHT, currentPage, currentPage + 1); // Florium - reuse event instances
 +                if (!playerLecternPageChangeEvent.callEvent()) {
 +                    return false;
 +                }
@@ -83,7 +83,7 @@
                  }
  
 +                // CraftBukkit start - Event for taking the book
-+                org.bukkit.event.player.PlayerTakeLecternBookEvent event = new org.bukkit.event.player.PlayerTakeLecternBookEvent(this.player, this.getBukkitView().getTopInventory().getHolder());
++                org.bukkit.event.player.PlayerTakeLecternBookEvent event = org.bukkit.event.player.PlayerTakeLecternBookEvent.build(this.player, this.getBukkitView().getTopInventory().getHolder()); // Florium - reuse event instances
 +                if (!event.callEvent()) {
 +                    return false;
 +                }

@@ -13,9 +13,9 @@ public class ServerTickEndEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final int tickNumber;
-    private final double tickDuration;
-    private final long timeEnd;
+    private int tickNumber;
+    private double tickDuration;
+    private long timeEnd;
 
     @ApiStatus.Internal
     public ServerTickEndEvent(final int tickNumber, final double tickDuration, final long timeRemaining) {
@@ -58,5 +58,35 @@ public class ServerTickEndEvent extends Event {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<ServerTickEndEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_server_ServerTickEndEvent(final int tickNumber, final double tickDuration, final long timeRemaining) {
+        this.tickNumber = 0;
+        this.tickDuration = 0;
+        this.timeEnd = 0;
+        super.floriumInit();
+        this.tickNumber = tickNumber;
+        this.tickDuration = tickDuration;
+        this.timeEnd = System.nanoTime() + timeRemaining;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static ServerTickEndEvent build(final int tickNumber, final double tickDuration, final long timeRemaining) {
+        ServerTickEndEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new ServerTickEndEvent(tickNumber, tickDuration, timeRemaining);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_server_ServerTickEndEvent(tickNumber, tickDuration, timeRemaining);
+        }
+        return floriumEvent;
     }
 }

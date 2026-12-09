@@ -135,7 +135,7 @@
 +                    ItemStack oldCarried = this.getCarried();
 +                    this.setCarried(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(newCarried));
 +
-+                    org.bukkit.event.inventory.InventoryDragEvent event = new org.bukkit.event.inventory.InventoryDragEvent(
++                    org.bukkit.event.inventory.InventoryDragEvent event = org.bukkit.event.inventory.InventoryDragEvent.build( // Florium - reuse event instances
 +                        view,
 +                        newCarried,
 +                        org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(oldCarried),

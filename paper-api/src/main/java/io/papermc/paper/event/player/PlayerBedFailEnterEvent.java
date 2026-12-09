@@ -16,9 +16,9 @@ public class PlayerBedFailEnterEvent extends PlayerEvent implements Cancellable 
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final FailReason failReason;
-    private final Block bed;
-    private final BedEnterAction enterAction;
+    private FailReason failReason;
+    private Block bed;
+    private BedEnterAction enterAction;
     private boolean willExplode;
     private @Nullable Component message;
 
@@ -138,5 +138,40 @@ public class PlayerBedFailEnterEvent extends PlayerEvent implements Cancellable 
          * Entering the bed is prevented and the bed explodes.
          */
         EXPLOSION
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<PlayerBedFailEnterEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_PlayerBedFailEnterEvent(final Player player, final FailReason failReason, final Block bed, final boolean willExplode, @Nullable final Component message, BedEnterAction enterAction) {
+        this.failReason = null;
+        this.bed = null;
+        this.enterAction = null;
+        this.willExplode = false;
+        this.message = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player);
+        this.failReason = failReason;
+        this.bed = bed;
+        this.enterAction = enterAction;
+        this.willExplode = willExplode;
+        this.message = message;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static PlayerBedFailEnterEvent build(final Player player, final FailReason failReason, final Block bed, final boolean willExplode, @Nullable final Component message, BedEnterAction enterAction) {
+        PlayerBedFailEnterEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new PlayerBedFailEnterEvent(player, failReason, bed, willExplode, message, enterAction);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_io_papermc_paper_event_player_PlayerBedFailEnterEvent(player, failReason, bed, willExplode, message, enterAction);
+        }
+        return floriumEvent;
     }
 }

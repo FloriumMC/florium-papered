@@ -29,4 +29,20 @@ public abstract class PlayerEvent extends Event {
     public final Player getPlayer() {
         return this.player;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerEvent(@NotNull final Player player) {
+        this.player = null;
+        super.floriumInit();
+        this.player = player;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_player_PlayerEvent(@NotNull final Player player, boolean async) {
+        this.player = null;
+        super.floriumInit(async);
+        this.player = player;
+    }
 }

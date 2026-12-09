@@ -23,10 +23,10 @@ public class BlockExplodeEvent extends BlockEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final BlockState blockState;
-    private final List<Block> blocks;
+    private BlockState blockState;
+    private List<Block> blocks;
     private float yield;
-    private final ExplosionResult result;
+    private ExplosionResult result;
 
     private boolean cancelled;
 
@@ -107,5 +107,38 @@ public class BlockExplodeEvent extends BlockEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BlockExplodeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_block_BlockExplodeEvent(@NotNull final Block block, @NotNull final BlockState blockState, @NotNull final List<Block> blocks, final float yield, @NotNull final ExplosionResult result) {
+        this.blockState = null;
+        this.blocks = null;
+        this.yield = 0;
+        this.result = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(block);
+        this.blockState = blockState;
+        this.blocks = blocks;
+        this.yield = yield;
+        this.result = result;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BlockExplodeEvent build(@NotNull final Block block, @NotNull final BlockState blockState, @NotNull final List<Block> blocks, final float yield, @NotNull final ExplosionResult result) {
+        BlockExplodeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BlockExplodeEvent(block, blockState, blocks, yield, result);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_block_BlockExplodeEvent(block, blockState, blocks, yield, result);
+        }
+        return floriumEvent;
     }
 }

@@ -164,9 +164,8 @@ public enum InventoryType {
     /**
      * The new smithing inventory, with 3 CRAFTING slots and 1 RESULT slot.
      *
-     * @deprecated use {@link #SMITHING}
+     * @apiNote use {@link #SMITHING}
      */
-    @Deprecated(since = "1.20.1", forRemoval = true) // Paper
     SMITHING_NEW(4, "Upgrade Gear", MenuType.SMITHING),
     ;
 
@@ -203,7 +202,6 @@ public enum InventoryType {
     }
 
     @NotNull
-    @Deprecated // Paper
     public String getDefaultTitle() {
         return title;
     }

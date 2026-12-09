@@ -27,28 +27,28 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
 
     private static final DamageModifier[] MODIFIERS = DamageModifier.values();
     private static final Function<? super Double, Double> ZERO = Functions.constant(-0.0);
-    private final Map<DamageModifier, Double> modifiers;
-    private final Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions;
-    private final Map<DamageModifier, Double> originals;
-    private final DamageCause cause;
-    private final DamageSource damageSource;
+    private Map<DamageModifier, Double> modifiers;
+    private Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions;
+    private Map<DamageModifier, Double> originals;
+    private DamageCause cause;
+    private DamageSource damageSource;
 
     private boolean cancelled;
+    private boolean floriumBaseDamageOnly;
+    private double floriumBaseDamage;
+    private double floriumOriginalBaseDamage;
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.20.4", forRemoval = true)
     public EntityDamageEvent(@NotNull final Entity damagee, @NotNull final DamageCause cause, final double damage) {
         this(damagee, cause, DamageSource.builder(DamageType.GENERIC).build(), damage);
     }
 
     @ApiStatus.Internal
-    @Deprecated(forRemoval = true)
     public EntityDamageEvent(@NotNull final Entity damagee, @NotNull final DamageCause cause, @NotNull final DamageSource damageSource, final double damage) {
         this(damagee, cause, damageSource, new EnumMap<>(ImmutableMap.of(DamageModifier.BASE, damage)), new EnumMap<DamageModifier, Function<? super Double, Double>>(ImmutableMap.of(DamageModifier.BASE, ZERO)));
     }
 
     @ApiStatus.Internal
-    @Deprecated(since = "1.20.4", forRemoval = true)
     public EntityDamageEvent(@NotNull final Entity damagee, @NotNull final DamageCause cause, @NotNull final Map<DamageModifier, Double> modifiers, @NotNull final Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions) {
         this(damagee, cause, DamageSource.builder(DamageType.GENERIC).build(), modifiers, modifierFunctions);
     }
@@ -77,6 +77,7 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
      */
     public double getOriginalDamage(@NotNull DamageModifier type) throws IllegalArgumentException {
         Preconditions.checkArgument(type != null, "Cannot have null DamageModifier");
+        if (this.floriumBaseDamageOnly) return type == DamageModifier.BASE ? this.floriumOriginalBaseDamage : 0;
         final Double damage = this.originals.get(type);
         return (damage != null) ? damage : 0;
     }
@@ -93,7 +94,11 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
      */
     public void setDamage(@NotNull DamageModifier type, double damage) throws IllegalArgumentException, UnsupportedOperationException {
         Preconditions.checkArgument(type != null, "Cannot have null DamageModifier");
-        if (!this.modifiers.containsKey(type)) {
+        if (this.floriumBaseDamageOnly && type == DamageModifier.BASE) {
+            this.floriumBaseDamage = damage;
+            return;
+        }
+        if (this.floriumBaseDamageOnly || !this.modifiers.containsKey(type)) {
             throw new UnsupportedOperationException(type + " is not applicable to " + getEntity());
         }
         this.modifiers.put(type, damage);
@@ -108,6 +113,7 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
      */
     public double getDamage(@NotNull DamageModifier type) throws IllegalArgumentException {
         Preconditions.checkArgument(type != null, "Cannot have null DamageModifier");
+        if (this.floriumBaseDamageOnly) return type == DamageModifier.BASE ? this.floriumBaseDamage : 0;
         final Double damage = this.modifiers.get(type);
         return damage == null ? 0 : damage;
     }
@@ -124,7 +130,7 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
      */
     public boolean isApplicable(@NotNull DamageModifier type) throws IllegalArgumentException {
         Preconditions.checkArgument(type != null, "Cannot have null DamageModifier");
-        return this.modifiers.containsKey(type);
+        return this.floriumBaseDamageOnly ? type == DamageModifier.BASE : this.modifiers.containsKey(type);
     }
 
     /**
@@ -161,6 +167,10 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
      * @param damage The raw amount of damage caused by the event
      */
     public void setDamage(double damage) {
+        if (this.floriumBaseDamageOnly) {
+            this.floriumBaseDamage = damage;
+            return;
+        }
         // These have to happen in the same order as the server calculates them, keep the enum sorted
         double remaining = damage;
         double oldRemaining = this.getDamage(DamageModifier.BASE);
@@ -240,10 +250,9 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
     /**
      * An enum to specify the types of modifier
      *
-     * @deprecated This API is responsible for a large number of implementation
+     * @apiNote This API is responsible for a large number of implementation
      * problems and is in general unsustainable to maintain.
      */
-    @Deprecated(since = "1.12")
     public enum DamageModifier {
         /**
          * This represents the amount of damage being done, also known as the
@@ -452,10 +461,9 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
          * <p>
          * Damage: variable
          *
-         * @deprecated never used without help of commands or plugins,
+         * @apiNote never used without help of commands or plugins,
          * {@link #ENTITY_ATTACK} will be used instead
          */
-        @Deprecated(since = "1.21.5")
         DRAGON_BREATH,
         /**
          * Damage caused when an entity runs into a wall.
@@ -468,18 +476,16 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
          * <p>
          * Damage: 1
          *
-         * @deprecated use {@link #CONTACT}, the block will be exposed in the event
+         * @apiNote use {@link #CONTACT}, the block will be exposed in the event
          */
-        @Deprecated(since = "26.2")
         HOT_FLOOR,
         /**
          * Damage caused when an entity steps on {@link Material#CAMPFIRE} or {@link Material#SOUL_CAMPFIRE}.
          * <p>
          * Damage: 1 or 2 (for soul fire)
          *
-         * @deprecated use {@link #CONTACT}, the block will be exposed in the event
+         * @apiNote use {@link #CONTACT}, the block will be exposed in the event
          */
-        @Deprecated(since = "26.2")
         CAMPFIRE,
         /**
          * Damage caused when an entity is colliding with too many entities due
@@ -512,5 +518,136 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
          * Damage: variable
          */
         CUSTOM;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityDamageEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityDamageEvent(@NotNull final Entity damagee, @NotNull final DamageCause cause, final double damage) {
+        this.modifiers = null;
+        this.modifierFunctions = null;
+        this.cause = null;
+        this.damageSource = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_EntityDamageEvent(damagee, cause, dev.florium.events.EventDefaults.genericDamageSource(), damage);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityDamageEvent build(@NotNull final Entity damagee, @NotNull final DamageCause cause, final double damage) {
+        EntityDamageEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityDamageEvent(damagee, cause, damage);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityDamageEvent(damagee, cause, damage);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityDamageEvent(@NotNull final Entity damagee, @NotNull final DamageCause cause, @NotNull final DamageSource damageSource, final double damage) {
+        this.modifiers = null;
+        this.modifierFunctions = null;
+        this.cause = null;
+        this.damageSource = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(damagee);
+        this.floriumBaseDamageOnly = true;
+        this.floriumBaseDamage = damage;
+        this.floriumOriginalBaseDamage = damage;
+        this.cause = cause;
+        this.damageSource = damageSource;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityDamageEvent build(@NotNull final Entity damagee, @NotNull final DamageCause cause, @NotNull final DamageSource damageSource, final double damage) {
+        EntityDamageEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityDamageEvent(damagee, cause, damageSource, damage);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityDamageEvent(damagee, cause, damageSource, damage);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityDamageEvent(@NotNull final Entity damagee, @NotNull final DamageCause cause, @NotNull final Map<DamageModifier, Double> modifiers, @NotNull final Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions) {
+        this.modifiers = null;
+        this.modifierFunctions = null;
+        this.cause = null;
+        this.damageSource = null;
+        this.cancelled = false;
+        this.floriumInit_org_bukkit_event_entity_EntityDamageEvent(damagee, cause, dev.florium.events.EventDefaults.genericDamageSource(), modifiers, modifierFunctions);
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityDamageEvent build(@NotNull final Entity damagee, @NotNull final DamageCause cause, @NotNull final Map<DamageModifier, Double> modifiers, @NotNull final Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions) {
+        EntityDamageEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityDamageEvent(damagee, cause, modifiers, modifierFunctions);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityDamageEvent(damagee, cause, modifiers, modifierFunctions);
+        }
+        return floriumEvent;
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_entity_EntityDamageEvent(@NotNull final Entity damagee, @NotNull final DamageCause cause, @NotNull final DamageSource damageSource, @NotNull final Map<DamageModifier, Double> modifiers, @NotNull final Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions) {
+        this.modifiers = null;
+        this.modifierFunctions = null;
+        this.cause = null;
+        this.damageSource = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(damagee);
+        Preconditions.checkArgument(modifiers.containsKey(DamageModifier.BASE), "BASE DamageModifier missing");
+        Preconditions.checkArgument(!modifiers.containsKey(null), "Cannot have null DamageModifier");
+        Preconditions.checkArgument(modifiers.size() == modifierFunctions.size(), "Must have a modifier function for each DamageModifier");
+        for (DamageModifier modifier : MODIFIERS) {
+            if (!modifiers.containsKey(modifier)) continue;
+            Preconditions.checkArgument(modifiers.get(modifier) != null, "Cannot have null modifier values");
+            Preconditions.checkArgument(modifierFunctions.containsKey(modifier), "Must have a modifier function for each DamageModifier");
+            Preconditions.checkArgument(modifierFunctions.get(modifier) != null, "Cannot have null modifier function");
+        }
+        this.floriumBaseDamageOnly = false;
+        this.originals.clear();
+        for (DamageModifier modifier : MODIFIERS) {
+            Double value = modifiers.get(modifier);
+            if (value != null) this.originals.put(modifier, value);
+        }
+        this.cause = cause;
+        this.modifiers = modifiers;
+        this.modifierFunctions = modifierFunctions;
+        this.damageSource = damageSource;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityDamageEvent build(@NotNull final Entity damagee, @NotNull final DamageCause cause, @NotNull final DamageSource damageSource, @NotNull final Map<DamageModifier, Double> modifiers, @NotNull final Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions) {
+        EntityDamageEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityDamageEvent(damagee, cause, damageSource, modifiers, modifierFunctions);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_entity_EntityDamageEvent(damagee, cause, damageSource, modifiers, modifierFunctions);
+        }
+        return floriumEvent;
     }
 }

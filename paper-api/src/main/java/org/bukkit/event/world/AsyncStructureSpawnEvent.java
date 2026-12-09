@@ -15,10 +15,10 @@ public class AsyncStructureSpawnEvent extends WorldEvent implements Cancellable 
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Structure structure;
-    private final BoundingBox boundingBox;
+    private Structure structure;
+    private BoundingBox boundingBox;
 
-    private final int chunkX, chunkZ;
+    private int chunkX, chunkZ;
 
     private boolean cancelled;
 
@@ -94,5 +94,38 @@ public class AsyncStructureSpawnEvent extends WorldEvent implements Cancellable 
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<AsyncStructureSpawnEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_world_AsyncStructureSpawnEvent(@NotNull World world, @NotNull Structure structure, @NotNull BoundingBox boundingBox, int chunkX, int chunkZ) {
+        this.structure = null;
+        this.boundingBox = null;
+        this.chunkX = 0;
+        this.chunkZ = 0;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_world_WorldEvent(world, true);
+        this.structure = structure;
+        this.boundingBox = boundingBox;
+        this.chunkX = chunkX;
+        this.chunkZ = chunkZ;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AsyncStructureSpawnEvent build(@NotNull World world, @NotNull Structure structure, @NotNull BoundingBox boundingBox, int chunkX, int chunkZ) {
+        AsyncStructureSpawnEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AsyncStructureSpawnEvent(world, structure, boundingBox, chunkX, chunkZ);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_world_AsyncStructureSpawnEvent(world, structure, boundingBox, chunkX, chunkZ);
+        }
+        return floriumEvent;
     }
 }

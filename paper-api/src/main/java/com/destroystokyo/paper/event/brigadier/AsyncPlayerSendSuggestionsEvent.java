@@ -22,7 +22,7 @@ public class AsyncPlayerSendSuggestionsEvent extends PlayerEvent implements Canc
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
     private Suggestions suggestions;
-    private final String buffer;
+    private String buffer;
 
     private boolean cancelled;
 
@@ -84,5 +84,34 @@ public class AsyncPlayerSendSuggestionsEvent extends PlayerEvent implements Canc
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<AsyncPlayerSendSuggestionsEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_brigadier_AsyncPlayerSendSuggestionsEvent(final Player player, final Suggestions suggestions, final String buffer) {
+        this.suggestions = null;
+        this.buffer = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player, !Bukkit.isPrimaryThread());
+        this.suggestions = suggestions;
+        this.buffer = buffer;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static AsyncPlayerSendSuggestionsEvent build(final Player player, final Suggestions suggestions, final String buffer) {
+        AsyncPlayerSendSuggestionsEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new AsyncPlayerSendSuggestionsEvent(player, suggestions, buffer);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_brigadier_AsyncPlayerSendSuggestionsEvent(player, suggestions, buffer);
+        }
+        return floriumEvent;
     }
 }

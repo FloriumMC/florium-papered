@@ -31,4 +31,30 @@ public class InventoryCreativeEvent extends InventoryClickEvent {
     public void setCursor(@NotNull ItemStack item) {
         this.item = item;
     }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<InventoryCreativeEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_InventoryCreativeEvent(@NotNull InventoryView view, @NotNull SlotType type, int slot, @NotNull ItemStack newItem) {
+        this.item = null;
+        super.floriumInit_org_bukkit_event_inventory_InventoryClickEvent(view, type, slot, ClickType.CREATIVE, InventoryAction.PLACE_ALL);
+        this.item = newItem;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static InventoryCreativeEvent build(@NotNull InventoryView view, @NotNull SlotType type, int slot, @NotNull ItemStack newItem) {
+        InventoryCreativeEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new InventoryCreativeEvent(view, type, slot, newItem);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_InventoryCreativeEvent(view, type, slot, newItem);
+        }
+        return floriumEvent;
+    }
 }

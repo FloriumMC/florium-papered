@@ -22,7 +22,7 @@
 +            org.bukkit.craftbukkit.block.CraftBlockState snapshot = org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level, pos);
 +            snapshot.setBlock(this.concrete.defaultBlockState());
 +
-+            org.bukkit.event.block.BlockFormEvent event = new org.bukkit.event.block.BlockFormEvent(snapshot.getBlock(), snapshot);
++            org.bukkit.event.block.BlockFormEvent event = org.bukkit.event.block.BlockFormEvent.build(snapshot.getBlock(), snapshot); // Florium - reuse event instances
 +            event.callEvent();
 +
 +            if (!event.isCancelled()) {
@@ -50,7 +50,7 @@
 +            org.bukkit.craftbukkit.block.CraftBlockState snapshot = org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(world1, pos);
 +            snapshot.setBlock(this.concrete.defaultBlockState());
 +
-+            org.bukkit.event.block.BlockFormEvent event = new org.bukkit.event.block.BlockFormEvent(snapshot.getBlock(), snapshot);
++            org.bukkit.event.block.BlockFormEvent event = org.bukkit.event.block.BlockFormEvent.build(snapshot.getBlock(), snapshot); // Florium - reuse event instances
 +            world1.getCraftServer().getPluginManager().callEvent(event);
 +
 +            if (!event.isCancelled()) {

@@ -18,8 +18,8 @@ public class EnderDragonFireballHitEvent extends EntityEvent implements Cancella
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final Collection<LivingEntity> targets;
-    private final AreaEffectCloud areaEffectCloud;
+    private Collection<LivingEntity> targets;
+    private AreaEffectCloud areaEffectCloud;
     private boolean cancelled;
 
     @ApiStatus.Internal
@@ -70,5 +70,34 @@ public class EnderDragonFireballHitEvent extends EntityEvent implements Cancella
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EnderDragonFireballHitEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_entity_EnderDragonFireballHitEvent(final DragonFireball fireball, final Collection<LivingEntity> targets, final AreaEffectCloud areaEffectCloud) {
+        this.targets = null;
+        this.areaEffectCloud = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(fireball);
+        this.targets = targets;
+        this.areaEffectCloud = areaEffectCloud;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EnderDragonFireballHitEvent build(final DragonFireball fireball, final Collection<LivingEntity> targets, final AreaEffectCloud areaEffectCloud) {
+        EnderDragonFireballHitEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EnderDragonFireballHitEvent(fireball, targets, areaEffectCloud);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_entity_EnderDragonFireballHitEvent(fireball, targets, areaEffectCloud);
+        }
+        return floriumEvent;
     }
 }

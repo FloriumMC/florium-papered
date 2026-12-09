@@ -43,7 +43,7 @@
 +                        if (blockEntityOpt.get().get("PublicBukkitValues").orElseEmptyMap().convert(net.minecraft.nbt.NbtOps.INSTANCE).getValue() instanceof final net.minecraft.nbt.CompoundTag compoundTag) {
 +                            container.putAll(compoundTag);
 +                        }
-+                        new io.papermc.paper.event.server.AsyncServerDataFixerRemoveBlockEntityEvent(
++                        io.papermc.paper.event.server.AsyncServerDataFixerRemoveBlockEntityEvent.build( // Florium - reuse event instances
 +                            worldKey,
 +                            net.kyori.adventure.key.Key.key(blockEntityId),
 +                            io.papermc.paper.math.Position.block(x.get().intValue(), y.get().intValue(), z.get().intValue()),

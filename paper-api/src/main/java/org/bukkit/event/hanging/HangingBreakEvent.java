@@ -13,7 +13,7 @@ public class HangingBreakEvent extends HangingEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final HangingBreakEvent.RemoveCause cause;
+    private HangingBreakEvent.RemoveCause cause;
     private boolean cancelled;
 
     @ApiStatus.Internal
@@ -77,5 +77,32 @@ public class HangingBreakEvent extends HangingEvent implements Cancellable {
          * Removed by an uncategorised cause
          */
         DEFAULT,
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<HangingBreakEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_hanging_HangingBreakEvent(@NotNull final Hanging hanging, @NotNull final HangingBreakEvent.RemoveCause cause) {
+        this.cause = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_hanging_HangingEvent(hanging);
+        this.cause = cause;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static HangingBreakEvent build(@NotNull final Hanging hanging, @NotNull final HangingBreakEvent.RemoveCause cause) {
+        HangingBreakEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new HangingBreakEvent(hanging, cause);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_hanging_HangingBreakEvent(hanging, cause);
+        }
+        return floriumEvent;
     }
 }

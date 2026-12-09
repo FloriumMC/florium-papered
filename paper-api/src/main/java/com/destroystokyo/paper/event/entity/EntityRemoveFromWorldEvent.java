@@ -16,7 +16,7 @@ public class EntityRemoveFromWorldEvent extends EntityEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final World world;
+    private World world;
 
     @ApiStatus.Internal
     public EntityRemoveFromWorldEvent(final Entity entity, final World world) {
@@ -38,5 +38,31 @@ public class EntityRemoveFromWorldEvent extends EntityEvent {
 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<EntityRemoveFromWorldEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_com_destroystokyo_paper_event_entity_EntityRemoveFromWorldEvent(final Entity entity, final World world) {
+        this.world = null;
+        super.floriumInit_org_bukkit_event_entity_EntityEvent(entity);
+        this.world = world;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static EntityRemoveFromWorldEvent build(final Entity entity, final World world) {
+        EntityRemoveFromWorldEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new EntityRemoveFromWorldEvent(entity, world);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_com_destroystokyo_paper_event_entity_EntityRemoveFromWorldEvent(entity, world);
+        }
+        return floriumEvent;
     }
 }

@@ -16,7 +16,7 @@ public class BrewingStandFuelEvent extends BlockEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final ItemStack fuel;
+    private ItemStack fuel;
     private int fuelPower;
     private boolean consuming = true;
 
@@ -96,5 +96,35 @@ public class BrewingStandFuelEvent extends BlockEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+    private static final dev.florium.events.EventInstance<BrewingStandFuelEvent> INSTANCE = new dev.florium.events.EventInstance<>();
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_org_bukkit_event_inventory_BrewingStandFuelEvent(@NotNull Block brewingStand, @NotNull ItemStack fuel, int fuelPower) {
+        this.fuel = null;
+        this.fuelPower = 0;
+        this.consuming = true;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_block_BlockEvent(brewingStand);
+        this.fuel = fuel;
+        this.fuelPower = fuelPower;
+    }
+
+    /**
+     * Builds a reused event. Its data remains valid until this thread builds the next
+     * event of this type outside the current dispatch. Nested dispatches use separate instances.
+     */
+    @org.jetbrains.annotations.NotNull
+    public static BrewingStandFuelEvent build(@NotNull Block brewingStand, @NotNull ItemStack fuel, int fuelPower) {
+        BrewingStandFuelEvent floriumEvent = INSTANCE.acquire();
+        if (floriumEvent == null) {
+            floriumEvent = new BrewingStandFuelEvent(brewingStand, fuel, fuelPower);
+            INSTANCE.retain(floriumEvent);
+        } else {
+            floriumEvent.floriumInit_org_bukkit_event_inventory_BrewingStandFuelEvent(brewingStand, fuel, fuelPower);
+        }
+        return floriumEvent;
     }
 }

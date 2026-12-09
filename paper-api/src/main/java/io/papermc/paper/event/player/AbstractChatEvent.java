@@ -20,9 +20,9 @@ import static java.util.Objects.requireNonNull;
 @NullMarked
 public abstract class AbstractChatEvent extends PlayerEvent implements Cancellable {
 
-    private final Set<Audience> viewers;
-    private final Component originalMessage;
-    private final SignedMessage signedMessage;
+    private Set<Audience> viewers;
+    private Component originalMessage;
+    private SignedMessage signedMessage;
     private ChatRenderer renderer;
     private Component message;
 
@@ -118,5 +118,23 @@ public abstract class AbstractChatEvent extends PlayerEvent implements Cancellab
     @Override
     public final void setCancelled(final boolean cancel) {
         this.cancelled = cancel;
+    }
+
+    // Florium - reused per thread and active dispatch depth.
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    protected final void floriumInit_io_papermc_paper_event_player_AbstractChatEvent(final boolean async, final Player player, final Set<Audience> viewers, final ChatRenderer renderer, final Component message, final Component originalMessage, final SignedMessage signedMessage) {
+        this.viewers = null;
+        this.originalMessage = null;
+        this.signedMessage = null;
+        this.renderer = null;
+        this.message = null;
+        this.cancelled = false;
+        super.floriumInit_org_bukkit_event_player_PlayerEvent(player, async);
+        this.viewers = viewers;
+        this.renderer = renderer;
+        this.message = message;
+        this.originalMessage = originalMessage;
+        this.signedMessage = signedMessage;
     }
 }
